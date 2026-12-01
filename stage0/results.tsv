@@ -1,0 +1,22 @@
+step	desktop_mib	result
+S0a_pin_draftkv_f16	23952	server 23514 MiB; CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 620.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 KV buffer size = 3536.00 MiB;CUDA0 compute buffer size = 620.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 416.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB
+S0a_pin_draftkv_q8_0	448	LOAD FAILED
+S0a_br_draftkv_f16	23559	server 23140 MiB; CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 246.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 KV buffer size = 3536.00 MiB;CUDA0 compute buffer size = 246.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 416.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB
+S0a_br_draftkv_q8_0	23366	server 22948 MiB; CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 246.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 0.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 KV buffer size = 3536.00 MiB;CUDA0 compute buffer size = 246.02 MiB;CUDA_Host compute buffer size = 144.02 MiB;CUDA0 KV buffer size = 221.00 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB;CUDA0 compute buffer size = 172.02 MiB;CUDA_Host compute buffer size = 124.02 MiB
+S0b_identity	410	IDENTICAL (greedy, MTP n5, 2 prompts x 400 tokens)
+S0c_kld_q8_0_q8_0	403	Mean KLD: 0.002060 ± 0.000039;99.0% KLD: 0.021298;Same top p: 98.334 ± 0.071 %
+S0c_kld_q8_0_q5_0	403	Mean KLD: 0.002253 ± 0.000044;99.0% KLD: 0.022431;Same top p: 98.202 ± 0.073 %
+S0c_kld_q5_0_q5_0	403	Mean KLD: 0.002582 ± 0.000077;99.0% KLD: 0.026048;Same top p: 98.089 ± 0.076 %
+S0d_fit_106496_graphs_on	23407	19731 tok prefill 1332/s decode 50.0/s (n=200); 79986 tok prefill 962/s decode 123.7/s (n=200);  peak 23407 MiB; OOM lines 0
+S0d_fit_131072_graphs_on	403	LOAD FAILED: 0.00.583.301 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+S0d_fit_131072_graphs_off	403	LOAD FAILED: 0.00.649.212 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+S0e_speed_pin	23947	short mean 89.8 tok/s [103.9, 64.7, 104.0, 86.6]; depth 59150 tok: decode 61.9 tok/s
+S0e_speed_br	23573	short mean 90.1 tok/s [104.2, 64.9, 104.2, 87.0]; depth 59150 tok: decode 71.7 tok/s
+S0f_n5_pmin0_greedy	23573	short mean 90.0 tok/s [103.8, 64.9, 104.2, 86.9]; depth 59150 tok: decode 63.8 tok/s
+S0f_n6_pmin0_greedy	23576	short mean 89.6 tok/s [104.5, 63.0, 104.8, 86.1]; depth 59150 tok: decode 64.4 tok/s
+S0f_n8_pmin0_greedy	23584	short mean 81.9 tok/s [98.1, 57.6, 96.7, 75.1]; depth 59150 tok: decode 64.0 tok/s
+S0f_n6_pmin0.5_greedy	23576	short mean 88.8 tok/s [95.4, 68.7, 109.6, 81.6]; depth 59150 tok: decode 70.7 tok/s
+S0f_n8_pmin0.5_greedy	23584	short mean 91.2 tok/s [104.9, 68.8, 104.8, 86.6]; depth 59150 tok: decode 64.7 tok/s
+S0f_n8_pmin0.75_greedy	23584	short mean 82.8 tok/s [92.8, 67.4, 93.5, 77.6]; depth 59150 tok: decode 64.5 tok/s
+S0f_n5_pmin0_probabilistic	23572	short mean 93.5 tok/s [99.2, 74.9, 108.0, 92.1]; depth 59150 tok: decode 89.5 tok/s
+S0f_n8_pmin0.5_probabilistic	23584	short mean 87.8 tok/s [93.5, 69.0, 106.4, 82.2]; depth 59150 tok: decode 75.3 tok/s
