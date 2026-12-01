@@ -1,0 +1,464 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{textcomp}
+\usepackage[expansion=false]{microtype}
+\DisableLigatures{encoding = T1, family = tt*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\V}{\textcolor{green!45!black}{\textbf{[V]}}}
+\newcommand{\E}{\textcolor{orange!85!black}{\textbf{[E]}}}
+\newcommand{\T}{\textcolor{red!75!black}{\textbf{[T]}}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  upquote=true,
+  frame=single,
+  framesep=4pt,
+  rulecolor=\color{black!30},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+\title{Phase 2 Build Plan\\[2pt]
+\large Quality-first Qwen3.8-27B on RTX 3090 (24\,GB), Ryzen~9 5950X, 32\,GB DDR4}
+\author{}
+\date{27 November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Reading guide.}
+\V~verified in a cited source;
+\E~our estimate, derived from the architecture or scaled from a measurement;
+\T~must be tested on the rig before we rely on it.
+Every command uses flags seen in the sources of Section~\ref{sec:sources}; confirm each with \code{--help} on the pinned build.
+
+\section{Decision summary}
+
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Component & Decision \\
+\midrule
+Base model & Official \code{Qwen/Qwen3.8-27B} weights (Apache-2.0), no fine-tune \\
+Runtime & Mainline \code{llama.cpp}, one pinned build, \code{llama-server} \\
+Weights & Our own mixed-precision GGUF, about 19\,GB (Q5-class); fallback \code{UD-Q4_K_XL} \\
+Default profile & \emph{Fidelity}: 131K context, keys \code{q8_0}, values \code{q4_0}, MTP on \\
+Long-context profile & \emph{Deep}: 262K context, about 15.7\,GB weights, keys \code{q5_0}, values \code{q4_0} \\
+Reasoning & \code{xhigh} on every request at ladder level~1 \\
+Quality passes & Test loop and review pass for coding; three attempts and a vote for reasoning \\
+Vote profile & \emph{Vote}: three parallel slots, MTP off, attempts decoded as one batch \\
+Time safety & Four-level degradation ladder driven by the session clock \\
+Harness & OpenCode for coding (permitted). Reasoning runs through a plain evaluation harness \\
+Delivery & One bundle, one start command, one OpenAI-compatible endpoint \\
+\bottomrule
+\end{tabularx}
+
+\section{Organiser's answer and what follows}
+\label{sec:open}
+
+The organiser did not answer our two questions directly. What they said:
+\begin{itemize}
+  \item For coding, an agentic harness such as OpenCode is acceptable.
+  \item The delivered model must be self-contained and need only minimal setup.
+  \item For reasoning, the model must work in a minimal harness such as \code{lm-evaluation-harness} or Inspect~AI. Tasks will resemble common reasoning benchmarks (Humanity's Last Exam, ARC-AGI). The number of questions is not disclosed.
+\end{itemize}
+
+Consequences for the plan:
+\begin{itemize}
+  \item Everything that improves reasoning must sit behind the endpoint (Layers A and B). Layer C helps coding only.
+  \item Server and gateway ship as one bundle (Section~\ref{sec:bundle}).
+  \item The gateway is described openly in the submission. The server alone must remain a complete entry in case the judges read the gateway as outside ``the model''.
+  \item We do not build for concurrent requests: one slot, sequential questions.
+\end{itemize}
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}lL>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Layer & What it holds & Used for \\
+\midrule
+A: Server & Quant, KV types, MTP, sampling defaults, prompt cache & Coding and reasoning \\
+B: Gateway & Effort control, answer budget, ladder, attempt voting, finish-time review, profile switch & Coding and reasoning \\
+C: Harness & OpenCode roles, fresh-context reviewer, toolchain wiring & Coding only \\
+\bottomrule
+\end{tabularx}
+
+\section{Rig preparation}
+
+\begin{itemize}
+  \item \textbf{Desktop VRAM.} The Ryzen~9 5950X has no integrated graphics, so a running desktop shares the RTX~3090 (0.4--2.4\,GB measured). For the best configuration, run without a desktop session: log out, or use a text console. Otherwise the launcher picks a configuration that fits. \T~Check the VRAM already in use in \code{nvidia-smi} before the model loads.
+  \item \textbf{Power and thermals.} Keep the stock power limit; published 3090 numbers drop at 250--300\,W caps. \T~Run a four-hour soak and log temperature and tok/s.
+  \item \textbf{Storage.} Reserve about 250\,GB: BF16 source (about 56\,GB), \code{Q8_0} reference (about 29\,GB), candidate quants, and KLD logit files (several GB per 32K chunk \E).
+  \item \textbf{Pinned build.} Choose one \code{llama.cpp} release tag after the gates in Section~\ref{sec:gates} pass, record its commit hash, and never update during the contest.
+\end{itemize}
+
+\begin{lstlisting}
+git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
+git checkout <PINNED_TAG>
+cmake -B build -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=86
+cmake --build build -j 16 --target llama-server llama-quantize llama-imatrix llama-perplexity llama-bench
+\end{lstlisting}
+
+\section{Layer A: model artifact}
+\label{sec:quant}
+
+\subsection{Why a custom quant}
+\begin{itemize}
+  \item Published tables put mean KLD at 0.0139 for \code{Q4_K_M} and 0.0053 for \code{Q5_K_M} \V.
+  \item One quant table shows KLD growing with depth, e.g.\ \code{Q5_K_M} from 0.0056 at 512 tokens to 0.0135 at 32K \V. Most public quants are selected at short depth.
+  \item The 48 Gated-DeltaNet layers carry recurrent state forward, so their error compounds. We select the mix by KLD at 32K, not at 512.
+\end{itemize}
+
+\subsection{Procedure (all on the rig)}
+\begin{enumerate}
+  \item \textbf{Source.} Download the official BF16 weights and convert to GGUF. \T~Check with \code{gguf-dump} that the MTP tensors are present; if the converter leaves them out, use a separate MTP file through \code{--spec-draft-model}.
+  \item \textbf{Reference.} Build \code{Q8_0} (KLD 0.0009 against BF16 \V). It runs on the rig with part of the model on the CPU and serves as the KLD reference; BF16 does not fit in 24\,GB + 32\,GB.
+  \item \textbf{Calibration text.} About 600 chunks of 512 tokens, rendered through the model's own chat template: thinking traces, code in several languages including Dart, maths, and tool-call turns. Generate the traces with the \code{Q8_0} model itself.
+  \item \textbf{Importance matrix.} Run \code{llama-imatrix} on the \code{Q8_0} file (a published precedent does the same \V).
+  \item \textbf{Sensitivity sweep.} For each tensor family (FFN up/gate, FFN down, attention q/k/v/o, DeltaNet projections, DeltaNet gates, embeddings), quantise only that family to 4-bit with the rest at \code{Q8_0}. Record the KLD increase at 32K per GiB saved.
+  \item \textbf{Allocation.} Give bits to families in order of sensitivity until the file reaches the size budget of Section~\ref{sec:budget}. Starting hypothesis from community mixes: DeltaNet and attention tensors high, FFN (the bulk of the file) at 4--5 bits \E.
+  \item \textbf{Gate.} Ship our file only if it beats \code{UD-Q4_K_XL} on KLD at 32K \emph{and} is at least as good on the rehearsal tasks (Section~\ref{sec:gates}).
+\end{enumerate}
+
+\begin{lstlisting}
+# 1-2: source and reference
+python convert_hf_to_gguf.py models/Qwen3.8-27B --outtype bf16 --outfile gguf/q38-BF16.gguf
+./build/bin/llama-quantize gguf/q38-BF16.gguf gguf/q38-Q8_0.gguf Q8_0
+
+# 4: importance matrix (partial GPU offload; tune -ngl to fit)
+./build/bin/llama-imatrix -m gguf/q38-Q8_0.gguf -f calib/mix.txt -o gguf/imatrix-ours.gguf \
+  -c 512 -ngl 48 --parse-special --process-output
+
+# 5-6: one candidate (read tensor names from gguf-dump first; patterns are placeholders)
+./build/bin/llama-quantize --imatrix gguf/imatrix-ours.gguf \
+  --tensor-type '<DELTANET_REGEX>=q8_0' --tensor-type '<ATTN_REGEX>=q6_k' \
+  gguf/q38-BF16.gguf gguf/q38-OURS.gguf Q5_K_M
+
+# 7: KLD at depth against the Q8_0 reference
+./build/bin/llama-perplexity -m gguf/q38-Q8_0.gguf -f eval/heldout.txt -c 32768 -ngl 48 \
+  --kl-divergence-base logits/q8-32k.bin
+./build/bin/llama-perplexity -m gguf/q38-OURS.gguf -f eval/heldout.txt -c 32768 -ngl 99 \
+  --kl-divergence-base logits/q8-32k.bin --kl-divergence
+\end{lstlisting}
+
+\section{Layer A: server profiles}
+
+\subsection{VRAM budget}
+\label{sec:budget}
+
+KV size follows from the model card \V: 16 attention layers, 4 KV heads, head dimension 256, so keys and values each cost 32\,KiB per token at f16. The card has 24{,}576\,MiB, i.e.\ 24.0\,GiB.
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}Lrr@{}}
+\toprule
+Item (GiB) & Fidelity, 131K & Deep, 262K \\
+\midrule
+Weights (19.0\,GB / 15.7\,GB file) \E & 17.7 & 14.6 \\
+Keys (\code{q8_0} / \code{q5_0}) \E & 2.1 & 2.8 \\
+Values (\code{q4_0}) \E & 1.1 & 2.3 \\
+MTP head, its KV and buffers \E & 1.6 & 2.0 \\
+Recurrent state, CUDA context, compute buffers \E & 0.5 & 0.5 \\
+\midrule
+Total \E & 23.0 & 22.1 \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{itemize}
+  \item Anchor: a 3090 run of \code{UD-Q4_K_XL} at 131K with \code{q4_0} KV measured 19{,}220\,MiB without MTP and 20{,}726\,MiB with it \V.
+  \item \T~Measure the real overhead with \code{UD-Q4_K_XL} first, then fix the size budget for our file. The 19\,GB target moves with that measurement.
+  \item \T~Confirm \code{q5_0} keys run at full speed on the CUDA attention path. Fallback for Deep: \code{q4_0} keys.
+  \item Expected decode for Fidelity: about 38 tok/s plain and about 61 tok/s with MTP \E, scaled by file size from 41.6 and 66.4 tok/s measured for \code{UD-Q4_K_XL} \V.
+\end{itemize}
+
+\subsection{Launch commands}
+
+\begin{lstlisting}
+# Fidelity (default)
+./build/bin/llama-server -m gguf/q38-OURS.gguf --alias qwen38 \
+  -ngl 99 -fa on -c 131072 -np 1 -ctk q8_0 -ctv q4_0 \
+  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --jinja --no-context-shift --ctx-checkpoints 32 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --host 127.0.0.1 --port 8081
+
+# Deep (same binary; started by the gateway when a session passes ~85K tokens)
+./build/bin/llama-server -m gguf/q38-IQ4XS.gguf --alias qwen38 \
+  -ngl 99 -fa on -c 262144 -np 1 -ctk q5_0 -ctv q4_0 \
+  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --jinja --no-context-shift --ctx-checkpoints 32 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --host 127.0.0.1 --port 8081
+\end{lstlisting}
+
+\subsection{Settings and their reasons}
+\begin{itemize}
+  \item \textbf{Sampling.} Thinking-mode values from the model card: temperature 1.0, top-p 0.95, top-k 20 \V.
+  \item \textbf{Effort.} \code{xhigh} is the template default \V. Do \emph{not} use the server's \code{--reasoning-effort} flag: its accepted values differ from the template's (\code{low}, \code{medium}, \code{xhigh}) and mismatches fail per request \V. The gateway sets \code{reasoning_effort} in each request instead.
+  \item \textbf{Thinking kept across turns.} \code{preserve_thinking} is on by default \V; leave it on.
+  \item \textbf{One slot.} MTP acceptance collapses with more than one parallel slot \V, so \code{-np 1}.
+  \item \textbf{MTP depth.} Two draft tokens was the measured optimum on a 3090 \V. \T~Re-sweep 2--4 on our file.
+  \item \textbf{Vision.} MTP was incompatible with \code{--mmproj} in the builds we read about \V, so Fidelity and Deep are text only. Benchmarks in the style of Humanity's Last Exam can include image questions, so we add a \emph{Vision} profile: same weights, projector loaded, MTP off. \T~Measure its VRAM and speed; the gateway starts it when a request carries an image.
+  \item \textbf{Prompt cache.} Hybrid models have re-processed the whole prompt on every turn in several builds \V. \code{--no-context-shift} and enough checkpoints are the reported remedies. This is gate~G1.
+  \item \textbf{Fill rule.} Never exceed about 65\% of the context. The gateway switches to Deep at about 85K tokens.
+\end{itemize}
+
+\subsection{Vote profile (batched attempts)}
+\label{sec:vote}
+
+Decode speed on this card is set by how fast the weights are read. Three attempts in parallel slots share each weight pass, so the vote should cost far less than three sequential runs. This is the observation behind SpecExec in our survey, applied to answer quality.
+
+\begin{lstlisting}
+# Vote (reasoning questions only; started by the gateway for the qwen38-vote model name)
+./build/bin/llama-server -m gguf/q38-OURS.gguf --alias qwen38 \
+  -ngl 99 -fa on -c 98304 -np 3 -ctk q8_0 -ctv q4_0 \
+  --jinja --no-context-shift --ctx-checkpoints 32 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --host 127.0.0.1 --port 8081
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{No MTP.} Its acceptance collapses with more than one slot \V. The freed memory is not needed elsewhere in this profile.
+  \item \textbf{Context.} \code{-c} is the total pool across slots \V; 98K gives about 32K per attempt, enough for a question plus \code{xhigh} thinking. VRAM is below the Fidelity total \E.
+  \item \textbf{Expected cost.} About 1.6 times one MTP attempt, against 3 times for sequential voting \E: three streams at roughly 38 tok/s each, compared with one at 61 tok/s. Published 3090 runs of other 27B models show three- to four-stream totals well above solo speed \V. \T~Measure on our file.
+  \item \textbf{Shared prompt.} The three requests carry the same prompt. \T~Check whether mainline reads it once and copies the state to the other slots. If not, patch the server to do so (small; upstreamable). For short questions the saving is minor; it matters for long ones.
+  \item \textbf{Different attempts.} Each request gets its own seed at temperature 1.0, so the three thinking traces differ.
+  \item \textbf{Switching.} Fidelity and Vote use the same weight file, so the switch is a server restart with no new download. The gateway keeps one profile for a whole question set and does not switch per question.
+  \item \textbf{Scope.} Reasoning sets only. Coding sessions stay on Fidelity, where one long context and MTP matter more.
+\end{itemize}
+
+\section{Layer B: gateway}
+
+A small OpenAI-compatible reverse proxy on the rig, between any client and \code{llama-server}. It streams responses through unchanged unless a rule below applies.
+
+\begin{enumerate}
+  \item \textbf{Defaults.} Adds \code{reasoning_effort} when the client omits it.
+  \item \textbf{Answer budget.} Evaluation harnesses often send a small \code{max_tokens} and expect only the final answer. The gateway treats the client's value as the budget for the answer, gives thinking its own budget on top, and returns the answer without the thinking text. \T~Check how each harness reads the response.
+  \item \textbf{Per-question thinking budget.} A cap on thinking tokens per request, set by the ladder. Reasoning suites may hold hundreds of questions; 200 questions at about 10K thinking tokens each would take about nine hours at 60 tok/s \E.
+  \item \textbf{Two model names.} \code{qwen38} gives one attempt. \code{qwen38-vote} sends three attempts at once to the Vote profile (Section~\ref{sec:vote}), votes on the final answers, and sends one reconciliation request if they disagree. If gate G11 confirms the batched cost, \code{qwen38-vote} becomes the default for reasoning sets; until then the default is \code{qwen38}.
+  \item \textbf{Finish-time review.} When an agent turn ends without tool calls, the gateway sends one more request asking the model to review its changes for correctness and clean code, and returns that result. This works with any harness.
+  \item \textbf{Profile switch.} Counts prompt tokens; above the threshold it restarts the server in the Deep profile. The client resends the history, which costs one full prefill.
+  \item \textbf{Ladder.} Applies the level of Section~\ref{sec:ladder} from the session clock, or from an operator command.
+\end{enumerate}
+
+\noindent\textbf{Cache caution.} \code{xhigh} adds a line to the system prompt \V, so changing effort changes the prompt prefix and can force a full re-read. Change effort only at a ladder transition, never per step. \T~Inspect the rendered template to see where the line sits.
+
+\textbf{Server patches we may contribute.} Each is small and keeps server-only mode useful: (1) shared-prompt copy across slots, as above; (2) separate thinking and answer budgets inside \code{llama-server}, replacing the gateway's answer-budget rule; (3) checkpoint restore for hybrid models, only if gate G1 fails on mainline. Any patch we carry is listed in the README with its diff.
+
+\section{Delivery bundle}
+\label{sec:bundle}
+
+The judges should need one command and one URL.
+\begin{itemize}
+  \item \textbf{Contents.} The pinned \code{llama-server} binary, our GGUF files (Fidelity, Deep, projector), the gateway, a launcher script, a README of one page, and the OpenCode configuration as an optional extra.
+  \item \textbf{Launcher.} \code{./start.sh} checks the GPU, starts the server in the Fidelity profile and the gateway, waits for the health check, and prints the endpoint URL and the two model names.
+  \item \textbf{No downloads at start.} Everything is on the SSD; the bundle runs offline.
+  \item \textbf{Server-only mode.} \code{./start.sh --server-only} exposes \code{llama-server} directly, for the case that the gateway is not accepted.
+  \item \textbf{README.} How to point \code{lm-evaluation-harness}, Inspect~AI and OpenCode at the endpoint, what the gateway does, and how to change the ladder level.
+\end{itemize}
+
+\section{Layer C: harness (coding only)}
+
+\begin{itemize}
+  \item \textbf{Client.} OpenCode against the gateway; Qwen Code as backup. Both have documented setups with this model on \code{llama-server} \V.
+  \item \textbf{Roles.} Planner, builder and a reviewer that starts from a fresh context and sees only the task and the diff. The fresh-context reviewer replaces the gateway's finish-time review.
+  \item \textbf{Toolchain on the rig.} Flutter SDK, \code{dart format}, \code{flutter analyze}, \code{flutter test}, plus Python, Node and common test runners, so the agent builds and tests its own work.
+  \item \textbf{Append-only prompts.} No timestamps or reordered tool lists in the system prompt, and no trimming of earlier turns; each breaks the prompt cache \V.
+\end{itemize}
+
+\section{Time-budget ladder}
+\label{sec:ladder}
+
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+\toprule
+Level & Name & Change from the level above \\
+\midrule
+1 & Full & Everything on (default) \\
+2 & Lean & Vote off (back to Fidelity, one attempt); per-question thinking budget halved \\
+3 & Tight & Review pass dropped \\
+4 & Fast & Tool-loop steps at \code{medium}; first turn of each task stays \code{xhigh} \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{itemize}
+  \item A request whose last message is a tool result counts as a tool-loop step; any other counts as planning or answering.
+  \item For reasoning suites the gateway tracks average seconds per question. Because the suite size is unknown, the operator enters it when the judges reveal it; until then the thinking budget is set so that a rehearsed suite size finishes in its share of the session \T.
+  \item The elapsed-time thresholds for levels 2--4 are set from the rehearsal session \T. The operator can force any level.
+  \item Published per-task figures for scale: about 110K output tokens at \code{xhigh} and 86K at \code{medium} \V.
+\end{itemize}
+
+\section{Optional: user time budget with model handoff}
+
+A feature for the open-source release; off in the contest configuration.
+
+\begin{itemize}
+  \item \textbf{Idea.} The user sets a budget per task and a handoff point. The strong model plans and starts; at the handoff point a faster model finishes.
+  \item \textbf{What carries over.} Only text. The harness resends the conversation, so the fast model reads the plan, findings and edits made so far. KV state cannot move between different models, so the handoff costs one model load and one full prefill.
+  \item \textbf{Mechanism.} At the handoff point the gateway lets the current turn finish, asks the strong model for a short handoff note (plan, files touched, open items), swaps the model behind the same endpoint, and continues.
+  \item \textbf{Fast model.} Qwen3.6-35B-A3B at a Q4-class quant: about 142--148 tok/s with MTP on a 3090 \V, with lower reasoning and agentic-coding scores than the 27B \V. \T~Check that its chat template accepts history written by the 27B.
+  \item \textbf{Why off for the contest.} Both models cannot share 24\,GB, and the finishing work would be done by the weaker model. The ladder covers the four-hour risk without that cost.
+\end{itemize}
+
+\section{Rehearsal and acceptance gates}
+\label{sec:gates}
+
+Rehearse on the task types of the last two contests and the organiser's hints: a seeded bug in a mid-size open-source repository with tests, a small Flutter app from a written brief, and reasoning sets in the style of Humanity's Last Exam and ARC-AGI run through both evaluation harnesses. Team members grade the coding work blind.
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}lLL@{}}
+\toprule
+Gate & Test & Pass criterion \\
+\midrule
+G1 & Prompt-cache reuse over a 30-turn agent session & No full re-processing in the server log after turn 1 \\
+G2 & Thinking budget, including requests with a small \code{max_tokens} & No response ends on length without an answer \\
+G3 & Our quant against \code{UD-Q4_K_XL} & Lower KLD at 32K and equal or better blind grades \\
+G4 & Long-context retrieval at 32K, 64K, 128K & Our KV types within noise of f16 at 32K and 64K, and no worse than uniform \code{q4_0} at 128K \\
+G5 & Full four-hour session at level 1 & Finishes inside four hours, or sets the ladder thresholds \\
+G6 & Stability & Four hours without crash, out-of-memory or thermal throttling \\
+G7 & Review pass and three-attempt vote & Each improves blind grades; a pass that does not is removed \\
+G8 & One small task each from \code{lm-evaluation-harness} and Inspect~AI against our endpoint, with and without the gateway & Runs end to end and scores are parsed correctly \\
+G9 & Clean-machine start from the bundle & One command, no network, endpoint answers \\
+G10 & Vision profile on a few image questions & Loads within VRAM and answers \\
+G11 & Batched vote against sequential vote and single attempt, same questions & Same accuracy as sequential within noise, at no more than twice the wall-clock of a single attempt \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent If G1 fails on mainline, take the smallest patched build that fixes it. That would be the plan's only departure from mainline.
+
+\section{Evaluation and plots for the paper}
+\label{sec:paper}
+
+All runs happen on the rig, through the same endpoint the judges use, with \code{lm-evaluation-harness} or Inspect~AI where a task exists there.
+
+\subsection{What we compare}
+
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Configuration & Purpose \\
+\midrule
+C0: Base & Stock \code{UD-Q4_K_XL}, mainline defaults, \code{q8_0} KV, MTP on. This is ``base Qwen'' as any competitor would run it \\
+C1: Reference & \code{Q8_0} with partial CPU offload. Slow; the quality ceiling we can measure on the rig \\
+C2: Our quant & Our file in the Fidelity profile, server only \\
+C3: Full system & C2 plus the gateway (vote, review, budgets) \\
+C4: Other models & Qwen3.6-27B, Qwen3.6-35B-A3B, Qwen3.5-27B, Qwen3-32B and DeepSeek-V2-Lite-Chat (16B), each at a Q4-class GGUF on mainline defaults \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\textbf{What we can honestly claim.} A quantised model cannot beat its own full-precision weights, so the claims are C2 against C0 (same memory, better fidelity) and C3 against C0 (same hardware, better answers). C1 shows how much of the gap to the ceiling we close. Null results are reported as such.
+
+\subsection{Benchmarks}
+
+\begin{tabularx}{\textwidth}{@{}lLl@{}}
+\toprule
+Axis & Benchmark & Configurations \\
+\midrule
+Fidelity & KLD against C1 at 512 and 32K tokens & all quants \\
+Reasoning & Humanity's Last Exam (text subset), ARC-AGI public evaluation set, GPQA Diamond & C0--C4 \\
+Coding & LiveCodeBench subset; the rehearsal repository and Flutter tasks with blind grades & C0, C2, C3, C4 \\
+Long context & MRCR or RULER at 32K, 64K, 128K, 200K & KV types on C2 \\
+Speed & Decode tok/s and prefill tok/s at 4K, 32K, 64K, 128K; MTP on and off & C0, C2, C4 \\
+Memory & Peak VRAM per profile & all profiles \\
+Experience & Wall-clock per task at each ladder level; prefill time per agent turn & C3 \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{itemize}
+  \item \textbf{Subsets.} A 200-question reasoning set at \code{xhigh} takes about nine hours per configuration \E. Fix a random subset per benchmark once, with a recorded seed, and use it for every configuration.
+  \item \textbf{Statistics.} Compare configurations on the same questions (paired). Report 95\% bootstrap confidence intervals. Where sampling is random, run three seeds.
+  \item \textbf{Fixed settings.} Same pinned build across C0--C4. C0--C3 share sampling values and effort level, so differences come from the thing being compared. Each C4 model runs with its own vendor-recommended sampling and its strongest thinking mode, if it has one.
+  \item \textbf{Older models.} \T~Confirm each C4 model has a GGUF that loads on the pinned build. Models with a short native context (DeepSeek-V2-Lite, Qwen3-32B) are left out of the long-context points they cannot reach, and DeepSeek-V2-Lite-Chat has no thinking mode, so it is absent from the thinking-tokens plot.
+  \item \textbf{Records.} Store raw outputs, server logs, commit hash and launch command with every run.
+\end{itemize}
+
+\subsection{Plots}
+
+\begin{enumerate}
+  \item \textbf{Headline.} Quality against decode tok/s for C0--C4, one point per configuration, with the Pareto front drawn.
+  \item \textbf{Scores.} Grouped bars per benchmark for C0--C4, with confidence intervals.
+  \item \textbf{Fidelity against size.} KLD against file size for public quants and ours, at 512 and at 32K tokens.
+  \item \textbf{Sensitivity.} KLD increase per GiB saved for each tensor family, from the sweep in Section~\ref{sec:quant}.
+  \item \textbf{Memory.} Stacked VRAM bars per profile: weights, keys, values, MTP, overhead.
+  \item \textbf{Speed at depth.} Decode tok/s against context depth, MTP on and off.
+  \item \textbf{Retrieval at depth.} Long-context score against depth for f16, \code{q8_0}/\code{q4_0}, uniform \code{q4_0}.
+  \item \textbf{Thinking pays.} Accuracy against thinking tokens per question for \code{low}, \code{medium}, \code{xhigh} and the capped budgets.
+  \item \textbf{Ablation.} Score change from each gateway pass alone: vote, review, budgets.
+  \item \textbf{Batched voting.} Total tok/s and wall-clock per question for one to four parallel attempts, with accuracy for single, sequential-vote and batched-vote runs.
+  \item \textbf{Time.} Wall-clock per task at each ladder level, and prefill seconds per agent turn before and after the prompt-cache settings.
+\end{enumerate}
+
+One plotting script reads the stored run records and writes every figure, so the paper's figures can be regenerated from the raw data.
+
+\section{Risks}
+
+\begin{tabularx}{\textwidth}{@{}LL@{}}
+\toprule
+Risk & Mitigation \\
+\midrule
+Gateway read as outside ``the model'' & Disclosed in the submission; server-only mode is a complete entry \\
+Batched vote slower than estimated & Gate G11; fall back to single attempts \\
+Reasoning suite larger than rehearsed & Per-question thinking budget; vote off by default \\
+Harness scores by token log-likelihood, which a chat endpoint may not provide & Gate G8; report to the judges early if a task type cannot run \\
+Image questions & Vision profile; gate G10 \\
+Custom quant shows no task-level gain & Gate G3; ship \code{UD-Q4_K_XL} and give the freed memory to \code{q8_0} values \\
+Prompt re-processing every turn & Gate G1; pinned build chosen on this test \\
+Four-hour limit & Ladder; thresholds from G5 \\
+Benchmarks show no gain over the base model & Report it; ship the simpler configuration that scored the same \\
+Small-sample evidence for KV precision (15 samples per cell in the public MRCR run) & Gate G4 on our own rig \\
+\bottomrule
+\end{tabularx}
+
+\section{Order of work}
+
+\begin{enumerate}
+  \item Run gate G8 on a stock \code{UD-Q4_K_XL} server first: it decides how the gateway must shape responses.
+  \item Rig preparation; build mainline; run \code{UD-Q4_K_XL} in the Fidelity settings; measure VRAM overhead and tok/s.
+  \item Gates G1, G2 and G6 on that baseline. Pin the build.
+  \item Calibration set, importance matrix, sensitivity sweep, candidate quants, KLD at depth.
+  \item Gateway: pass-through, defaults, answer budget, thinking budget, ladder, then vote and finish-time review.
+  \item Vote profile; gates G3, G4, G7, G11 and G8 again through the gateway.
+  \item OpenCode layer for coding; bundle and launcher; gates G9 and G10.
+  \item Full rehearsal session (G5); set ladder thresholds; freeze everything.
+  \item Paper: run the benchmark matrix of Section~\ref{sec:paper} on the frozen build, generate the plots, and write up the comparison with the base model.
+\end{enumerate}
+
+\section{Sources}
+\label{sec:sources}
+
+{\small
+\begin{itemize}
+  \item Model card (architecture, sampling, effort, thinking): \url{https://huggingface.co/Qwen/Qwen3.8-27B}
+  \item Quant sizes and KLD: \url{https://huggingface.co/bartowski/Qwen3.8-27B-GGUF}
+  \item KLD at 512 vs 32K: \url{https://huggingface.co/ukisai/Swift-Qwen3.8-27B-GGUF}
+  \item 3090 MTP and VRAM measurements: \url{https://github.com/sudoingX/qwen38-mtp}
+  \item 3090 speculative-decoding benchmark: \url{https://hackmd.io/@thc1006/qwen3-8-27b-speculative-decoding-rtx-3090}
+  \item KV precision at depth (MRCR): \url{https://huggingface.co/Qwen/Qwen3.8-27B/discussions/182}
+  \item KV rotation in mainline: \url{https://github.com/ggml-org/llama.cpp/pull/21038}
+  \item Mainline KV cache types: \url{https://dev.to/trustloud/llamacpp-turboquant-is-it-supported-what-works-today-2026-59h8}
+  \item Hybrid-model prompt cache: \url{https://github.com/ggml-org/llama.cpp/issues/22384}, \url{https://github.com/ggml-org/llama.cpp/pull/22929}
+  \item Effort flag mismatch, MTP head size: \url{https://promptgenius.net/blog/qwen3.8-27b-local-coding}
+  \item Effort levels compared: \url{https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-8-27b-medium}
+  \item OpenCode on one 3090: \url{https://zjshen14.github.io/en/blog/local-qwen-opencode-3090/}
+  \item Imatrix from \code{Q8_0}: \url{https://huggingface.co/gashapon/Qwen3.8-27B-ROCmFPX}
+  \item Template-rendered calibration and a mixed-tensor file: \url{https://huggingface.co/aj9o9/Qwen3.8-27B-GGUF}
+\end{itemize}
+}
+
+\end{document}
