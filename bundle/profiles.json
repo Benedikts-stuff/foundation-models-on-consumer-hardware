@@ -1,0 +1,109 @@
+{
+  "_comment": "Layer A server profiles. Values: EXPERIMENTS.md E3 (KV q8_0/q8_0), E7 + Stage 1 (llama.cpp branch with PR #31802, CUDA graphs on, probabilistic draft sampling, MTP n-max 5, draft KV q8_0), E4b/E9 (vote: one unified 120K KV pool for 3 attempts, -kvu, so slot pairs [0,2] stay in one ubatch; gateway keeps the 3 attempts inside the pool). Paths are relative to the bundle dir. 'common' is added to every profile.",
+  "binary": "bin/llama-server",
+  "port": 8081,
+  "common": [
+    "--alias",
+    "qwen38",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "--jinja",
+    "--no-context-shift",
+    "--ctx-checkpoints",
+    "32",
+    "--temp",
+    "1.0",
+    "--top-p",
+    "0.95",
+    "--top-k",
+    "20",
+    "--min-p",
+    "0.0",
+    "--host",
+    "127.0.0.1",
+    "--metrics"
+  ],
+  "profiles": {
+    "fidelity": {
+      "model": "models/main.gguf",
+      "args": [
+        "-c",
+        "106496",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "5",
+        "--spec-draft-sampling",
+        "probabilistic",
+        "-ctkd",
+        "q8_0",
+        "-ctvd",
+        "q8_0"
+      ]
+    },
+    "deep": {
+      "model": "models/deep.gguf",
+      "args": [
+        "-c",
+        "262144",
+        "-np",
+        "1",
+        "-ctk",
+        "q5_0",
+        "-ctv",
+        "q4_0",
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "2"
+      ]
+    },
+    "vote": {
+      "model": "models/main.gguf",
+      "args": [
+        "-c",
+        "122880",
+        "-np",
+        "3",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-kvu"
+      ]
+    },
+    "vision": {
+      "model": "models/main.gguf",
+      "args": [
+        "-c",
+        "65536",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--mmproj",
+        "models/mmproj.gguf",
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "5",
+        "--spec-draft-sampling",
+        "probabilistic",
+        "-ctkd",
+        "q8_0",
+        "-ctvd",
+        "q8_0"
+      ]
+    }
+  }
+}

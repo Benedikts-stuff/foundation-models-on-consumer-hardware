@@ -1,0 +1,32 @@
+// Layer C (coding only), OpenCode V1 schema (checked with opencode 1.18.30: `opencode debug config`).
+// Copy into the task repo or ~/.config/opencode/.
+// The reviewer starts from a fresh context and sees only the task and the diff;
+// when you use it, start the bundle with GW_REVIEW=0 so the gateway does not review twice.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "qwen38-bundle/qwen38",
+  "provider": {
+    "qwen38-bundle": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen3.8-27B (local gateway)",
+      "options": { "baseURL": "http://127.0.0.1:8080/v1" },
+      "models": {
+        "qwen38": { "name": "Qwen3.8-27B", "limit": { "context": 131072, "output": 32768 } }
+      }
+    }
+  },
+  "agent": {
+    "planner": {
+      "description": "Reads the task and the repository, writes a step-by-step plan. No edits.",
+      "mode": "primary",
+      "prompt": "Plan before building. List the files to change, the tests to run, and the acceptance check.",
+      "permission": { "edit": "deny" }
+    },
+    "reviewer": {
+      "description": "Fresh-context reviewer: given the task and `git diff`, reports bugs and unclean code in severity order.",
+      "mode": "subagent",
+      "prompt": "You see only the task statement and the diff. Check correctness first (run the tests: flutter test / pytest / npm test as present), then clean code (dart format, flutter analyze). Report findings in severity order; do not edit.",
+      "permission": { "edit": "deny" }
+    }
+  }
+}
