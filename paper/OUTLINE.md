@@ -151,13 +151,13 @@ Draft rows with our measurements (●):
 - Kernel PR #31802 and probabilistic drafts (E7/E8): final 97.4 tok/s vs C0 80.2 (+21 %).
 - Vision keeps MTP (V9/V9b): 1.6–3.0×, contrary to the build plan's assumption.
 - Inkling: expert sparsity is not a lever (E11). The decode is bound by 48 layer visits, not by expert bytes.
-- **Engine-reported numbers, not measured by us** (sources accessed 2026-12-01). These are a check on E11 and I1, not results of this paper:
-  - **Maya** (`github.com/alesha-pro/maya-inkling-mini`, v1.1.84):
-    - Our exact file (UD-Q4_K_XL) on one RTX 3090: 124 tok/s plain, against 57 for llama.cpp in their test and 66.8 in ours (I1).
-    - With DSpark: 179 tok/s. Maya groups the expert reads of the whole draft window, so each expert is read once. This is the cost that made the drafter slow down llama.cpp (I1).
-    - Their explanation of the gap: one token takes ~7,350 kernel launches in llama.cpp, against ~757 in Maya, replayed as one CUDA graph. This is the overhead E11 could only infer.
-    - Caveats: the quality checks are thin (top-1 match at 45–46 of 47 positions against a float64 reference; GSM8K 74–77 of 96 with greedy decoding). The test card ran with "gpu-unlock" at 300 W.
-  - **Strata** SQ-20 (lossless repack of the native NVFP4 weights): 67.8–94.0 tok/s in 4 community runs on an RTX 3090 (llm-bench.io, thinking on), so about the speed of llama.cpp.
+- **A dedicated engine for Inkling, measured briefly** (E14; ~20 min, same file and same GPU):
+  - **Maya** v1.1.84 (`github.com/alesha-pro/maya-inkling-mini`):
+    - Decodes at 125–129 tok/s plain, against 73–76 for our llama.cpp build: 1.7×.
+    - With DSpark on code it reaches 218 tok/s (2.9×, greedy). On prose the drafter gives no gain.
+    - Cause, per its README: ~757 instead of ~7,350 kernel launches per token, one CUDA graph, and grouped expert reads for draft windows. This is the overhead E11 inferred and the verify cost behind I1.
+    - Fidelity against llama.cpp with f16 KV: KLD 0.0017 with FP16 KV and 0.0027 with FP8 KV; our own q8_0 KV gives 0.0022.
+  - **Strata** SQ-20 (lossless repack of the native NVFP4 weights): 67.8–94.0 tok/s in 4 community runs on an RTX 3090 (llm-bench.io), so about the speed of llama.cpp. Not measured by us.
 ### 5.4 Quality and time per task (0.45 p, Fig. 3)
 - Fig. 3: AIME score (y) vs seconds per problem (x), with CIs.
 
@@ -204,16 +204,16 @@ Draft rows with our measurements (●):
 ## 6 Discussion and conclusion (0.4 p)
 - What transfers to other consumer rigs: measure KLD at depth, run real-load fit tests, report time per task, check stop handling.
 - **The engine can matter more than the model** (one or two sentences):
-  - At Maya's reported 124 tok/s, Inkling would need roughly 80 s per AIME problem instead of 138 s. This is an estimate: 9.4K tokens per problem, prefill ignored.
+  - At Maya's measured 129 tok/s (E14), Inkling would need roughly 75 s per AIME problem instead of 138 s. This is an estimate: 9.4K tokens per problem, no end-to-end run.
   - That would be more than twice as fast as Qwen (191 s), so the time side of the tie depends on the engine.
-  - It is not verified on our rig, so the paper states it as a hypothesis with its source.
+  - Decode speed and fidelity are measured (E14), the AIME time is not, so the paper states the time as an estimate.
 - Limits:
   - one rig;
   - quality mostly from AIME (60 problems; ±7 points resolution);
   - coding from one optional LiveCodeBench run at most (Qwen vs Inkling), otherwise not measured;
   - no task scores for C0, so the gain over the community default is shown in fidelity and speed, not in answers;
   - BF16 cannot run, so there is no full-precision task baseline.
-- Future work: the full benchmark matrix C0–C4 (protocol, proxy and freeze manifest prepared in `MATRIX_PROTOCOL.md`), larger RAM (offloaded MoEs, C5), per-token expert skipping as a kernel, an independent measurement of dedicated MoE engines (Maya) on the same rig, Inkling coding evaluation if the optional run does not happen, upstream fix for stop strings.
+- Future work: the full benchmark matrix C0–C4 (protocol, proxy and freeze manifest prepared in `MATRIX_PROTOCOL.md`), larger RAM (offloaded MoEs, C5), per-token expert skipping as a kernel, an end-to-end AIME run with Maya (E14 measured decode speed and KLD only), Inkling coding evaluation if the optional run does not happen, upstream fix for stop strings.
 
 ## Appendix (not counted)
 - **A. Criteria table and measurement protocol:**

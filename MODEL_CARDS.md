@@ -123,5 +123,6 @@ Rig: RTX 3090 24 GB (shared with the desktop, 0.4–2.4 GB taken), Ryzen 9 5950X
 | AIME vote ×3 | 56/60 (strict 53), 272 s per problem |
 | Off-format answers | 2–3 of 60 per run (`\boxed{m+n=371}`, `**Answer: 73**`) |
 | Decode | 66.8 tok/s at 20K, 56.4 at 92K (I1) |
+| Other engine (E14, not adopted) | Maya v1.1.84 with the same file: 125–129 tok/s plain (llama.cpp 73–76), 218 tok/s with DSpark on code (greedy); KLD against llama.cpp with f16 KV 0.0017 (FP16 KV) / 0.0027 (FP8 KV) |
 | Vision | synthetic test answered correctly, peak 22,097 MiB (I4) |
 | Not measured | coding and agentic tasks (optional run, `MATRIX_PROTOCOL.md` §0) |

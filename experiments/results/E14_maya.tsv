@@ -1,0 +1,10 @@
+engine	kv	prompt	decode_tok_s	prefill_tok_s	note
+llama.cpp b12819+branch	q8_0	WikiText 2048	74.2	1792	mean of 2, greedy, 256 tokens
+llama.cpp b12819+branch	q8_0	WikiText 8192	72.8	1859	mean of 2
+llama.cpp b12819+branch	q8_0	code (72-token chat prompt)	75.8	-	mean of 2, 1024 tokens
+Maya v1.1.84 plain	fp8	WikiText 2048	128.8	2276	mean of 2
+Maya v1.1.84 plain	fp8	WikiText 8192	124.9	2454	mean of 2
+Maya v1.1.84 plain	fp8	code	129.4	-	mean of 2
+Maya v1.1.84 DSpark	fp8	WikiText 2048	119.6	2284	1.46 tokens a window, drafting paused
+Maya v1.1.84 DSpark	fp8	WikiText 8192	122.8	2444	mean of 2
+Maya v1.1.84 DSpark	fp8	code	217.6	-	3.8 tokens a window, greedy

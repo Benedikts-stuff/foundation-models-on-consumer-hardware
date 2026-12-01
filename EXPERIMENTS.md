@@ -908,6 +908,62 @@ Paired by problem with Qwen E4d_fix (same budget, same gateway fixes). Times are
 
 **Upstream report:** a draft for llama.cpp is in `experiments/E13_upstream_issue_draft.md`. It has not been posted (needs a team OK).
 
+## E14. Maya engine for Inkling-2-Mini: short check of speed and fidelity (team 2026-12-01; ~20 min, no benchmark)
+**Motivation**
+- The community engine Maya v1.1.84 (`github.com/alesha-pro/maya-inkling-mini`) reports, for our exact file on one RTX 3090, 124 tok/s plain and 179 tok/s with DSpark. For llama.cpp it reports ~57 tok/s.
+- Its explanation:
+  - ~757 kernel launches per token, replayed as one CUDA graph, against ~7,350 in llama.cpp.
+  - Draft windows whose expert reads are grouped, so each expert is read once per window.
+- Both points address what E11 (decode bound by overhead, not by expert bytes) and I1 (DSpark slows llama.cpp) could only infer.
+- The team asked for a short check of tok/s and KLD, not a long benchmark.
+
+**Setup**
+- **Maya:** commit `262540e`, built for sm_86 with CUDA 13.4, outside the repository in `~/maya-inkling-mini`. Its ggml is taken from our llama.cpp clone at the pinned `3cf03257f` instead of fetched. Environment from its `docs/inkling2-mini/ik2-mini-text.json` (`IK2_KV=fp8`, …). CLI with token ids (`--tokens`, `--gen`), greedy decoding.
+- **llama.cpp:** our branch build with the I5 settings (no drafter, KV q8_0). `/completion` with the same token ids, greedy, `ignore_eos`.
+- **Conditions:** the same file (UD-Q4_K_XL) and the same GPU, runs one after the other. Chrome and Discord were open on the desktop during both engines' runs.
+- **Prompts:**
+  - WikiText token ids from `quant/heldout.txt`: 2,048 and 8,192 tokens, 256 tokens generated.
+  - A 72-token chat prompt asking for a thread-safe LRU/TTL cache module with pytest tests: 1,024 tokens generated, thinking included.
+- **KLD:**
+  - Reference: `llama-perplexity -c 4096 --chunks 1` with f16 KV.
+  - Maya `--dump` log-probabilities for the same 4,096 tokens, with FP16 and with FP8 KV.
+  - Compared over positions 2,048–4,094 exactly as llama-perplexity compares (`experiments/e14_kld_vs_llama.py`).
+  - For scale, llama.cpp with q8_0 KV against the same reference.
+- **Records:** `experiments/results/E14_maya.tsv`, `E14_kld.tsv`; logs in `/mnt/ml_data/inkling/maya_test/`.
+
+**Results** (decode tok/s, mean of 2 runs each)
+
+| Prompt | llama.cpp (q8_0 KV) | Maya plain (FP8 KV) | Maya + DSpark |
+|---|---|---|---|
+| WikiText 2,048 | 74.2 | **128.8** | 119.6 (1.46 tokens a window) |
+| WikiText 8,192 | 72.8 | **124.9** | 122.8 |
+| Code, 1,024 tokens | 75.8 | **129.4** | **217.6** (3.8 tokens a window) |
+
+Prefill: llama.cpp 1,792–1,859 tok/s, Maya 2,276–2,454 tok/s. Maya's peak VRAM with the desktop was 19.7 GB.
+
+| Against llama.cpp f16 KV | Mean KLD | Median | 99 % | Same top token |
+|---|---|---|---|---|
+| llama.cpp q8_0 KV (our I5 setting) | 0.00215 | 0.00084 | 0.0217 | 97.26 % |
+| Maya FP16 KV | 0.00169 | 0.00073 | 0.0147 | 97.56 % |
+| Maya FP8 KV (its default config) | 0.00265 | 0.00123 | 0.0231 | 97.61 % |
+
+**Conclusions**
+- **Speed is confirmed:** Maya decodes 1.7× faster than llama.cpp, 125–129 vs 73–76 tok/s, with the same file on the same card. That is about the reported 124. The gap holds at 8K depth.
+- **DSpark pays off on code:**
+  - 218 tok/s, 2.9× llama.cpp, with 3.8 tokens accepted per window.
+  - On WikiText prose there is no gain: 1.46 tokens per window, and the adaptive controller pauses drafting.
+  - These runs are greedy. At Inkling's default temperature of 1.0 fewer drafts would be accepted; that is not measured.
+- **Fidelity is the same order as our own KV setting:**
+  - Maya with FP16 KV differs from llama.cpp with f16 KV by KLD 0.0017. Our shipped q8_0 KV differs by 0.0022.
+  - FP8 KV adds about 0.001, to 0.0027.
+  - The same top token agrees at 97.3–97.6 % in all three. The differences between the implementations are numerical noise at the level of the KV precision.
+  - The KLD comes from the prefill path (`--dump`), not from the CUDA-graph decode path.
+- **What it means for the comparison:** at 129 tok/s Inkling would need roughly 75 s per AIME problem instead of 138 s (9.4K tokens; estimate, no end-to-end run). The time side of the Qwen/Inkling tie therefore depends on the engine (paper §6).
+- **Not adopted:**
+  - The gateway relies on llama-server-specific parameters (thinking budget, `n_cmpl`, `/apply-template`, `continue_final_message`).
+  - The scope cut applies.
+  - Maya stays an option for local use.
+
 ## E5. Headless validation (optional, needs the team)
 **Correction (2026-11-28).** An earlier version of this section assumed that the contest rig, like the build plan's i9-11900K, has an integrated GPU, so that the 3090 would carry no desktop. That is wrong. **The rig is the AMD Ryzen 9 5950X described above, which has no iGPU.**
 

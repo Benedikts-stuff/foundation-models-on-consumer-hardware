@@ -1,0 +1,4 @@
+candidate	reference	mean_kld	median_kld	kld_99pct	max_kld	same_top_pct
+llama.cpp q8_0 KV	llama.cpp f16 KV	0.002150	0.000842	0.021687	0.2042	97.264
+Maya f16 KV	llama.cpp f16 KV	0.001694	0.000732	0.014667	0.1582	97.557
+Maya fp8 KV	llama.cpp f16 KV	0.002652	0.001226	0.023133	0.0813	97.606
