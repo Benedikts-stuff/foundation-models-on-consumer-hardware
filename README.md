@@ -34,13 +34,14 @@ The shipped system runs **Qwen3.8-27B** behind an OpenAI-compatible gateway. Its
 | `llama.cpp-patches/` | The patches on llama.cpp `b12819`, with their upstream sources (PRs #31802, #32626) |
 | `quant/`, `calib/` | Calibration set builder, sensitivity sweep, allocation, KLD tooling |
 | `stage0/` | Measurements of the upstream kernel PR before adoption |
-| `gates/` | Acceptance gates, including the blind coding test (G3) |
+| `gates/` | Acceptance gates, including the blind coding test (G3) with its tasks, hidden tests and rubric (`gates/g3_evaluation/`) |
 | `experiments/` | One runner per experiment, analysis scripts, results (`experiments/results/`) |
 | `EXPERIMENTS.md` | Every experiment: question, setup, results, decision |
 | `IMPLEMENTATION_LOG.md` | Chronological log of all steps and decisions |
 | `MODEL_CARDS.md` | The two final models: configuration, changes, fixes, results |
 | `MATRIX_PROTOCOL.md` | Protocol and freeze manifest for follow-up benchmarks |
 | `paper/OUTLINE.md` | Outline of the seminar paper |
+| `requirements-eval.txt` | Package versions of the evaluation environment (lm-eval 0.4.13, Inspect AI 0.3.292) |
 | `build_plan.tex` / `.pdf` | The original build plan |
 
 ## Running the bundle
@@ -54,6 +55,8 @@ Requirements: an NVIDIA GPU with 24 GB, CUDA, Python 3. Steps:
    cd bundle && ./start.sh
    ```
    This serves `http://127.0.0.1:8080/v1` with the models `qwen38` and `qwen38-vote`. `bundle/README.md` covers clients (lm-eval, Inspect, OpenCode) and settings.
+
+The evaluation environment is installed from `requirements-eval.txt`; its header has the command.
 
 ## Not in this repository
 

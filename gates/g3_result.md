@@ -3,7 +3,7 @@
 **Verdict: G3 passes as "equal or better", not as "better".** B wins 2 of 3 pairs, 240 vs 233 of 300 rubric points, and 30/30 vs 29/30 hidden tests. With 3 pairs, each decided by one major bug, this is not statistically significant. Together with the 27 % lower KLD at 32K (step 28), the evidence supports shipping B, subject to the VRAM caveat (CUDA graphs off).
 
 ## Setup
-- **Tasks:** `~/coding_test` problems 1–3, with hidden tests in `_evaluation`; pristine copies in `g3_originals`.
+- **Tasks:** `~/coding_test` problems 1–3, with hidden tests in `_evaluation` (now `g3_evaluation/`); pristine copies in `g3_originals`.
 - **Pairing:** each task once per model.
   - Team sessions P1-1, P1-2, P2-1 ran in the OpenCode TUI.
   - Counterparts `*-C` ran via `opencode run`.

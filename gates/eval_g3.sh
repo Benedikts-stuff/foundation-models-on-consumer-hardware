@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Objective G3 scores: hidden evaluation tests (~/coding_test/_evaluation) and the solution's own tests,
+# Objective G3 scores: hidden evaluation tests (g3_evaluation/, originally ~/coding_test/_evaluation) and the solution's own tests,
 # for every saved solution in g3_solutions/. Writes logs/eval_g3.tsv. Does not need the GPU.
 cd "$(dirname "$0")"
-EV=~/coding_test/_evaluation
+EV=${G3_EVAL:-$PWD/g3_evaluation}  # absolute: the tests run from inside each solution
 out=logs/eval_g3.tsv
 echo -e "session\tproblem\thidden_passed\thidden_total\town_passed\town_total" > $out
 counts() {  # pytest summary line -> "passed total"
