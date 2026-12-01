@@ -1,0 +1,64 @@
+{
+ "problems": 60,
+ "pass@1": 0.7222222222222222,
+ "maj@3": 0.8833333333333333,
+ "maj@3 - pass@1": 0.16111111111111112,
+ "paired_bootstrap_95ci": [
+  0.0888888888888889,
+  0.23333333333333336
+ ],
+ "by_task": {
+  "aime25": {
+   "pass@1": 0.7222222222222222,
+   "maj@3": 0.9
+  },
+  "aime24": {
+   "pass@1": 0.7222222222222222,
+   "maj@3": 0.8666666666666667
+  }
+ },
+ "agreement": {
+  "1": 5,
+  "2": 26,
+  "3": 29
+ },
+ "reconciled": 12,
+ "outcome_by_attempts": {
+  "3/3 attempts correct": {
+   "n": 28,
+   "vote correct": 28
+  },
+  "2/3 attempts correct": {
+   "n": 19,
+   "vote correct": 19
+  },
+  "0/3 attempts correct": {
+   "n": 5,
+   "vote correct": 2
+  },
+  "1/3 attempts correct": {
+   "n": 8,
+   "vote correct": 4
+  }
+ },
+ "vote_minutes_mean": 8.201527777777777,
+ "cost_ratio_vote_vs_single_mtp": 2.8291208791208797,
+ "timing_single_5_problems_s": 364,
+ "timing_vote_same_5_s": 1029.8000000000002,
+ "single_attempt_5_problems_correct": 5,
+ "E4b": {
+  "single_accuracy": 0.85,
+  "vote_maj3": 0.8833333333333333,
+  "vote_minus_single": 0.033333333333333326,
+  "paired_bootstrap_95ci": [
+   -0.06666666666666667,
+   0.13333333333333333
+  ],
+  "single_wrong_vote_right": 6,
+  "single_right_vote_wrong": 4,
+  "mcnemar_exact_p": 0.75390625,
+  "single_responses_without_answer_markup": 5,
+  "pass@1_estimate_from_vote_attempts": 0.7222222222222222,
+  "single_wall_seconds_total_excl_cached": 18300
+ }
+}

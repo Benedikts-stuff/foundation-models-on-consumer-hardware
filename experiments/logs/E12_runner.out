@@ -1,0 +1,39 @@
+smoke: keyword hits without bias 85 with bias 0
+
+
+{
+ "problems": 20,
+ "correct_nowait": 18,
+ "correct_qwen_e4d_single": 17,
+ "correct_qwen_e4d_vote": 19,
+ "e4d_single_vs_nowait": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 1,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.1,
+   0.2
+  ]
+ },
+ "tokens_mean": {
+  "e4d": 27868.8,
+  "nowait": 24723.95
+ },
+ "tokens_change_total": -0.11284483006085655,
+ "tokens_change_geomean": -0.14817639011075046,
+ "tokens_change_geomean_95ci": [
+  -0.2305099623682666,
+  -0.06646016325512139
+ ],
+ "problems_shorter": 13,
+ "seconds_mean": {
+  "e4d": 346.04499999999996,
+  "nowait": 306.615
+ },
+ "tok_per_s": {
+  "e4d": 80.53519050990478,
+  "nowait": 80.63516135870717
+ },
+ "close_thinking_used": 0
+}
+E12 DONE

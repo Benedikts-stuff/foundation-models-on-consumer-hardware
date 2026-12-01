@@ -1,0 +1,209 @@
+{
+ "ink_single": 55,
+ "ink_vote": 53,
+ "ink_single_by_task": {
+  "aime25": 28,
+  "aime24": 27
+ },
+ "ink_vote_by_task": {
+  "aime25": 26,
+  "aime24": 27
+ },
+ "qwen_single": 56,
+ "qwen_vote": 59,
+ "qwen_vs_ink_single": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 3,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.08333333333333333,
+   0.05
+  ]
+ },
+ "qwen_vs_ink_vote": {
+  "a_wrong_b_right": 0,
+  "a_right_b_wrong": 6,
+  "mcnemar_exact_p": 0.03125,
+  "b_minus_a_95ci": [
+   -0.18333333333333332,
+   -0.03333333333333333
+  ]
+ },
+ "ink_single_vs_vote": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 4,
+  "mcnemar_exact_p": 0.6875,
+  "b_minus_a_95ci": [
+   -0.11666666666666667,
+   0.05
+  ]
+ },
+ "both_wrong_single": 2,
+ "ink_single_seconds_mean": 137.63,
+ "qwen_single_seconds_mean": 191.22,
+ "ink_single_tokens_mean": 9365.35,
+ "qwen_single_tokens_mean": 15712.8,
+ "ink_single_tok_per_s": 68.04730073385164,
+ "qwen_single_tok_per_s": 82.17132099152808,
+ "ink_vote_seconds_mean": 272.4033333333333,
+ "qwen_vote_seconds_mean_mixed": 482.90666666666664,
+ "time_ink_single_over_qwen_single": {
+  "ratio": 0.7197468884007948,
+  "95ci": [
+   0.6052673788214159,
+   0.8342305628228349
+  ]
+ },
+ "time_ink_vote_over_qwen_vote": {
+  "ratio": 0.5640910596940747,
+  "95ci": [
+   0.4811531262697244,
+   0.656657106327102
+  ]
+ },
+ "time_ink_vote_over_qwen_single": {
+  "ratio": 1.424554614231426,
+  "95ci": [
+   1.2010321882040624,
+   1.6621855194929902
+  ]
+ },
+ "time_ink_vote_over_ink_single": {
+  "ratio": 1.9792438664050958,
+  "95ci": [
+   1.7714498125693703,
+   2.2310426949228592
+  ]
+ },
+ "qwen_single_vs_ink_vote": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 5,
+  "mcnemar_exact_p": 0.453125,
+  "b_minus_a_95ci": [
+   -0.13333333333333333,
+   0.03333333333333333
+  ]
+ },
+ "number_correct": {
+  "qwen_single": 56,
+  "qwen_vote": 59,
+  "ink_single": 57,
+  "ink_vote": 56
+ },
+ "number_correct_qwen_vs_ink_single": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 1,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.03333333333333333,
+   0.08333333333333333
+  ]
+ },
+ "number_correct_qwen_vs_ink_vote": {
+  "a_wrong_b_right": 0,
+  "a_right_b_wrong": 3,
+  "mcnemar_exact_p": 0.25,
+  "b_minus_a_95ci": [
+   -0.11666666666666667,
+   0
+  ]
+ },
+ "ink_vote_tokens_mean": 8445.95,
+ "ink_vote_rules": {
+  "majority": 56,
+  "reconciled": 1,
+  "single_valid": 3
+ },
+ "ink_stop_in_reasoning_single": 2,
+ "ink_close_thinking_single": 1,
+ "ink_vote_lost": {
+  "Let $ABCDE$ be a convex pentagon with $AB=14,$ $BC": {
+   "answers": [
+    "68",
+    "63",
+    "81"
+   ],
+   "explicit": [
+    true,
+    false,
+    false
+   ],
+   "rule": "single_valid",
+   "final": "68",
+   "single_final": "60",
+   "think_chars": [
+    74602,
+    70902,
+    70013
+   ],
+   "tokens": 30833
+  },
+  "There are $n$ values of $x$ in the interval $0<x<2": {
+   "answers": [
+    "n+t=149",
+    "",
+    "n+t=149"
+   ],
+   "explicit": [
+    true,
+    false,
+    true
+   ],
+   "rule": "majority",
+   "final": "n+t=149",
+   "single_final": "149",
+   "think_chars": [
+    4815,
+    7923,
+    6863
+   ],
+   "tokens": 2343
+  },
+  "Let $N$ be the greatest four-digit positive intege": {
+   "answers": [
+    "q+r=699",
+    "699",
+    "q+r=699"
+   ],
+   "explicit": [
+    true,
+    true,
+    true
+   ],
+   "rule": "majority",
+   "final": "q+r=699",
+   "single_final": "699",
+   "think_chars": [
+    22516,
+    14266,
+    11004
+   ],
+   "tokens": 6396
+  },
+  "Among the 900 residents of Aimeville, there are 19": {
+   "answers": [
+    "73",
+    "73",
+    "sinceeveryoneownscandyhearts,\u201cexactlytwoofthesethings\u201dmeansexactlyoneof"
+   ],
+   "explicit": [
+    true,
+    true,
+    false
+   ],
+   "rule": "majority",
+   "final": "73",
+   "single_final": "73",
+   "think_chars": [
+    2777,
+    2393,
+    3405
+   ],
+   "tokens": 1068
+  }
+ },
+ "ink_vote_won": [
+  "Each vertex of a regular octagon is independently ",
+  "Let $\\mathcal{B}$ be the set of rectangular boxes "
+ ]
+}

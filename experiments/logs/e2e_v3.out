@@ -1,0 +1,8 @@
+qwen38 1.3 s '\\(\\boxed{391}\\)' None 59
+qwen38-vote 6.9 s '\\(\\boxed{391}\\)' {'answers': ['391', '391', ''], 'agreed': 2, 'rule': 'majority'} 48
+clean shutdown
+../bundle/logs/test_nographs.log:0.03.885.762 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 131072, kv_unified = 'false'
+../bundle/logs/test_q5_speed.log:0.03.914.257 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 106496, kv_unified = 'false'
+../bundle/logs/test_vision.log:0.04.211.175 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+../bundle/logs/test_vram.log:0.18.873.621 I srv    load_model: initializing, n_slots = 3, n_ctx_slot = 122880, kv_unified = 'true'
+E2E DONE

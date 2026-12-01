@@ -1,0 +1,24 @@
+2026-11-29:11:10:10 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-29:11:10:15 INFO     [_cli.run:392] Selected Tasks: ['aime25']
+2026-11-29:11:10:16 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-29:11:10:16 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-29:11:10:16 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-29:11:10:16 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-29:11:10:16 INFO     [models.api_models:197] Using tokenizer None
+2026-11-29:11:10:16 INFO     [evaluator:278] Using cache at cache/E4c_aime25_qwen38-vote_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Ignoring part of dataset_info from the dataset card: The `splits` field in YAML is malformed or missing the name/num_examples/num_bytes fields
+2026-11-29:11:10:18 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-29:11:10:18 INFO     [evaluator_utils:506] Task: aime25 (aime/aime25.yaml)
+2026-11-29:11:10:18 INFO     [evaluator:314] aime25: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-29:11:10:18 INFO     [api.task:312] Building contexts for aime25 on rank 0...
+  0%|          | 0/30 [00:00<?, ?it/s]100%|██████████| 30/30 [00:00<00:00, 2288.72it/s]
+2026-11-29:11:10:18 INFO     [evaluator:589] Running generate_until requests
+2026-11-29:11:10:18 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/E4c_aime25_qwen38-vote_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/30 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 30/30 [00:00<00:00, 8481.91it/s]
+2026-11-29:11:10:18 INFO     [api.model:329] Cached requests: 2, Requests remaining: 28
+2026-11-29:11:10:18 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/28 [00:00<?, ?it/s]2026-11-29:11:10:18 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:   4%|▎         | 1/28 [00:44<19:57, 44.35s/it]Requesting API:   7%|▋         | 2/28 [01:41<22:27, 51.84s/it]Requesting API:  11%|█         | 3/28 [05:05<50:29, 121.18s/it]Requesting API:  14%|█▍        | 4/28 [07:07<48:36, 121.53s/it]Requesting API:  18%|█▊        | 5/28 [10:55<1:01:16, 159.86s/it]Requesting API:  21%|██▏       | 6/28 [12:15<48:41, 132.80s/it]  Requesting API:  25%|██▌       | 7/28 [20:21<1:26:58, 248.48s/it]Requesting API:  29%|██▊       | 8/28 [37:03<2:42:44, 488.21s/it]Requesting API:  32%|███▏      | 9/28 [54:02<3:27:10, 654.24s/it]Requesting API:  36%|███▌      | 10/28 [1:10:47<3:48:46, 762.59s/it]Requesting API:  39%|███▉      | 11/28 [1:27:43<3:58:02, 840.15s/it]Requesting API:  43%|████▎     | 12/28 [2:03:01<5:27:39, 1228.73s/it]Requesting API:  46%|████▋     | 13/28 [2:19:14<4:47:51, 1151.40s/it]Requesting API:  50%|█████     | 14/28 [2:21:07<3:15:26, 837.58s/it] Requesting API:  54%|█████▎    | 15/28 [2:21:41<2:09:01, 595.51s/it]Requesting API:  57%|█████▋    | 16/28 [2:29:11<1:50:17, 551.48s/it]Requesting API:  61%|██████    | 17/28 [2:30:33<1:15:15, 410.54s/it]Requesting API:  64%|██████▍   | 18/28 [2:47:44<1:39:28, 596.81s/it]Requesting API:  68%|██████▊   | 19/28 [2:49:29<1:07:23, 449.24s/it]Requesting API:  71%|███████▏  | 20/28 [2:51:04<45:42, 342.83s/it]  Requesting API:  75%|███████▌  | 21/28 [3:00:03<46:52, 401.80s/it]

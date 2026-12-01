@@ -1,0 +1,232 @@
+{
+ "ink_single": 56,
+ "ink_vote": 54,
+ "ink_single_by_task": {
+  "aime25": 28,
+  "aime24": 28
+ },
+ "ink_vote_by_task": {
+  "aime25": 25,
+  "aime24": 29
+ },
+ "qwen_single": 56,
+ "qwen_vote": 59,
+ "qwen_vs_ink_single": {
+  "a_wrong_b_right": 4,
+  "a_right_b_wrong": 4,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.1,
+   0.08333333333333333
+  ]
+ },
+ "qwen_vs_ink_vote": {
+  "a_wrong_b_right": 1,
+  "a_right_b_wrong": 6,
+  "mcnemar_exact_p": 0.125,
+  "b_minus_a_95ci": [
+   -0.16666666666666666,
+   0
+  ]
+ },
+ "ink_single_vs_vote": {
+  "a_wrong_b_right": 3,
+  "a_right_b_wrong": 5,
+  "mcnemar_exact_p": 0.7265625,
+  "b_minus_a_95ci": [
+   -0.13333333333333333,
+   0.05
+  ]
+ },
+ "both_wrong_single": 0,
+ "ink_single_seconds_mean": 219.45833333333334,
+ "qwen_single_seconds_mean": 191.22,
+ "ink_single_tokens_mean": 10117.566666666668,
+ "qwen_single_tokens_mean": 15712.8,
+ "ink_single_tok_per_s": 46.102449212075186,
+ "qwen_single_tok_per_s": 82.17132099152808,
+ "ink_vote_seconds_mean": 292.495,
+ "qwen_vote_seconds_mean_mixed": 482.90666666666664,
+ "time_ink_single_over_qwen_single": {
+  "ratio": 1.1476745807621238,
+  "95ci": [
+   0.9812754882132556,
+   1.3120402272092373
+  ]
+ },
+ "time_ink_vote_over_qwen_vote": {
+  "ratio": 0.605696752995748,
+  "95ci": [
+   0.4886622028193069,
+   0.7324166156802965
+  ]
+ },
+ "time_ink_vote_over_qwen_single": {
+  "ratio": 1.5296255621796884,
+  "95ci": [
+   1.205056708069963,
+   1.8875312460280473
+  ]
+ },
+ "time_ink_vote_over_ink_single": {
+  "ratio": 1.3328042528953865,
+  "95ci": [
+   1.1138852834371216,
+   1.5449095992544268
+  ]
+ },
+ "qwen_single_vs_ink_vote": {
+  "a_wrong_b_right": 4,
+  "a_right_b_wrong": 6,
+  "mcnemar_exact_p": 0.75390625,
+  "b_minus_a_95ci": [
+   -0.13333333333333333,
+   0.06666666666666667
+  ]
+ },
+ "number_correct": {
+  "qwen_single": 56,
+  "qwen_vote": 59,
+  "ink_single": 59,
+  "ink_vote": 58
+ },
+ "number_correct_qwen_vs_ink_single": {
+  "a_wrong_b_right": 4,
+  "a_right_b_wrong": 1,
+  "mcnemar_exact_p": 0.375,
+  "b_minus_a_95ci": [
+   -0.016666666666666666,
+   0.11666666666666667
+  ]
+ },
+ "number_correct_qwen_vs_ink_vote": {
+  "a_wrong_b_right": 1,
+  "a_right_b_wrong": 2,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.08333333333333333,
+   0.03333333333333333
+  ]
+ },
+ "ink_vote_tokens_mean": 10632.133333333333,
+ "ink_vote_rules": {
+  "majority": 51,
+  "no_valid": 2,
+  "reconciled": 6,
+  "single_valid": 1
+ },
+ "ink_stop_in_reasoning_single": 3,
+ "ink_close_thinking_single": 0,
+ "ink_vote_lost": {
+  "The $27$ cells of a $3 \\times 9$ grid are filled i": {
+   "answers": [
+    "",
+    "",
+    ""
+   ],
+   "explicit": [
+    false,
+    false,
+    false
+   ],
+   "rule": "reconciled",
+   "final": "81",
+   "single_final": "81",
+   "think_chars": [
+    3436,
+    3396,
+    3782
+   ],
+   "tokens": 19324
+  },
+  "A piecewise linear function is defined by\\[f(x) = ": {
+   "answers": [
+    "",
+    "",
+    ""
+   ],
+   "explicit": [
+    false,
+    false,
+    false
+   ],
+   "rule": "no_valid",
+   "final": "",
+   "single_final": "259",
+   "think_chars": [
+    2120,
+    1892,
+    2093
+   ],
+   "tokens": 33440
+  },
+  "Suppose $\\triangle ABC$ has angles $\\angle BAC = 8": {
+   "answers": [
+    "",
+    "",
+    ""
+   ],
+   "explicit": [
+    false,
+    false,
+    false
+   ],
+   "rule": "reconciled",
+   "final": "\\(336^\\circ\\)",
+   "single_final": "336^\\circ",
+   "think_chars": [
+    3592,
+    3301,
+    2982
+   ],
+   "tokens": 23255
+  },
+  "There are $n$ values of $x$ in the interval $0<x<2": {
+   "answers": [
+    "n+t=300",
+    "n+t=149",
+    "n+t=149"
+   ],
+   "explicit": [
+    true,
+    true,
+    true
+   ],
+   "rule": "majority",
+   "final": "n+t=149",
+   "single_final": "149",
+   "think_chars": [
+    3331,
+    14795,
+    6164
+   ],
+   "tokens": 2767
+  },
+  "Let $N$ be the greatest four-digit positive intege": {
+   "answers": [
+    "q+r=699",
+    "",
+    "q+r=699"
+   ],
+   "explicit": [
+    true,
+    false,
+    true
+   ],
+   "rule": "majority",
+   "final": "q+r=699",
+   "single_final": "699",
+   "think_chars": [
+    7161,
+    7405,
+    7118
+   ],
+   "tokens": 3206
+  }
+ },
+ "ink_vote_won": [
+  "Let $k$ be a real number such that the system \\beg",
+  "Eight circles of radius $34$ are sequentially tang",
+  "Among the 900 residents of Aimeville, there are 19"
+ ]
+}

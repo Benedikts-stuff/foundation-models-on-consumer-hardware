@@ -1,0 +1,10 @@
+
+smoke OK {'name': 'aime25', 'alias': 'aime25', 'sample_len': 2, 'exact_match,none': 1.0, 'exact_match_stderr,none': 0.0}
+
+Terminated                 "$LMEVAL" --model local-chat-completions --model_args "model=$2,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,tokenized_requests=False,timeout=7200,max_retries=3" --apply_chat_template --tasks "$1" --log_samples --output_path "$4.tmp" --use_cache "cache/E4d_$1_$2" $3 > "logs/$(basename "$4").log" 2>&1
+lm-eval failed for results/E4d_aime24_qwen38-vote
+skip results/E4d_smoke_vote
+smoke OK {'name': 'aime25', 'alias': 'aime25', 'sample_len': 2, 'exact_match,none': 1.0, 'exact_match_stderr,none': 0.0}
+skip results/E4d_aime25_qwen38-vote
+Terminated                 "$LMEVAL" --model local-chat-completions --model_args "model=$2,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,tokenized_requests=False,timeout=7200,max_retries=3" --apply_chat_template --tasks "$1" --log_samples --output_path "$4.tmp" --use_cache "cache/E4d_$1_$2" $3 > "logs/$(basename "$4").log" 2>&1
+lm-eval failed for results/E4d_aime24_qwen38-vote

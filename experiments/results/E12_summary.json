@@ -1,0 +1,177 @@
+{
+ "problems": 20,
+ "correct_nowait": 18,
+ "correct_qwen_e4d_single": 17,
+ "correct_qwen_e4d_vote": 19,
+ "e4d_single_vs_nowait": {
+  "a_wrong_b_right": 2,
+  "a_right_b_wrong": 1,
+  "mcnemar_exact_p": 1.0,
+  "b_minus_a_95ci": [
+   -0.1,
+   0.2
+  ]
+ },
+ "tokens_mean": {
+  "e4d": 27868.8,
+  "nowait": 24723.95
+ },
+ "tokens_change_total": -0.11284483006085655,
+ "tokens_change_geomean": -0.14817639011075046,
+ "tokens_change_geomean_95ci": [
+  -0.2305099623682666,
+  -0.06646016325512139
+ ],
+ "problems_shorter": 13,
+ "seconds_mean": {
+  "e4d": 346.04499999999996,
+  "nowait": 306.615
+ },
+ "tok_per_s": {
+  "e4d": 80.53519050990478,
+  "nowait": 80.63516135870717
+ },
+ "close_thinking_used": 0,
+ "per_problem": {
+  "A piecewise linear function is defined by\\[f(x) = ": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 30428,
+   "nowait_tok": 30688,
+   "nowait_final": "259"
+  },
+  "Alex divides a disk into four quadrants with two p": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31447,
+   "nowait_tok": 31422,
+   "nowait_final": "204"
+  },
+  "Define $f(x)=|| x|-\\tfrac{1}{2}|$ and $g(x)=|| x|-": {
+   "e4d_ok": 0,
+   "nowait_ok": 0,
+   "e4d_tok": 30744,
+   "nowait_tok": 30759,
+   "nowait_final": "384"
+  },
+  "Each vertex of a regular octagon is independently ": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31428,
+   "nowait_tok": 28706,
+   "nowait_final": "371"
+  },
+  "Eight circles of radius $34$ are sequentially tang": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 25391,
+   "nowait_tok": 18793,
+   "nowait_final": "197"
+  },
+  "Find the number of rectangles that can be formed i": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31050,
+   "nowait_tok": 31439,
+   "nowait_final": "315"
+  },
+  "From an unlimited supply of 1-cent coins, 10-cent ": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 20431,
+   "nowait_tok": 10627,
+   "nowait_final": "610"
+  },
+  "In $\\triangle ABC$ points $D$ and $E$ lie on $\\ove": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 27310,
+   "nowait_tok": 31299,
+   "nowait_final": "588"
+  },
+  "Let $ABCDE$ be a convex pentagon with $AB=14,$ $BC": {
+   "e4d_ok": 1,
+   "nowait_ok": 0,
+   "e4d_tok": 30842,
+   "nowait_tok": 30821,
+   "nowait_final": "82"
+  },
+  "Let $N$ denote the number of ordered triples of po": {
+   "e4d_ok": 0,
+   "nowait_ok": 1,
+   "e4d_tok": 30744,
+   "nowait_tok": 30753,
+   "nowait_final": "735"
+  },
+  "Let $O(0,0), A(\\tfrac{1}{2}, 0),$ and $B(0, \\tfrac": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 23846,
+   "nowait_tok": 16777,
+   "nowait_final": "23"
+  },
+  "Let $\\mathcal{B}$ be the set of rectangular boxes ": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31253,
+   "nowait_tok": 24155,
+   "nowait_final": "721"
+  },
+  "Let ${\\triangle ABC}$ be a right triangle with $\\a": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 29883,
+   "nowait_tok": 28851,
+   "nowait_final": "104"
+  },
+  "Let ABCDEF be a convex equilateral hexagon in whic": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 15344,
+   "nowait_tok": 14356,
+   "nowait_final": "80"
+  },
+  "Let the sequence of rationals $x_1,x_2,\\dots$ be d": {
+   "e4d_ok": 0,
+   "nowait_ok": 1,
+   "e4d_tok": 30754,
+   "nowait_tok": 24347,
+   "nowait_final": "248"
+  },
+  "Let\\[f(x)=\\frac{(x-18)(x-72)(x-98)(x-k)}{x}.\\]Ther": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31328,
+   "nowait_tok": 31522,
+   "nowait_final": "240"
+  },
+  "Suppose $\\triangle ABC$ has angles $\\angle BAC = 8": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 31192,
+   "nowait_tok": 31638,
+   "nowait_final": "336"
+  },
+  "The $27$ cells of a $3 \\times 9$ grid are filled i": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 26384,
+   "nowait_tok": 17173,
+   "nowait_final": "81"
+  },
+  "There is a collection of $25$ indistinguishable wh": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 20570,
+   "nowait_tok": 10846,
+   "nowait_final": "902"
+  },
+  "Torus $T$ is the surface produced by revolving a c": {
+   "e4d_ok": 1,
+   "nowait_ok": 1,
+   "e4d_tok": 27007,
+   "nowait_tok": 19507,
+   "nowait_final": "127"
+  }
+ }
+}

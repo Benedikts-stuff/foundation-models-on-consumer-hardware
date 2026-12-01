@@ -1,0 +1,88 @@
+{
+  "_comment": "Inkling-2-Mini (P6 challenger, EXPERIMENTS.md E10) with the same serving recipe as Qwen3.8: KV q8_0/q8_0, flash attention, CUDA graphs, its own DSpark drafter (draft-dspark) in place of MTP, unified KV for the vote. Sampling from the GGUF/card: temp 1.0, top-p 1.0, top-k 0. Select with GW_PROFILES=profiles-inkling.json; run the gateway with GW_CLOSE_THINKING=0 and GW_EFFORT=high (template default 0.9). Drafter depth 3 for the new DSpark module (Unsloth guide: 2 for the old module, 3 for the new one; ours is the 0.50 GB Q8_0). Guide: https://unsloth.ai/docs/models/inkling-2-mini",
+  "binary": "bin/llama-server",
+  "port": 8081,
+  "common": [
+    "--alias",
+    "inkling2",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "--jinja",
+    "--no-context-shift",
+    "--ctx-checkpoints",
+    "32",
+    "--temp",
+    "1.0",
+    "--top-p",
+    "1.0",
+    "--top-k",
+    "0",
+    "--min-p",
+    "0.0",
+    "--host",
+    "127.0.0.1",
+    "--metrics"
+  ],
+  "profiles": {
+    "fidelity": {
+      "model": "/mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "args": [
+        "-c",
+        "131072",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ]
+    },
+    "nospec": {
+      "model": "/mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "args": [
+        "-c",
+        "131072",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ]
+    },
+    "vote": {
+      "model": "/mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "args": [
+        "-c",
+        "122880",
+        "-np",
+        "3",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ]
+    },
+    "deep": {
+      "model": "/mnt/ml_data/inkling/missing-deep.gguf",
+      "args": []
+    },
+    "vision": {
+      "model": "/mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "args": [
+        "-c",
+        "131072",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--mmproj",
+        "/mnt/ml_data/inkling/mmproj-F16.gguf"
+      ]
+    }
+  }
+}

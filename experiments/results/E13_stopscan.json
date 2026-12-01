@@ -1,0 +1,493 @@
+{
+ "generate_until_tasks_with_stop": 3858,
+ "tasks_with_prose_stop": 3304,
+ "tasks_loud": 1822,
+ "tasks_silent": 1482,
+ "silent_stop_strings": [
+  [
+   "Q:",
+   965
+  ],
+  [
+   "Question:",
+   423
+  ],
+  [
+   "\u092a\u094d\u0930\u0936\u094d\u0928:",
+   84
+  ],
+  [
+   "\uc9c8\ubb38:",
+   45
+  ],
+  [
+   "Pregunta:",
+   34
+  ],
+  [
+   "\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8:",
+   31
+  ],
+  [
+   "Question :",
+   31
+  ],
+  [
+   "Swali:",
+   31
+  ]
+ ],
+ "by_prefix": {
+  "aime": {
+   "tasks": 3,
+   "silent": 3,
+   "loud": 0,
+   "example": [
+    "Question:"
+   ]
+  },
+  "gsm8k": {
+   "tasks": 10,
+   "silent": 8,
+   "loud": 2,
+   "example": [
+    "Question:"
+   ]
+  },
+  "hendrycks_math": {
+   "tasks": 8,
+   "silent": 8,
+   "loud": 0,
+   "example": [
+    "Problem:"
+   ]
+  },
+  "minerva_math": {
+   "tasks": 8,
+   "silent": 8,
+   "loud": 0,
+   "example": [
+    "Problem:"
+   ]
+  },
+  "leaderboard_math": {
+   "tasks": 7,
+   "silent": 7,
+   "loud": 0,
+   "example": [
+    "Problem:"
+   ]
+  },
+  "mmlu_pro": {
+   "tasks": 848,
+   "silent": 840,
+   "loud": 4,
+   "example": [
+    "Question:"
+   ]
+  },
+  "gpqa": {
+   "tasks": 9,
+   "silent": 3,
+   "loud": 0,
+   "example": []
+  },
+  "bbh": {
+   "tasks": 108,
+   "silent": 54,
+   "loud": 54,
+   "example": [
+    "Q",
+    "\n\n"
+   ]
+  },
+  "humaneval": {
+   "tasks": 6,
+   "silent": 5,
+   "loud": 1,
+   "example": [
+    "\nclass",
+    "\ndef",
+    "\n#",
+    "\nif"
+   ]
+  },
+  "arc_": {
+   "tasks": 1,
+   "silent": 0,
+   "loud": 1,
+   "example": [
+    "\n\n",
+    "."
+   ]
+  }
+ },
+ "top_prose_stop_strings": [
+  [
+   "Q:",
+   1118
+  ],
+  [
+   "\n",
+   808
+  ],
+  [
+   ".",
+   556
+  ],
+  [
+   "Question:",
+   426
+  ],
+  [
+   "**",
+   372
+  ],
+  [
+   "\n\n",
+   181
+  ],
+  [
+   "\u092a\u094d\u0930\u0936\u094d\u0928:",
+   84
+  ],
+  [
+   "Q",
+   54
+  ],
+  [
+   "\uc9c8\ubb38:",
+   45
+  ],
+  [
+   "Pregunta:",
+   34
+  ],
+  [
+   "Swali:",
+   31
+  ],
+  [
+   "Question :",
+   31
+  ],
+  [
+   "\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8:",
+   31
+  ],
+  [
+   "Frage:",
+   31
+  ],
+  [
+   "\u0c2a\u0c4d\u0c30\u0c36\u0c4d\u0c28:",
+   31
+  ]
+ ],
+ "families_with_prose_stop": {
+  "acpbench": [
+   30,
+   30
+  ],
+  "afrimgsm": [
+   365,
+   365
+  ],
+  "afrobench": [
+   1038,
+   777
+  ],
+  "agieval": [
+   2,
+   2
+  ],
+  "aime": [
+   3,
+   3
+  ],
+  "arc": [
+   1,
+   1
+  ],
+  "asdiv": [
+   1,
+   1
+  ],
+  "babi": [
+   1,
+   1
+  ],
+  "basque_bench": [
+   18,
+   18
+  ],
+  "bbh": [
+   108,
+   108
+  ],
+  "careqa": [
+   1,
+   1
+  ],
+  "catalan_bench": [
+   25,
+   25
+  ],
+  "coqa": [
+   1,
+   1
+  ],
+  "cruxeval": [
+   6,
+   6
+  ],
+  "drop": [
+   1,
+   1
+  ],
+  "evalita_llm": [
+   20,
+   12
+  ],
+  "french_bench": [
+   7,
+   7
+  ],
+  "galician_bench": [
+   17,
+   17
+  ],
+  "gpqa": [
+   9,
+   3
+  ],
+  "gsm8k": [
+   5,
+   5
+  ],
+  "gsm8k_platinum": [
+   5,
+   5
+  ],
+  "gsm_plus": [
+   2,
+   2
+  ],
+  "hendrycks_math": [
+   8,
+   8
+  ],
+  "humaneval": [
+   5,
+   5
+  ],
+  "humaneval_infilling": [
+   1,
+   1
+  ],
+  "infinitebench": [
+   10,
+   10
+  ],
+  "japanese_leaderboard": [
+   4,
+   4
+  ],
+  "jfinqa": [
+   3,
+   3
+  ],
+  "kmmlu": [
+   135,
+   135
+  ],
+  "kormedmcqa": [
+   4,
+   4
+  ],
+  "leaderboard": [
+   7,
+   7
+  ],
+  "legalbench": [
+   19,
+   19
+  ],
+  "llama3": [
+   456,
+   456
+  ],
+  "meddialog": [
+   2,
+   2
+  ],
+  "mediqa_qa2019": [
+   1,
+   1
+  ],
+  "medtext": [
+   1,
+   1
+  ],
+  "meqsum": [
+   1,
+   1
+  ],
+  "metabench": [
+   2,
+   2
+  ],
+  "mgsm": [
+   33,
+   33
+  ],
+  "mimic_repsum": [
+   1,
+   1
+  ],
+  "minerva_math": [
+   8,
+   8
+  ],
+  "mlqa": [
+   49,
+   49
+  ],
+  "mmlu": [
+   228,
+   171
+  ],
+  "mmlu-pro-plus": [
+   14,
+   14
+  ],
+  "mmlu_pro": [
+   14,
+   14
+  ],
+  "mmlu_prox": [
+   812,
+   812
+  ],
+  "mts_dialog": [
+   1,
+   1
+  ],
+  "noreval": [
+   60,
+   60
+  ],
+  "noticia": [
+   1,
+   1
+  ],
+  "nq_open": [
+   1,
+   1
+  ],
+  "olaph": [
+   1,
+   1
+  ],
+  "polemo2": [
+   2,
+   2
+  ],
+  "portuguese_bench": [
+   17,
+   17
+  ],
+  "putnam_axiom": [
+   4,
+   4
+  ],
+  "qasper": [
+   1,
+   1
+  ],
+  "spanish_bench": [
+   20,
+   20
+  ],
+  "super_glue": [
+   9,
+   1
+  ],
+  "tinyBenchmarks": [
+   1,
+   1
+  ],
+  "translation": [
+   8,
+   8
+  ],
+  "triviaqa": [
+   1,
+   1
+  ],
+  "truthfulqa-multi": [
+   5,
+   5
+  ],
+  "tydiqa": [
+   9,
+   9
+  ],
+  "ulqa": [
+   2,
+   2
+  ],
+  "unscramble": [
+   5,
+   5
+  ],
+  "xquad": [
+   12,
+   12
+  ]
+ },
+ "examples": {
+  "aime25": [
+   "Question:",
+   "</s>",
+   "<|im_end|>",
+   "<|eot_id|>"
+  ],
+  "aime24": [
+   "Question:",
+   "</s>",
+   "<|im_end|>",
+   "<|eot_id|>"
+  ],
+  "gsm8k": [
+   "Question:",
+   "</s>",
+   "<|im_end|>"
+  ],
+  "gsm8k_cot": [
+   "Q:",
+   "</s>",
+   "<|im_end|>"
+  ],
+  "minerva_math_algebra": [
+   "Problem:"
+  ],
+  "bbh_cot_fewshot_date_understanding": [
+   "</s>",
+   "Q",
+   "\n\n"
+  ],
+  "gpqa_diamond_cot_zeroshot": [
+   "</s>"
+  ],
+  "humaneval": [
+   "\nclass",
+   "\ndef",
+   "\n#",
+   "\nif"
+  ],
+  "mbpp": [
+   "[DONE]"
+  ]
+ }
+}

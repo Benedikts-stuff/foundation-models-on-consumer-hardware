@@ -1,0 +1,3 @@
+T1c_vote_speed_v3_kvu	614	s0:33.79 s1:33.98 s2:33.99 s0:32.51 s1:33.50 s2:33.50 s1:33.09 s2:33.51 s0:33.94 s0:34.27 s1:34.29 s2:36.99 
+T3c_fit_headQ8_v3_vote_kvu	612	prompt 19731 tok @ 1404 tok/s, decode 30.3 tok/s peak VRAM (whole card): 23956 MiB; CUDA OOM in log: 0 
+T1c DONE

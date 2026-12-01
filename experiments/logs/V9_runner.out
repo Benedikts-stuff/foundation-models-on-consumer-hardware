@@ -1,0 +1,3 @@
+mtp_mmproj	text: 306 tok, decode 111.7 tok/s, drafts accepted 245/315; image: answer '3, 2', 101 tok, decode 98.9 tok/s, drafts accepted 80/120, OK;   server alive: yes; peak VRAM 23419 MiB
+mtp_only	text: 388 tok, decode 108.8 tok/s, drafts accepted 305/420;   server alive: yes; peak VRAM 22255 MiB
+V9 DONE

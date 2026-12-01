@@ -1,0 +1,16 @@
+I1_fit_fidelity_131k	434	prompt 20227 tok @ 1686 tok/s, decode 33.6 tok/s prompt 92019 tok @ 1122 tok/s, decode 29.5 tok/s peak VRAM (whole card): 22169 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_greedy	432	prompt 20227 tok @ 1681 tok/s, decode 51.6 tok/s prompt 92019 tok @ 1004 tok/s, decode 49.5 tok/s peak VRAM (whole card): 22171 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_nmax2	430	prompt 20227 tok @ 1710 tok/s, decode 36.0 tok/s prompt 92019 tok @ 1016 tok/s, decode 30.6 tok/s peak VRAM (whole card): 22150 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_f16kv	430	prompt 20227 tok @ 1727 tok/s, decode 33.4 tok/s prompt 92019 tok @ 1029 tok/s, decode 32.6 tok/s peak VRAM (whole card): 23666 MiB; CUDA OOM in log: 0 
+I1_fit_nospec_131k	430	prompt 20227 tok @ 1672 tok/s, decode 66.8 tok/s prompt 92019 tok @ 1014 tok/s, decode 56.4 tok/s peak VRAM (whole card): 20508 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_262k	430	LOAD FAILED 
+I1_fit_vote_120k	430	REQUEST FAILED (server crashed?) peak VRAM (whole card): 20458 MiB; CUDA OOM in log: 0 
+GPU sanity: '391'
+
+smoke OK {'name': 'aime25', 'alias': 'aime25', 'sample_len': 2, 'exact_match,none': 1.0, 'exact_match_stderr,none': 0.0}
+
+
+I3_gate	22124	gate: Inkling 56/60 vs Qwen 56/60 single, seconds per problem 1.13x Qwen -> votes run
+
+
+INKLING DONE

@@ -1,0 +1,31 @@
+{
+ "experiment": "E6",
+ "config": "C0",
+ "mean_tok_s": 80.22198287193758,
+ "per_prompt": [
+  {
+   "prompt": "Write a Python function that parses ISO-",
+   "tok_s": 86.12411766588357,
+   "draft_n": 1124,
+   "accepted": 937
+  },
+  {
+   "prompt": "Explain the history of the Roman Empire ",
+   "tok_s": 75.66646685806228,
+   "draft_n": 1302,
+   "accepted": 847
+  },
+  {
+   "prompt": "Prove that there are infinitely many pri",
+   "tok_s": 77.3056659844446,
+   "draft_n": 1121,
+   "accepted": 938
+  },
+  {
+   "prompt": "Refactor this JavaScript callback code t",
+   "tok_s": 81.7916809793599,
+   "draft_n": 642,
+   "accepted": 480
+  }
+ ]
+}

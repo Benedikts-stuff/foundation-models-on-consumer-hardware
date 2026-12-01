@@ -1,0 +1,8 @@
+E6 speed C0: mean 80.2 tok/s [86.1, 75.7, 77.3, 81.8]
+E6 kld {'experiment': 'E6', 'config': 'C0', 'mean_kld': 0.003871, 'kld_99': 0.040036, 'same_top': 97.873}
+E6 speed PLAN: mean 85.2 tok/s [90.1, 77.1, 90.8, 82.9]
+E6 kld {'experiment': 'E6', 'config': 'PLAN', 'mean_kld': 0.004515, 'kld_99': 0.044985, 'same_top': 97.662}
+E6 speed FINAL: mean 89.2 tok/s [103.2, 64.2, 103.2, 86.2]
+E6 kld {'experiment': 'E6', 'config': 'FINAL', 'mean_kld': 0.00206, 'kld_99': 0.021298, 'same_top': 98.334}
+V8_vision_q5_q8q8_64K	442	prompt 19731 tok @ 1445 tok/s, decode 34.2 tok/s prompt 37973 tok @ 1320 tok/s, decode 31.6 tok/s peak VRAM (whole card): 22562 MiB; CUDA OOM in log: 0 
+E6 DONE

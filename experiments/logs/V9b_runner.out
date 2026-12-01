@@ -1,0 +1,3 @@
+V9b_fit_vision	463 MiB taken before start	prompt 19731 tok @ 1414 tok/s, decode 37.1 tok/s prompt 37973 tok @ 1271 tok/s, decode 35.9 tok/s peak VRAM (whole card): 22681 MiB; CUDA OOM in log: 0 
+V9b_fit_vision_mtp	463 MiB taken before start	prompt 19731 tok @ 1334 tok/s, decode 60.8 tok/s prompt 37973 tok @ 1206 tok/s, decode 106.7 tok/s peak VRAM (whole card): 23391 MiB; CUDA OOM in log: 0 
+V9b DONE

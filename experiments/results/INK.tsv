@@ -1,0 +1,22 @@
+case	desktop_mib	result
+I1_fit_fidelity_131k	434	prompt 20227 tok @ 1686 tok/s, decode 33.6 tok/s prompt 92019 tok @ 1122 tok/s, decode 29.5 tok/s peak VRAM (whole card): 22169 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_greedy	432	prompt 20227 tok @ 1681 tok/s, decode 51.6 tok/s prompt 92019 tok @ 1004 tok/s, decode 49.5 tok/s peak VRAM (whole card): 22171 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_nmax2	430	prompt 20227 tok @ 1710 tok/s, decode 36.0 tok/s prompt 92019 tok @ 1016 tok/s, decode 30.6 tok/s peak VRAM (whole card): 22150 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_131k_f16kv	430	prompt 20227 tok @ 1727 tok/s, decode 33.4 tok/s prompt 92019 tok @ 1029 tok/s, decode 32.6 tok/s peak VRAM (whole card): 23666 MiB; CUDA OOM in log: 0 
+I1_fit_nospec_131k	430	prompt 20227 tok @ 1672 tok/s, decode 66.8 tok/s prompt 92019 tok @ 1014 tok/s, decode 56.4 tok/s peak VRAM (whole card): 20508 MiB; CUDA OOM in log: 0 
+I1_fit_fidelity_262k	430	LOAD FAILED 
+I1_fit_vote_120k	430	REQUEST FAILED (server crashed?) peak VRAM (whole card): 20458 MiB; CUDA OOM in log: 0 
+I3_gate	22124	gate: Inkling 56/60 vs Qwen 56/60 single, seconds per problem 1.13x Qwen -> votes run
+I4_fit_vision_131k	473	prompt 20227 tok @ 1641 tok/s, decode 65.5 tok/s prompt 92019 tok @ 1001 tok/s, decode 55.4 tok/s peak VRAM (whole card): 21283 MiB; CUDA OOM in log: 0 
+I4_fit_vision_262k	459	LOAD FAILED 
+I4_image	21243	answer '3, 2' think_chars 245 tokens 77 OK  profile_switch: 1; peak VRAM (whole card): 22097 MiB
+I1d_vote_120k_kvu_repeat	459	REQUEST FAILED (server crashed?) peak VRAM (whole card): 20543 MiB; log: 12x "failed to prepare attention swa ubatches", then "Context size has been exceeded" sent to tasks 0,1,2 (diag 14:18-14:21, test_vram SIZES=20000; server logs in experiments/logs/I1d/)
+I1d_vote_120k_nokvu	459	prompt 20227 tok @ 1645 tok/s, decode 36.7 tok/s (per attempt, 3 attempts) peak VRAM (whole card): 20382 MiB; CUDA OOM in log: 0; n_ctx_slot 40960 (diag 14:18-14:21, test_vram SIZES=20000; server logs in experiments/logs/I1d/)
+I1d_nospec_262k	459	prompt 20227 tok @ 1644 tok/s, decode 65.8 tok/s peak VRAM (whole card): 23619 MiB; CUDA OOM in log: 0 (diag 14:18-14:21, test_vram SIZES=20000; server logs in experiments/logs/I1d/)
+I1d_nospec_196k	459	prompt 20227 tok @ 1648 tok/s, decode 66.8 tok/s peak VRAM (whole card): 22094 MiB; CUDA OOM in log: 0 (diag 14:18-14:21, test_vram SIZES=20000; server logs in experiments/logs/I1d/)
+I11_fit_nospec_262k	461	prompt 20227 tok @ 1633 tok/s, decode 66.4 tok/s prompt 92019 tok @ 1013 tok/s, decode 56.5 tok/s prompt 154582 tok @ 750 tok/s, decode 49.5 tok/s peak VRAM (whole card): 23656 MiB; CUDA OOM in log: 0 
+I11_fit_k6	461	prompt 20227 tok @ 1747 tok/s, decode 70.2 tok/s peak VRAM (whole card): 20539 MiB; CUDA OOM in log: 0 
+I11_fit_k4	461	prompt 20227 tok @ 1849 tok/s, decode 73.7 tok/s peak VRAM (whole card): 20539 MiB; CUDA OOM in log: 0 
+I11_fit_vote6_240k	461	prompt 20227 tok @ 1664 tok/s, decode 22.8 tok/s peak VRAM (whole card): 23285 MiB; CUDA OOM in log: 0 
+I11_kld_k6	461	chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.022883 ± 0.000501 99.0% KLD: 0.198710 Same top p: 93.785 ± 0.267 % 
+I11_kld_k4	461	chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.097372 ± 0.001923 99.0% KLD: 0.771665 Same top p: 87.546 ± 0.365 % 

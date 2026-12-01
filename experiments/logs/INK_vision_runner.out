@@ -1,0 +1,4 @@
+I4_fit_vision_131k	473	prompt 20227 tok @ 1641 tok/s, decode 65.5 tok/s prompt 92019 tok @ 1001 tok/s, decode 55.4 tok/s peak VRAM (whole card): 21283 MiB; CUDA OOM in log: 0 
+I4_fit_vision_262k	459	LOAD FAILED 
+I4_image	21243	answer '3, 2' think_chars 245 tokens 77 OK  profile_switch: 1; peak VRAM (whole card): 22097 MiB
+INKLING VISION DONE

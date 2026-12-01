@@ -1,0 +1,8 @@
+Q1_pin_off_n5_prob	449	short mean 93.2 tok/s [99.0, 74.6, 107.3, 91.9]; depth 59150 tok decode 65.5 tok/s peak 23991 MiB ; OOM lines 0
+Q1_pin_off_n5_greedy	404	short mean 89.9 tok/s [103.9, 64.7, 104.1, 86.7]; depth 59150 tok decode 62.4 tok/s peak 23950 MiB ; OOM lines 0
+Q2_br_on_n5_prob_dkv8	404	short mean 97.4 tok/s [110.0, 72.7, 108.0, 99.1]; depth 59150 tok decode 95.6 tok/s; fit 19731 tok ok; fit 79986 tok ok peak 23412 MiB ; OOM lines 0
+Q2_br_off_n5_prob_dkv8	404	short mean 92.8 tok/s [104.7, 69.2, 102.9, 94.3]; depth 59150 tok decode 96.4 tok/s peak 23384 MiB ; OOM lines 0
+Q3_br_on_n4_prob_dkv8	404	short mean 93.7 tok/s [101.5, 77.5, 105.2, 90.8]; depth 59150 tok decode 89.9 tok/s peak 23404 MiB ; OOM lines 0
+Q3_br_on_n6_prob_dkv8	401	short mean 97.2 tok/s [104.0, 76.3, 110.0, 98.6]; depth 59150 tok decode 79.9 tok/s peak 23409 MiB ; OOM lines 0
+Q3_br_on_n8_prob_dkv8	401	short mean 90.0 tok/s [99.1, 62.1, 114.0, 84.7]; depth 59150 tok decode 82.6 tok/s; fit 19731 tok ok; fit 79986 tok ok peak 23419 MiB ; OOM lines 0
+S1 DONE

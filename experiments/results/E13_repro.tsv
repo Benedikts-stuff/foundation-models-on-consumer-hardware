@@ -1,0 +1,7 @@
+stop	seed	finish_reason	reasoning_chars	content_chars	answer_391	Question:_in_reasoning	reasoning_tail	content_tail
+lm-eval AIME stop list	1	stop	157	0	False	False	"y whole message word for word in your reasoning, including the label '"	''
+lm-eval AIME stop list	2	stop	135	0	False	False	"y whole message word for word in your reasoning, including the label '"	''
+lm-eval AIME stop list	3	stop	135	0	False	False	"y whole message word for word in your reasoning, including the label '"	''
+no stop list	1	stop	6166	168	True	True	'comply with restatement. No prohibited? We can provide minimal. Final.'	' Question: What is 17 * 23?\nAnswer:\n\n391'
+no stop list	2	stop	878	3	True	True	'Question: What is 17 * 23?\nAnswer:\n\nThen solve: 17*23=391. Final: 391.'	'391'
+no stop list	3	stop	906	3	True	True	'arily final. We can do reasoning block with exact. Then final concise.'	'391'

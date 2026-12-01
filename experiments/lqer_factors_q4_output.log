@@ -1,0 +1,2 @@
+1 target tensors
+[1/1] output.weight Q6_K (248320, 5120) weighted-error energy captured r16 0.130 r32 0.189 r64 0.240 (78.9s)

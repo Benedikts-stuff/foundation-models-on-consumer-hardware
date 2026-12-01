@@ -1,0 +1,1 @@
+{'experiment': 'E2', 'base': 'UD-Q4_K_XL', 'rank': 64, 'incl_output_head': True, 'adapter_bytes': 902813440, 'mean_kld': 0.003737, 'kld_99': 0.038765, 'same_top': 97.818}

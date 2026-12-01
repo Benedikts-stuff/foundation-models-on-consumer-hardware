@@ -1,0 +1,32 @@
+2026-11-29:14:52:20 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-29:14:52:25 INFO     [_cli.run:392] Selected Tasks: ['aime25']
+2026-11-29:14:52:27 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-29:14:52:27 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-29:14:52:27 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-29:14:52:27 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-29:14:52:27 INFO     [models.api_models:197] Using tokenizer None
+2026-11-29:14:52:27 INFO     [evaluator:278] Using cache at cache/E4d_aime25_qwen38-vote_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Ignoring part of dataset_info from the dataset card: The `splits` field in YAML is malformed or missing the name/num_examples/num_bytes fields
+2026-11-29:14:52:29 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-29:14:52:29 INFO     [evaluator_utils:506] Task: aime25 (aime/aime25.yaml)
+2026-11-29:14:52:29 INFO     [evaluator:314] aime25: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-29:14:52:29 INFO     [api.task:312] Building contexts for aime25 on rank 0...
+  0%|          | 0/30 [00:00<?, ?it/s]100%|██████████| 30/30 [00:00<00:00, 2274.82it/s]
+2026-11-29:14:52:29 INFO     [evaluator:589] Running generate_until requests
+2026-11-29:14:52:29 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/E4d_aime25_qwen38-vote_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/30 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 30/30 [00:00<00:00, 8636.18it/s]
+2026-11-29:14:52:29 INFO     [api.model:329] Cached requests: 2, Requests remaining: 28
+2026-11-29:14:52:29 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/28 [00:00<?, ?it/s]2026-11-29:14:52:29 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:   4%|▎         | 1/28 [00:31<14:02, 31.21s/it]Requesting API:   7%|▋         | 2/28 [01:10<15:32, 35.85s/it]Requesting API:  11%|█         | 3/28 [03:10<30:54, 74.20s/it]Requesting API:  14%|█▍        | 4/28 [03:57<25:27, 63.66s/it]Requesting API:  18%|█▊        | 5/28 [08:51<56:13, 146.66s/it]Requesting API:  21%|██▏       | 6/28 [10:31<47:58, 130.85s/it]Requesting API:  25%|██▌       | 7/28 [26:15<2:18:48, 396.60s/it]Requesting API:  29%|██▊       | 8/28 [40:44<3:02:17, 546.89s/it]Requesting API:  32%|███▏      | 9/28 [55:17<3:25:32, 649.09s/it]Requesting API:  36%|███▌      | 10/28 [1:10:31<3:39:13, 730.77s/it]Requesting API:  39%|███▉      | 11/28 [1:26:53<3:48:51, 807.72s/it]Requesting API:  43%|████▎     | 12/28 [1:57:26<4:58:33, 1119.60s/it]Requesting API:  46%|████▋     | 13/28 [2:13:54<4:29:53, 1079.56s/it]Requesting API:  50%|█████     | 14/28 [2:14:47<2:59:33, 769.50s/it] Requesting API:  54%|█████▎    | 15/28 [2:15:13<1:58:12, 545.60s/it]Requesting API:  57%|█████▋    | 16/28 [2:19:57<1:33:22, 466.85s/it]Requesting API:  61%|██████    | 17/28 [2:21:03<1:03:28, 346.19s/it]Requesting API:  64%|██████▍   | 18/28 [2:37:44<1:30:30, 543.05s/it]Requesting API:  68%|██████▊   | 19/28 [2:39:50<1:02:40, 417.83s/it]Requesting API:  71%|███████▏  | 20/28 [2:41:01<41:47, 313.48s/it]  Requesting API:  75%|███████▌  | 21/28 [2:50:20<45:10, 387.17s/it]Requesting API:  79%|███████▊  | 22/28 [2:53:30<32:49, 328.27s/it]Requesting API:  82%|████████▏ | 23/28 [2:57:42<25:25, 305.17s/it]Requesting API:  86%|████████▌ | 24/28 [3:03:31<21:13, 318.49s/it]Requesting API:  89%|████████▉ | 25/28 [3:11:05<17:57, 359.11s/it]Requesting API:  93%|█████████▎| 26/28 [3:28:42<18:57, 568.57s/it]Requesting API:  96%|█████████▋| 27/28 [3:43:55<11:11, 671.75s/it]Requesting API: 100%|██████████| 28/28 [4:00:47<00:00, 773.98s/it]Requesting API: 100%|██████████| 28/28 [4:00:47<00:00, 516.00s/it]
+fatal: not a git repository (or any of the parent directories): .git
+2026-11-29:18:53:17 INFO     [loggers.evaluation_tracker:247] Saving results aggregated
+2026-11-29:18:53:17 INFO     [loggers.evaluation_tracker:119] Saving per-task samples to results/E4d_aime25_qwen38-vote.tmp/qwen38-vote/*.jsonl
+local-chat-completions ({'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}), gen_kwargs: ({}), limit: None, num_fewshot: None, batch_size: 1
+|Tasks |Version|Filter|n-shot|  Metric   |   |Value|   |Stderr|
+|------|------:|------|-----:|-----------|---|----:|---|-----:|
+|aime25|      0|none  |     0|exact_match|↑  |    1|±  |     0|
+

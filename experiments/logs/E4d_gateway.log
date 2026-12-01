@@ -1,0 +1,66 @@
+GPU: NVIDIA GeForce RTX 3090, 24576 MiB, 901 MiB already in use
+[gateway] starting profile fidelity
+[gateway] ready on http://127.0.0.1:8080/v1  models: qwen38, qwen38-vote
+[gateway] "GET /health HTTP/1.1" 200 -
+Endpoint: http://127.0.0.1:8080/v1   models: qwen38, qwen38-vote
+Status:   curl http://127.0.0.1:8080/gateway/status
+[gateway] starting profile vote
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53372)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/benedikt/eml-seminar/bundle/gateway.py", line 400, in do_POST
+    def do_GET(self):
+                   ^^
+  File "/home/benedikt/eml-seminar/bundle/gateway.py", line 461, in chat
+    d = ch.get("delta") or {}
+           ^^^^^^^^^^
+  File "/home/benedikt/eml-seminar/bundle/gateway.py", line 306, in vote
+    choices = data["choices"]
+                 ~^^^^^^^^^^^
+  File "/home/benedikt/eml-seminar/bundle/gateway.py", line 152, in post_json
+    data = json.loads(r.read() or b"{}")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/benedikt/eml-seminar/bundle/gateway.py", line 147, in upstream
+    return c.getresponse()
+  File "/usr/lib/python3.14/http/client.py", line 1367, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/client.py", line 1413, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/client.py", line 1362, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/client.py", line 1122, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib/python3.14/http/client.py", line 1066, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/client.py", line 1032, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 870, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.14/socket.py", line 855, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+----------------------------------------

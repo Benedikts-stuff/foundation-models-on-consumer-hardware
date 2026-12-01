@@ -1,0 +1,31 @@
+2026-11-30:07:43:02 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-30:07:43:08 INFO     [_cli.run:392] Selected Tasks: ['aime24']
+2026-11-30:07:43:10 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-30:07:43:10 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-30:07:43:10 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-30:07:43:10 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-30:07:43:10 INFO     [models.api_models:197] Using tokenizer None
+2026-11-30:07:43:10 INFO     [evaluator:278] Using cache at cache/INK_aime24_qwen38_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-30:07:43:12 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-30:07:43:12 INFO     [evaluator_utils:506] Task: aime24 (aime/aime24.yaml)
+2026-11-30:07:43:12 INFO     [evaluator:314] aime24: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-30:07:43:12 INFO     [api.task:312] Building contexts for aime24 on rank 0...
+  0%|          | 0/30 [00:00<?, ?it/s]100%|██████████| 30/30 [00:00<00:00, 2155.86it/s]
+2026-11-30:07:43:12 INFO     [evaluator:589] Running generate_until requests
+2026-11-30:07:43:12 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/INK_aime24_qwen38_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/30 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 30/30 [00:00<00:00, 9508.02it/s]
+2026-11-30:07:43:12 INFO     [api.model:329] Cached requests: 0, Requests remaining: 30
+2026-11-30:07:43:12 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/30 [00:00<?, ?it/s]2026-11-30:07:43:12 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:   3%|▎         | 1/30 [00:26<12:49, 26.54s/it]Requesting API:   7%|▋         | 2/30 [08:34<2:19:10, 298.22s/it]Requesting API:  10%|█         | 3/30 [08:48<1:15:45, 168.34s/it]Requesting API:  13%|█▎        | 4/30 [11:02<1:06:57, 154.54s/it]Requesting API:  17%|█▋        | 5/30 [14:30<1:12:30, 174.01s/it]Requesting API:  20%|██        | 6/30 [26:10<2:21:05, 352.72s/it]Requesting API:  23%|██▎       | 7/30 [31:49<2:13:31, 348.31s/it]Requesting API:  27%|██▋       | 8/30 [32:48<1:33:56, 256.22s/it]Requesting API:  30%|███       | 9/30 [33:33<1:06:32, 190.12s/it]Requesting API:  33%|███▎      | 10/30 [34:19<48:36, 145.82s/it] Requesting API:  37%|███▋      | 11/30 [34:55<35:27, 111.98s/it]Requesting API:  40%|████      | 12/30 [35:44<27:52, 92.92s/it] Requesting API:  43%|████▎     | 13/30 [36:05<20:06, 70.99s/it]Requesting API:  47%|████▋     | 14/30 [39:05<27:46, 104.16s/it]Requesting API:  50%|█████     | 15/30 [39:39<20:42, 82.84s/it] Requesting API:  53%|█████▎    | 16/30 [41:21<20:42, 88.73s/it]Requesting API:  57%|█████▋    | 17/30 [49:53<46:46, 215.89s/it]Requesting API:  60%|██████    | 18/30 [1:01:07<1:10:44, 353.70s/it]Requesting API:  63%|██████▎   | 19/30 [1:03:15<52:23, 285.73s/it]  Requesting API:  67%|██████▋   | 20/30 [1:09:28<51:58, 311.88s/it]Requesting API:  70%|███████   | 21/30 [1:12:49<41:49, 278.85s/it]Requesting API:  73%|███████▎  | 22/30 [1:19:24<41:48, 313.59s/it]Requesting API:  77%|███████▋  | 23/30 [1:20:50<28:36, 245.17s/it]Requesting API:  80%|████████  | 24/30 [1:22:33<20:15, 202.66s/it]Requesting API:  83%|████████▎ | 25/30 [1:22:53<12:19, 147.90s/it]Requesting API:  87%|████████▋ | 26/30 [1:25:43<10:17, 154.41s/it]Requesting API:  90%|█████████ | 27/30 [1:30:59<10:09, 203.07s/it]Requesting API:  93%|█████████▎| 28/30 [1:32:50<05:50, 175.47s/it]Requesting API:  97%|█████████▋| 29/30 [1:37:13<03:21, 201.46s/it]Requesting API: 100%|██████████| 30/30 [1:38:52<00:00, 170.72s/it]Requesting API: 100%|██████████| 30/30 [1:38:52<00:00, 197.74s/it]
+fatal: not a git repository (or any of the parent directories): .git
+2026-11-30:09:22:04 INFO     [loggers.evaluation_tracker:247] Saving results aggregated
+2026-11-30:09:22:04 INFO     [loggers.evaluation_tracker:119] Saving per-task samples to results/INK_aime24_single.tmp/qwen38/*.jsonl
+local-chat-completions ({'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}), gen_kwargs: ({}), limit: None, num_fewshot: None, batch_size: 1
+|Tasks |Version|Filter|n-shot|  Metric   |   |Value |   |Stderr|
+|------|------:|------|-----:|-----------|---|-----:|---|-----:|
+|aime24|      0|none  |     0|exact_match|↑  |0.9333|±  |0.0463|
+

@@ -1,0 +1,17 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index a9040260c..6ce37ada8 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3944,6 +3944,12 @@ private:
+             }
+         });
+ 
++        // add tokens in slot-id order: iterate() visits the parent before its children, so a parent in slot 2 gives
++        // seq ids [2, 0, 1]; split_equal(sequential) on hybrid/recurrent memory then needs 2 ubatches per decode step
++        std::sort(generating.begin(), generating.end(), [](const server_slot * a, const server_slot * b) {
++            return a->id < b->id;
++        });
++
+         // update the batch with the sampled/drafted tokens
+         iterate(generating, [&](server_slot & slot) {
+             slot.handle_last_sampled_token(batch);

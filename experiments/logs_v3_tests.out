@@ -1,0 +1,8 @@
+T2_kld_headQ8_f16_f16	611	Mean KLD: 0.001915 ± 0.000048;99.0% KLD: 0.021090;Same top p: 98.474 ± 0.068 %
+T2_kld_headQ8_q8_0_q8_0	609	Mean KLD: 0.001882 ± 0.000038;99.0% KLD: 0.020718;Same top p: 98.532 ± 0.066 %
+T3_fit_headQ8_v3_fidelity	609	prompt 19731 tok @ 1307 tok/s, decode 71.1 tok/s prompt 79986 tok @ 946 tok/s, decode 110.4 tok/s peak VRAM (whole card): 23907 MiB; CUDA OOM in log: 0 
+T3_fit_headQ8_v3_vote	609	prompt 19731 tok @ 1384 tok/s, decode 29.8 tok/s peak VRAM (whole card): 23869 MiB; CUDA OOM in log: 0 
+T1_vote_speed_old	606	s0:33.58 s1:33.57 s2:33.58 s1:17.08 s0:17.09 s2:31.14 s0:33.88 s1:33.88 s2:33.88 s2:17.02 s1:17.26 s0:32.41 
+T1_vote_speed_v3	640	s1:33.15 s0:20.74 s2:21.84 s2:34.35 s1:34.45 s0:34.45 s2:33.17 s0:33.17 s1:33.17 s0:32.88 s1:33.13 s2:34.55 
+T4_kld_q5_q8_q4_P5refit	609	Mean KLD: 0.002788 ± 0.000107;99.0% KLD: 0.027184;Same top p: 98.117 ± 0.075 %
+V3 TESTS DONE

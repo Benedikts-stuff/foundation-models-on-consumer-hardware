@@ -1,0 +1,5 @@
+Hint: The `hf-cli` skill is not installed. Run `hf skills add -g` to teach your AI agents how to use the `hf` CLI.
+path=/mnt/ml_data/inkling
+-rw-rw-r--+ 1 benedikt benedikt 17629760736 Nov 29 22:06 /mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf
+-rw-rw-r--+ 1 benedikt benedikt   503889952 Nov 29 21:50 /mnt/ml_data/inkling/dspark-Inkling-2-Mini-Q8_0.gguf
+INKLING DOWNLOAD DONE

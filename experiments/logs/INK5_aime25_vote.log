@@ -1,0 +1,32 @@
+2026-11-30:20:06:13 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-30:20:06:20 INFO     [_cli.run:392] Selected Tasks: ['aime25']
+2026-11-30:20:06:21 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-30:20:06:21 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-30:20:06:22 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-30:20:06:22 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-30:20:06:22 INFO     [models.api_models:197] Using tokenizer None
+2026-11-30:20:06:22 INFO     [evaluator:278] Using cache at cache/INK5_aime25_qwen38-vote_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Ignoring part of dataset_info from the dataset card: The `splits` field in YAML is malformed or missing the name/num_examples/num_bytes fields
+2026-11-30:20:06:23 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-30:20:06:23 INFO     [evaluator_utils:506] Task: aime25 (aime/aime25.yaml)
+2026-11-30:20:06:23 INFO     [evaluator:314] aime25: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-30:20:06:23 INFO     [api.task:312] Building contexts for aime25 on rank 0...
+  0%|          | 0/30 [00:00<?, ?it/s]100%|██████████| 30/30 [00:00<00:00, 2340.05it/s]
+2026-11-30:20:06:23 INFO     [evaluator:589] Running generate_until requests
+2026-11-30:20:06:23 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/INK5_aime25_qwen38-vote_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/30 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 30/30 [00:00<00:00, 5786.31it/s]
+2026-11-30:20:06:23 INFO     [api.model:329] Cached requests: 19, Requests remaining: 11
+2026-11-30:20:06:23 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/11 [00:00<?, ?it/s]2026-11-30:20:06:23 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:   9%|▉         | 1/11 [07:04<1:10:42, 424.26s/it]Requesting API:  18%|█▊        | 2/11 [08:44<35:05, 233.92s/it]  Requesting API:  27%|██▋       | 3/11 [09:21<19:10, 143.79s/it]Requesting API:  36%|███▋      | 4/11 [13:51<22:35, 193.59s/it]Requesting API:  45%|████▌     | 5/11 [15:07<15:06, 151.12s/it]Requesting API:  55%|█████▍    | 6/11 [15:58<09:46, 117.26s/it]Requesting API:  64%|██████▎   | 7/11 [17:31<07:16, 109.20s/it]Requesting API:  73%|███████▎  | 8/11 [20:18<06:23, 127.68s/it]Requesting API:  82%|████████▏ | 9/11 [33:26<11:08, 334.06s/it]Requesting API:  91%|█████████ | 10/11 [40:21<05:58, 358.96s/it]Requesting API: 100%|██████████| 11/11 [1:01:17<00:00, 633.59s/it]Requesting API: 100%|██████████| 11/11 [1:01:17<00:00, 334.32s/it]
+fatal: not a git repository (or any of the parent directories): .git
+2026-11-30:21:07:41 INFO     [loggers.evaluation_tracker:247] Saving results aggregated
+2026-11-30:21:07:41 INFO     [loggers.evaluation_tracker:119] Saving per-task samples to results/INK5_aime25_vote.tmp/qwen38-vote/*.jsonl
+local-chat-completions ({'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}), gen_kwargs: ({}), limit: None, num_fewshot: None, batch_size: 1
+|Tasks |Version|Filter|n-shot|  Metric   |   |Value |   |Stderr|
+|------|------:|------|-----:|-----------|---|-----:|---|-----:|
+|aime25|      0|none  |     0|exact_match|↑  |0.8667|±  |0.0631|
+

@@ -1,0 +1,71 @@
+0.00.165.378 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.165.832 I srv  llama_server: initializing ...
+0.00.165.842 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.166.933 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.170.292 I srv    load_model: loading model '/mnt/ml_data/inkling/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+0.00.668.960 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.04.252.458 I cmn          init: llama threadpool init, n_threads = 16
+0.04.424.371 I srv    load_model: initializing, n_slots = 3, n_ctx_slot = 122880, kv_unified = 'true'
+0.04.427.238 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.04.427.281 I srv  server_run_i: model loaded
+0.04.427.375 I srv  server_on_li: listening on http://127.0.0.1:8081
+0.06.082.532 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.06.082.589 I slot launch_slot_: id  1 | task 1 | processing task, is_child = 1
+0.06.082.613 I slot launch_slot_: id  2 | task 2 | processing task, is_child = 1
+0.06.082.644 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.09.570.255 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   6144, progress = 0.30, t =   3.49 s / 1761.69 tokens per second
+0.10.890.122 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   8192, progress = 0.41, t =   4.81 s / 1704.03 tokens per second
+0.12.259.701 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  10240, progress = 0.51, t =   6.18 s / 1657.76 tokens per second
+0.13.664.290 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  12288, progress = 0.61, t =   7.58 s / 1620.77 tokens per second
+0.15.121.005 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  14336, progress = 0.71, t =   9.04 s / 1586.14 tokens per second
+0.16.628.521 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  16384, progress = 0.81, t =  10.55 s / 1553.60 tokens per second
+0.18.184.048 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  18432, progress = 0.91, t =  12.10 s / 1523.14 tokens per second
+0.19.227.317 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  19711, progress = 0.97, t =  13.14 s / 1499.55 tokens per second
+0.19.640.843 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  20223, progress = 1.00, t =  13.56 s / 1491.57 tokens per second
+0.19.803.137 E init_batch: failed to prepare attention swa ubatches
+0.19.803.143 W decode: failed to find a memory slot for batch of size 3
+0.19.803.178 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 1024, ret = 1
+0.19.803.219 E init_batch: failed to prepare attention swa ubatches
+0.19.803.220 W decode: failed to find a memory slot for batch of size 3
+0.19.803.237 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 512, ret = 1
+0.19.803.277 E init_batch: failed to prepare attention swa ubatches
+0.19.803.282 W decode: failed to find a memory slot for batch of size 3
+0.19.803.300 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 256, ret = 1
+0.19.803.340 E init_batch: failed to prepare attention swa ubatches
+0.19.803.342 W decode: failed to find a memory slot for batch of size 3
+0.19.803.354 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 128, ret = 1
+0.19.803.392 E init_batch: failed to prepare attention swa ubatches
+0.19.803.393 W decode: failed to find a memory slot for batch of size 3
+0.19.803.406 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 64, ret = 1
+0.19.803.443 E init_batch: failed to prepare attention swa ubatches
+0.19.803.444 W decode: failed to find a memory slot for batch of size 3
+0.19.803.457 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 32, ret = 1
+0.19.803.495 E init_batch: failed to prepare attention swa ubatches
+0.19.803.497 W decode: failed to find a memory slot for batch of size 3
+0.19.803.509 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 16, ret = 1
+0.19.803.547 E init_batch: failed to prepare attention swa ubatches
+0.19.803.549 W decode: failed to find a memory slot for batch of size 3
+0.19.803.561 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 8, ret = 1
+0.19.803.599 E init_batch: failed to prepare attention swa ubatches
+0.19.803.601 W decode: failed to find a memory slot for batch of size 3
+0.19.803.613 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 4, ret = 1
+0.19.803.657 E init_batch: failed to prepare attention swa ubatches
+0.19.803.659 W decode: failed to find a memory slot for batch of size 3
+0.19.803.672 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 2, ret = 1
+0.19.803.710 E init_batch: failed to prepare attention swa ubatches
+0.19.803.712 W decode: failed to find a memory slot for batch of size 2
+0.19.803.724 W srv        decode: failed to find free space in the KV cache, retrying with smaller batch size, off = 0, n_batch = 1, ret = 1
+0.19.803.761 E init_batch: failed to prepare attention swa ubatches
+0.19.803.763 W decode: failed to find a memory slot for batch of size 1
+0.19.803.776 E srv        decode: Context size has been exceeded. off = 0, n_batch = 1, ret = 1
+0.19.803.776 E srv    send_error: task id = 0, error: Context size has been exceeded.
+0.19.803.784 I slot      release: id  0 | task 0 | stop processing: n_tokens = 20228, truncated = 0
+0.19.803.836 W srv          stop: cancel task, id_task = 2
+0.19.803.843 W srv          stop: cancel task, id_task = 0
+0.19.803.844 W srv          stop: cancel task, id_task = 1
+0.19.804.946 E srv    send_error: task id = 1, error: Context size has been exceeded.
+0.19.804.948 I slot      release: id  1 | task 1 | stop processing: n_tokens = 20228, truncated = 0
+0.19.805.800 E srv    send_error: task id = 2, error: Context size has been exceeded.
+0.19.805.802 I slot      release: id  2 | task 2 | stop processing: n_tokens = 20228, truncated = 0
+0.19.817.646 E srv  update_slots: decode() failed: Context size has been exceeded.
+0.19.821.907 I srv    operator(): operator(): cleaning up before exit...

@@ -1,0 +1,35 @@
+2026-11-30:18:10:48 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-30:18:10:54 INFO     [_cli.run:392] Selected Tasks: ['aime25']
+2026-11-30:18:10:56 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-30:18:10:56 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-30:18:10:57 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-30:18:10:57 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-30:18:10:57 INFO     [models.api_models:197] Using tokenizer None
+2026-11-30:18:10:57 INFO     [evaluator:278] Using cache at cache/E12_aime25_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Ignoring part of dataset_info from the dataset card: The `splits` field in YAML is malformed or missing the name/num_examples/num_bytes fields
+2026-11-30:18:10:58 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-30:18:10:58 INFO     [evaluator_utils:506] Task: aime25 (aime/aime25.yaml)
+2026-11-30:18:10:58 INFO     [evaluator:314] aime25: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-30:18:10:58 INFO     [evaluator:487] Evaluating examples for tasks ['aime25']
+2026-11-30:18:10:58 INFO     [api.task:312] Building contexts for aime25 on rank 0...
+2026-11-30:18:10:58 INFO     [api.task:589] aime25: Evaluating on 11 examples
+  0%|          | 0/11 [00:00<?, ?it/s]100%|██████████| 11/11 [00:00<00:00, 2133.81it/s]
+2026-11-30:18:10:58 INFO     [evaluator:589] Running generate_until requests
+2026-11-30:18:10:58 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/E12_aime25_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/11 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 11/11 [00:00<00:00, 7967.08it/s]
+2026-11-30:18:10:58 INFO     [api.model:329] Cached requests: 0, Requests remaining: 11
+2026-11-30:18:10:58 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/11 [00:00<?, ?it/s]2026-11-30:18:10:58 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:   9%|▉         | 1/11 [06:15<1:02:31, 375.16s/it]Requesting API:  18%|█▊        | 2/11 [09:43<41:32, 276.99s/it]  Requesting API:  27%|██▋       | 3/11 [15:44<42:04, 315.61s/it]Requesting API:  36%|███▋      | 4/11 [22:46<41:40, 357.28s/it]Requesting API:  45%|████▌     | 5/11 [28:33<35:23, 353.87s/it]Requesting API:  55%|█████▍    | 6/11 [34:59<30:22, 364.53s/it]Requesting API:  64%|██████▎   | 7/11 [41:34<24:58, 374.74s/it]Requesting API:  73%|███████▎  | 8/11 [43:42<14:48, 296.01s/it]Requesting API:  82%|████████▏ | 9/11 [48:27<09:44, 292.49s/it]Requesting API:  91%|█████████ | 10/11 [53:54<05:03, 303.29s/it]Requesting API: 100%|██████████| 11/11 [1:00:22<00:00, 329.05s/it]Requesting API: 100%|██████████| 11/11 [1:00:22<00:00, 329.28s/it]
+2026-11-30:19:11:20 INFO     [api.task:589] aime25: Evaluating on 11 examples
+fatal: not a git repository (or any of the parent directories): .git
+2026-11-30:19:11:21 INFO     [loggers.evaluation_tracker:247] Saving results aggregated
+2026-11-30:19:11:21 INFO     [loggers.evaluation_tracker:119] Saving per-task samples to results/E12_aime25.tmp/qwen38/*.jsonl
+local-chat-completions ({'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}), gen_kwargs: ({}), limit: None, num_fewshot: None, batch_size: 1
+|Tasks |Version|Filter|n-shot|  Metric   |   |Value |   |Stderr|
+|------|------:|------|-----:|-----------|---|-----:|---|-----:|
+|aime25|      0|none  |     0|exact_match|↑  |0.9091|±  |0.0909|
+

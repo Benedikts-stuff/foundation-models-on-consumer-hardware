@@ -1,0 +1,7 @@
+{
+ "experiment": "E6",
+ "config": "PLAN",
+ "mean_kld": 0.004515,
+ "kld_99": 0.044985,
+ "same_top": 97.662
+}

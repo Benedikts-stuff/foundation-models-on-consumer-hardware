@@ -1,0 +1,4 @@
+mtp_mmproj	text: 306 tok, decode 111.7 tok/s, drafts accepted 245/315; image: answer '3, 2', 101 tok, decode 98.9 tok/s, drafts accepted 80/120, OK;   server alive: yes; peak VRAM 23419 MiB
+mtp_only	text: 388 tok, decode 108.8 tok/s, drafts accepted 305/420;   server alive: yes; peak VRAM 22255 MiB
+V9b_fit_vision	463 MiB taken before start	prompt 19731 tok @ 1414 tok/s, decode 37.1 tok/s prompt 37973 tok @ 1271 tok/s, decode 35.9 tok/s peak VRAM (whole card): 22681 MiB; CUDA OOM in log: 0 
+V9b_fit_vision_mtp	463 MiB taken before start	prompt 19731 tok @ 1334 tok/s, decode 60.8 tok/s prompt 37973 tok @ 1206 tok/s, decode 106.7 tok/s peak VRAM (whole card): 23391 MiB; CUDA OOM in log: 0 

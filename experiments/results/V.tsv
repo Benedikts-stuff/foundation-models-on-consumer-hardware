@@ -1,0 +1,13 @@
+case	desktop_mib	result
+V1_fidelity_q5_q8q8_n5_80K	440	prompt 19731 tok @ 1350 tok/s, decode 55.7 tok/s prompt 74382 tok @ 1044 tok/s, decode 0.0 tok/s peak VRAM (whole card): 22955 MiB; CUDA OOM in log: 0 
+V2_deep_q5_q8q4_n5_106K	428	prompt 19731 tok @ 1370 tok/s, decode 50.0 tok/s prompt 79986 tok @ 1034 tok/s, decode 97.0 tok/s peak VRAM (whole card): 23165 MiB; CUDA OOM in log: 0 
+V3_vote_q5_q8q8_98K	427	prompt 19731 tok @ 1439 tok/s, decode 26.5 tok/s peak VRAM (whole card): 22945 MiB; CUDA OOM in log: 0 
+V4_fallback_q4_q8q4_n5_131K	429	prompt 19731 tok @ 1399 tok/s, decode 56.9 tok/s prompt 79986 tok @ 1058 tok/s, decode 105.0 tok/s peak VRAM (whole card): 21952 MiB; CUDA OOM in log: 0 
+V5_fallback_q4_q8q8_n5_131K	429	prompt 19731 tok @ 1421 tok/s, decode 56.7 tok/s prompt 79986 tok @ 1061 tok/s, decode 104.4 tok/s peak VRAM (whole card): 22945 MiB; CUDA OOM in log: 0 
+V6_fidelity_q5_q8q8_n5_106K	429	prompt 19731 tok @ 1348 tok/s, decode 50.9 tok/s prompt 79986 tok @ 1017 tok/s, decode 95.1 tok/s peak VRAM (whole card): 23975 MiB; CUDA OOM in log: 0 
+V7_fidelity_q5_q8q8_n5_96K	429	prompt 19731 tok @ 1347 tok/s, decode 48.7 tok/s prompt 79986 tok @ 1015 tok/s, decode 95.0 tok/s peak VRAM (whole card): 23623 MiB; CUDA OOM in log: 0 
+V8_vision_q5_q8q8_64K	442	prompt 19731 tok @ 1445 tok/s, decode 34.2 tok/s prompt 37973 tok @ 1320 tok/s, decode 31.6 tok/s peak VRAM (whole card): 22562 MiB; CUDA OOM in log: 0 
+V9_branch_fidelity_q5_106K_graphs_on	411	prompt 19731 tok @ 1334 tok/s, decode 78.3 tok/s prompt 79986 tok @ 963 tok/s, decode 123.2 tok/s peak VRAM (whole card): 23413 MiB; CUDA OOM in log: 0 
+V10_branch_vote_q5_3x40K	406	prompt 19731 tok @ 1405 tok/s, decode 31.1 tok/s peak VRAM (whole card): 23372 MiB; CUDA OOM in log: 0 
+V11_branch_vision_q5_64K	406	prompt 19731 tok @ 1407 tok/s, decode 37.5 tok/s prompt 37973 tok @ 1268 tok/s, decode 36.4 tok/s peak VRAM (whole card): 22336 MiB; CUDA OOM in log: 0 
+V12_branch_fallback_q4_131K	412	prompt 19731 tok @ 1380 tok/s, decode 76.9 tok/s prompt 79986 tok @ 990 tok/s, decode 127.1 tok/s peak VRAM (whole card): 22222 MiB; CUDA OOM in log: 0 

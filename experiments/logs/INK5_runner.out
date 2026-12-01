@@ -1,0 +1,9 @@
+
+
+Terminated                 "$LMEVAL" --model local-chat-completions --model_args "model=$2,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,tokenized_requests=False,timeout=7200,max_retries=3" --apply_chat_template --tasks "$1" --log_samples --output_path "$3.tmp" --use_cache "cache/INK5_$1_$2" > "logs/$(basename "$3").log" 2>&1
+lm-eval failed for results/INK5_aime25_vote
+skip results/INK5_aime25_single
+skip results/INK5_aime24_single
+
+
+INKLING I5 DONE

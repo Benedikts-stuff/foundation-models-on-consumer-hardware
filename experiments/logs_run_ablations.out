@@ -1,0 +1,10 @@
+E3a mtp=off: mean 36.3 tok/s [36.4, 36.3, 36.3, 36.4]
+E3a mtp=1: mean 56.0 tok/s [59.6, 53.7, 56.6, 54.1]
+E3a mtp=2: mean 69.5 tok/s [70.2, 64.2, 73.8, 69.8]
+E3a mtp=3: mean 75.6 tok/s [82.6, 61.7, 84.1, 74.2]
+E3a mtp=4: mean 80.4 tok/s [89.1, 65.7, 92.2, 74.5]
+E3b {'experiment': 'E3b', 'weights': 'UD-Q5_K_M', 'k': 'f16', 'v': 'f16', 'mean_kld': 0.002093, 'kld_99': 0.022023, 'same_top': 98.257}
+E3b {'experiment': 'E3b', 'weights': 'UD-Q5_K_M', 'k': 'q8_0', 'v': 'q4_0', 'mean_kld': 0.002745, 'kld_99': 0.028381, 'same_top': 98.044}
+E3b {'experiment': 'E3b', 'weights': 'UD-Q5_K_M', 'k': 'q5_0', 'v': 'q4_0', 'mean_kld': 0.003005, 'kld_99': 0.030257, 'same_top': 97.906}
+E3b {'experiment': 'E3b', 'weights': 'UD-Q5_K_M', 'k': 'q4_0', 'v': 'q4_0', 'mean_kld': 0.003895, 'kld_99': 0.038654, 'same_top': 97.784}
+E3 DONE

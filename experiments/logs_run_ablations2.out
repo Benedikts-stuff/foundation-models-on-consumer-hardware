@@ -1,0 +1,4 @@
+E3a mtp=5: mean 84.2 tok/s [91.0, 65.4, 98.3, 82.0]
+E3a mtp=6: mean 86.2 tok/s [93.5, 62.0, 100.0, 89.3]
+E3b {'experiment': 'E3b', 'weights': 'UD-Q5_K_M', 'k': 'q8_0', 'v': 'q8_0', 'mean_kld': 0.00206, 'kld_99': 0.021298, 'same_top': 98.334}
+E3 DONE

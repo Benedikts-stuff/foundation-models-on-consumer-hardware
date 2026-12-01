@@ -1,0 +1,12 @@
+0.00.535.344 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.03.886.399 I cmn          init: llama threadpool init, n_threads = 16
+0.04.011.133 I 
+0.04.011.211 I system_info: n_threads = 16 (n_threads_batch = 16) / 32 | CUDA : ARCHS = 860 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,q8_0-q4_0,q5_0-q4_0,q8_0-q5_0,q5_0-q5_0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.04.014.002 I perplexity: saving all logits to /mnt/ml_data/inkling/logits/k8-8k.bin
+0.04.014.009 I perplexity: tokenizing the input ..
+0.04.106.950 I perplexity: tokenization took 92.936 ms
+0.04.106.986 I perplexity: calculating perplexity over 2 chunks, n_ctx=8192, batch_size=2048, n_seq=1
+0.10.855.331 I perplexity: 6.46 seconds per pass - ETA 0.20 minutes
+[1]7.2302,[2]5.1687,
+0.16.098.739 I Final estimate: PPL = 5.1687 +/- 0.13064
+

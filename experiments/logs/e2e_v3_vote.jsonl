@@ -1,0 +1,1 @@
+{"t": 1795959302, "question": "What is 17*23? Put the final answer in \\boxed{}.", "answers": ["391", "391", ""], "explicit": [true, true, false], "think_chars": [105, 85, 129], "agreed": 2, "rule": "majority", "reconciled": false, "final": "391", "completion_tokens": 48, "esc_stopped": true, "seconds": 1.9}

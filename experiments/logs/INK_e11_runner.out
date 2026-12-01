@@ -1,0 +1,7 @@
+I11_fit_nospec_262k	461	prompt 20227 tok @ 1633 tok/s, decode 66.4 tok/s prompt 92019 tok @ 1013 tok/s, decode 56.5 tok/s prompt 154582 tok @ 750 tok/s, decode 49.5 tok/s peak VRAM (whole card): 23656 MiB; CUDA OOM in log: 0 
+I11_fit_k6	461	prompt 20227 tok @ 1747 tok/s, decode 70.2 tok/s peak VRAM (whole card): 20539 MiB; CUDA OOM in log: 0 
+I11_fit_k4	461	prompt 20227 tok @ 1849 tok/s, decode 73.7 tok/s peak VRAM (whole card): 20539 MiB; CUDA OOM in log: 0 
+I11_fit_vote6_240k	461	prompt 20227 tok @ 1664 tok/s, decode 22.8 tok/s peak VRAM (whole card): 23285 MiB; CUDA OOM in log: 0 
+I11_kld_k6	461	chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.022883 ± 0.000501 99.0% KLD: 0.198710 Same top p: 93.785 ± 0.267 % 
+I11_kld_k4	461	chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.097372 ± 0.001923 99.0% KLD: 0.771665 Same top p: 87.546 ± 0.365 % 
+E11 DONE

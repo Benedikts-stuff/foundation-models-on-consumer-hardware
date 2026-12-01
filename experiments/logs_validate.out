@@ -1,0 +1,6 @@
+V1_fidelity_q5_q8q8_n5_80K	440	prompt 19731 tok @ 1350 tok/s, decode 55.7 tok/s prompt 74382 tok @ 1044 tok/s, decode 0.0 tok/s peak VRAM (whole card): 22955 MiB; CUDA OOM in log: 0 
+V2_deep_q5_q8q4_n5_106K	428	prompt 19731 tok @ 1370 tok/s, decode 50.0 tok/s prompt 79986 tok @ 1034 tok/s, decode 97.0 tok/s peak VRAM (whole card): 23165 MiB; CUDA OOM in log: 0 
+V3_vote_q5_q8q8_98K	427	prompt 19731 tok @ 1439 tok/s, decode 26.5 tok/s peak VRAM (whole card): 22945 MiB; CUDA OOM in log: 0 
+V4_fallback_q4_q8q4_n5_131K	429	prompt 19731 tok @ 1399 tok/s, decode 56.9 tok/s prompt 79986 tok @ 1058 tok/s, decode 105.0 tok/s peak VRAM (whole card): 21952 MiB; CUDA OOM in log: 0 
+V5_fallback_q4_q8q8_n5_131K	429	prompt 19731 tok @ 1421 tok/s, decode 56.7 tok/s prompt 79986 tok @ 1061 tok/s, decode 104.4 tok/s peak VRAM (whole card): 22945 MiB; CUDA OOM in log: 0 
+V DONE

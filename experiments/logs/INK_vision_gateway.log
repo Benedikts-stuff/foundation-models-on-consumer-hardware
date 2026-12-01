@@ -1,0 +1,4 @@
+[gateway] starting profile fidelity
+[gateway] ready on http://127.0.0.1:8080/v1  models: qwen38, qwen38-vote
+[gateway] starting profile vision
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -

@@ -1,0 +1,440 @@
+{
+ "single_with_fixes": 56,
+ "vote_with_fixes": 59,
+ "problems": 60,
+ "single_by_task": {
+  "aime25": 27,
+  "aime24": 29
+ },
+ "vote_by_task": {
+  "aime25": 30,
+  "aime24": 29
+ },
+ "vote_reused": 36,
+ "vote_rerun": 24,
+ "single_vs_vote": {
+  "a_wrong_b_right": 3,
+  "a_right_b_wrong": 0,
+  "mcnemar_exact_p": 0.25,
+  "b_minus_a_95ci": [
+   0,
+   0.11666666666666667
+  ]
+ },
+ "single_stop_in_reasoning": 24,
+ "single_stop_in_reasoning_correct_with_fix": 24,
+ "single_close_thinking_used": 0,
+ "single_no_fix_counterfactual": 32,
+ "single_fix_vs_nofix": {
+  "a_wrong_b_right": 24,
+  "a_right_b_wrong": 0,
+  "mcnemar_exact_p": 1.1920928955078125e-07,
+  "b_minus_a_95ci": [
+   0.2833333333333333,
+   0.5166666666666667
+  ]
+ },
+ "vote_no_fix_measured_E4d": {
+  "problems": 47,
+  "correct": 44,
+  "same_problems_with_fixes": 46
+ },
+ "vote_attempts_stop_in_reasoning": 31,
+ "vote_close_thinking_used": 0,
+ "single_seconds_mean": 191.22,
+ "single_tokens_mean": 15712.8,
+ "vote_seconds_mean_rerun": 712.9916666666667,
+ "vote_seconds_mean_all60_mixed": 482.90666666666664,
+ "per_problem": {
+  "Find the sum of all integer bases $b>9$ for which $17_b$ is a divisor of $97_b.$": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 28.4
+  },
+  "In $\\triangle ABC$ points $D$ and $E$ lie on $\\overline{AB}$ so that $AD < AE < ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 322.1
+  },
+  "The $9$ members of a baseball team went to an ice-cream parlor after their game.": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 12.5
+  },
+  "Find the number of ordered pairs $(x,y)$, where both $x$ and $y$ are integers be": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 12.2
+  },
+  "There are $8!= 40320$ eight-digit positive integers that use each of the digits ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 86.2
+  },
+  "An isosceles trapezoid has an inscribed circle tangent to each of its four sides": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 22.8
+  },
+  "The twelve letters $A$,$B$,$C$,$D$,$E$,$F$,$G$,$H$,$I$,$J$,$K$, and $L$ are rand": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 173.5
+  },
+  "Let $k$ be a real number such that the system \\begin{align*} &|25 + 20i - z| = 5": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 32.0
+  },
+  "The parabola with equation $y = x^2 - 4$ is rotated $60^\\circ$ counterclockwise ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 237.7
+  },
+  "The $27$ cells of a $3 \\times 9$ grid are filled in using the numbers $1$ throug": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 326.6
+  },
+  "A piecewise linear function is defined by\\[f(x) = \\begin{cases} x & \\operatornam": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 366.1
+  },
+  "The set of points in $3$-dimensional coordinate space that lie in the plane $x+y": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 307.1
+  },
+  "Alex divides a disk into four quadrants with two perpendicular diameters interse": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 404.5
+  },
+  "Let $ABCDE$ be a convex pentagon with $AB=14,$ $BC=7,$ $CD=24,$ $DE=13,$ $EA=26,": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 349.2
+  },
+  "Let $N$ denote the number of ordered triples of positive integers $(a, b, c)$ su": {
+   "task": "aime25",
+   "single": 0,
+   "vote": 1,
+   "seconds": 392.2
+  },
+  "Six points $A, B, C, D, E,$ and $F$ lie in a straight line in that order. Suppos": {
+   "task": "aime25",
+   "single": 0,
+   "vote": 1,
+   "seconds": 19.5
+  },
+  "Find the sum of all positive integers $n$ such that $n + 2$ divides the product ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 8.4
+  },
+  "Four unit squares form a $2 \\times 2$ grid. Each of the $12$ unit line segments ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 145.7
+  },
+  "The product\\[\\prod^{63}_{k=4} \frac{\\log_k (5^{k^2 - 1})}{\\log_{k + 1} (5^{k^2 - ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 36.2
+  },
+  "Suppose $\\triangle ABC$ has angles $\\angle BAC = 84^\\circ, \\angle ABC=60^\\circ,$": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 391.3
+  },
+  "Circle $\\omega_1$ with radius $6$ centered at point $A$ is internally tangent at": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 132.6
+  },
+  "Let $A$ be the set of positive integer divisors of $2025$. Let $B$ be a randomly": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 32.1
+  },
+  "From an unlimited supply of 1-cent coins, 10-cent coins, and 25-cent coins, Sila": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 246.9
+  },
+  "There are $n$ values of $x$ in the interval $0<x<2\\pi$ where $f(x)=\\sin(7\\pi\\cdo": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 74.9
+  },
+  "Sixteen chairs are arranged in a row. Eight people each select a chair in which ": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 273.5
+  },
+  "Let $S$ be the set of vertices of a regular $24$-gon. Find the number of ways to": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 131.9
+  },
+  "Let $A_1A_2\\dots A_{11}$ be a non-convex $11$-gon such that The area of $A_iA_1A": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 237.6
+  },
+  "Let the sequence of rationals $x_1,x_2,\\dots$ be defined such that $x_1=\\frac{25": {
+   "task": "aime25",
+   "single": 0,
+   "vote": 1,
+   "seconds": 353.6
+  },
+  "Let ${\\triangle ABC}$ be a right triangle with $\\angle A = 90^\\circ$ and $BC = 3": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 326.1
+  },
+  "Let\\[f(x)=\\frac{(x-18)(x-72)(x-98)(x-k)}{x}.\\]There exist exactly three positive": {
+   "task": "aime25",
+   "single": 1,
+   "vote": 1,
+   "seconds": 399.6
+  },
+  "Let $x,y$ and $z$ be positive real numbers that satisfy the following system of ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 14.8
+  },
+  "Let $O(0,0), A(\\tfrac{1}{2}, 0),$ and $B(0, \\tfrac{\\sqrt{3}}{2})$ be points in t": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 300.5
+  },
+  "Jen enters a lottery by picking $4$ distinct numbers from $S=\\{1,2,3,\\cdots,9,10": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 9.1
+  },
+  "Alice and Bob play the following game. A stack of $n$ tokens lies before them. T": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 21.2
+  },
+  "Eight circles of radius $34$ are sequentially tangent, and two of the circles ar": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 312.7
+  },
+  "Define $f(x)=|| x|-\\tfrac{1}{2}|$ and $g(x)=|| x|-\\tfrac{1}{4}|$. Find the numbe": {
+   "task": "aime24",
+   "single": 0,
+   "vote": 0,
+   "seconds": 399.0
+  },
+  "Each vertex of a regular octagon is independently colored either red or blue wit": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 411.2
+  },
+  "Find the number of triples of nonnegative integers $(a,b,c)$ satisfying $a + b +": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 134.4
+  },
+  "There exist real numbers $x$ and $y$, both greater than 1, such that $\\log_x\\lef": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 18.2
+  },
+  "Alice chooses a set $A$ of positive integers. Then Bob lists all finite nonempty": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 25.0
+  },
+  "Find the largest possible real part of \\[(75+117i)z + \\frac{96+144i}{z}\\] where ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 23.3
+  },
+  "Find the number of ways to place a digit in each cell of a 2x3 grid so that the ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 41.4
+  },
+  "Every morning Aya goes for a $9$-kilometer-long walk and stops at a coffee shop ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 15.1
+  },
+  "Let $N$ be the greatest four-digit positive integer with the property that whene": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 72.8
+  },
+  "Consider the paths of length $16$ that follow the lines from the lower left corn": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 88.6
+  },
+  "Let $p$ be the least prime number for which there exists a positive integer $n$ ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 216.2
+  },
+  "Let $\\mathcal{B}$ be the set of rectangular boxes with surface area $54$ and vol": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 386.4
+  },
+  "Find the number of rectangles that can be formed inside a fixed regular dodecago": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 420.0
+  },
+  "Let $\\triangle ABC$ have circumcenter $O$ and incenter $I$ with $\\overline{IA}\\p": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 109.7
+  },
+  "There is a collection of $25$ indistinguishable white chips and $25$ indistingui": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 274.7
+  },
+  "Let $b \\geq 2$ be an integer. Call a positive integer $n$ $b$\\textit{-eautiful} ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 222.2
+  },
+  "Let ABCDEF be a convex equilateral hexagon in which all pairs of opposite sides ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 190.9
+  },
+  "Let $A$, $B$, $C$, and $D$ be points on the hyperbola $\\frac{x^2}{20}- \\frac{y^2": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 326.4
+  },
+  "A list of positive integers has the following properties:\n\n\\bullet The sum of th": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 89.6
+  },
+  "Among the 900 residents of Aimeville, there are 195 who own a diamond ring, 367 ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 10.8
+  },
+  "Let $ABC$ be a triangle inscribed in circle $\\omega$. Let the tangents to $\\omeg": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 382.1
+  },
+  "Torus $T$ is the surface produced by revolving a circle with radius $3$ around a": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 347.3
+  },
+  "Let $ABCD$ be a tetrahedron such that $AB=CD= \\sqrt{41}$, $AC=BD= \\sqrt{80}$, an": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 260.3
+  },
+  "Rectangles $ABCD$ and $EFGH$ are drawn such that $D,E,C,F$ are collinear. Also, ": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 378.1
+  },
+  "Let $\\omega \\neq 1$ be a 13th root of unity. Find the remainder when \n\\[ \\prod_{": {
+   "task": "aime24",
+   "single": 1,
+   "vote": 1,
+   "seconds": 88.2
+  }
+ },
+ "single_wrong": {
+  "Let $N$ denote the number of ordered triples of po": {
+   "target": "735",
+   "single": "539",
+   "vote_ok": 1
+  },
+  "Six points $A, B, C, D, E,$ and $F$ lie in a strai": {
+   "target": "468",
+   "single": "456",
+   "vote_ok": 1
+  },
+  "Let the sequence of rationals $x_1,x_2,\\dots$ be d": {
+   "target": "248",
+   "single": "648",
+   "vote_ok": 1
+  },
+  "Define $f(x)=|| x|-\\tfrac{1}{2}|$ and $g(x)=|| x|-": {
+   "target": "385",
+   "single": "384",
+   "vote_ok": 0
+  }
+ },
+ "vote_wrong": {
+  "Define $f(x)=|| x|-\\tfrac{1}{2}|$ and $g(x)=|| x|-": {
+   "target": "385",
+   "vote": "384",
+   "single_ok": 0,
+   "rule": "single_valid"
+  }
+ }
+}

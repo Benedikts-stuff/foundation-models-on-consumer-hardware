@@ -1,0 +1,28 @@
+GPU: NVIDIA GeForce RTX 3090, 24576 MiB, 498 MiB already in use
+[gateway] starting profile fidelity
+[gateway] ready on http://127.0.0.1:8080/v1  models: qwen38, qwen38-vote
+[gateway] "GET /health HTTP/1.1" 200 -
+Endpoint: http://127.0.0.1:8080/v1   models: qwen38, qwen38-vote
+Status:   curl http://127.0.0.1:8080/gateway/status
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -
+[gateway] "POST /v1/chat/completions HTTP/1.1" 200 -

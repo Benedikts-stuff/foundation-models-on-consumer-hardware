@@ -1,0 +1,9 @@
+{
+ "experiment": "E3b",
+ "weights": "UD-Q5_K_M",
+ "k": "q8_0",
+ "v": "q4_0",
+ "mean_kld": 0.002745,
+ "kld_99": 0.028381,
+ "same_top": 98.044
+}

@@ -1,0 +1,4 @@
+E2 {'experiment': 'E2', 'base': 'UD-Q4_K_XL', 'rank': 16, 'adapter_bytes': 217634432, 'mean_kld': 0.003819, 'kld_99': 0.03983, 'same_top': 97.809}
+E2 {'experiment': 'E2', 'base': 'UD-Q4_K_XL', 'rank': 32, 'adapter_bytes': 435213952, 'mean_kld': 0.003774, 'kld_99': 0.039837, 'same_top': 97.809}
+E2 {'experiment': 'E2', 'base': 'UD-Q4_K_XL', 'rank': 64, 'adapter_bytes': 870372992, 'mean_kld': 0.00378, 'kld_99': 0.039036, 'same_top': 97.836}
+E2 eval UD-Q4_K_XL DONE

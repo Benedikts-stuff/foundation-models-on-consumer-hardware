@@ -1,0 +1,26 @@
+2026-11-29:21:12:22 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-29:21:12:27 INFO     [_cli.run:392] Selected Tasks: ['aime25']
+2026-11-29:21:12:29 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-29:21:12:29 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38-vote', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 7200, 'max_retries': 3}
+2026-11-29:21:12:29 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-29:21:12:29 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-29:21:12:29 INFO     [models.api_models:197] Using tokenizer None
+2026-11-29:21:12:29 INFO     [evaluator:278] Using cache at cache/E4d_fix_aime25_qwen38-vote_rank0.db
+/home/benedikt/eml-seminar/evalenv/lib/python3.12/site-packages/lm_eval/tasks/aime/utils.py:199: SyntaxWarning: invalid escape sequence '\%'
+  string = string.replace("\%", "")  # noqa: W605
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Ignoring part of dataset_info from the dataset card: The `splits` field in YAML is malformed or missing the name/num_examples/num_bytes fields
+2026-11-29:21:12:31 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-29:21:12:31 INFO     [evaluator_utils:506] Task: aime25 (aime/aime25.yaml)
+2026-11-29:21:12:31 INFO     [evaluator:314] aime25: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>', '<|eot_id|>'], 'do_sample': False, 'temperature': 0.0, 'max_gen_toks': 32768}
+2026-11-29:21:12:31 INFO     [evaluator:487] Evaluating examples for tasks ['aime25']
+2026-11-29:21:12:31 INFO     [api.task:312] Building contexts for aime25 on rank 0...
+2026-11-29:21:12:31 INFO     [api.task:589] aime25: Evaluating on 4 examples
+  0%|          | 0/4 [00:00<?, ?it/s]100%|██████████| 4/4 [00:00<00:00, 2171.81it/s]
+2026-11-29:21:12:31 INFO     [evaluator:589] Running generate_until requests
+2026-11-29:21:12:31 INFO     [api.model:305] Loading 'generate_until' responses from cache 'cache/E4d_fix_aime25_qwen38-vote_rank0.db' where possible...
+Checking cached requests:   0%|          | 0/4 [00:00<?, ?it/s]Checking cached requests: 100%|██████████| 4/4 [00:00<00:00, 6034.97it/s]
+2026-11-29:21:12:31 INFO     [api.model:329] Cached requests: 0, Requests remaining: 4
+2026-11-29:21:12:31 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/4 [00:00<?, ?it/s]2026-11-29:21:12:31 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:  25%|██▌       | 1/4 [16:56<50:48, 1016.16s/it]

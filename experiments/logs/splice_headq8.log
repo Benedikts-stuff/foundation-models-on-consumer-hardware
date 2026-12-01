@@ -1,0 +1,2 @@
+output.weight: Q6_K 1042.9 MB -> Q8_0 1350.9 MB
+wrote gguf/q38-Q5KM-headQ8.gguf: 20.179 GB (base 19.871 GB)

@@ -1,0 +1,57 @@
+diff --git a/ggml/src/ggml-cuda/cpy-utils.cuh b/ggml/src/ggml-cuda/cpy-utils.cuh
+index 7697c292d..3b4a3366c 100644
+--- a/ggml/src/ggml-cuda/cpy-utils.cuh
++++ b/ggml/src/ggml-cuda/cpy-utils.cuh
+@@ -26,21 +26,43 @@ static __device__ void quantize_f32_q4_0_block(const float * __restrict__ x, blo
+         }
+     }
+ 
+-    const float d  = vmax / -8;
+-    const float id = d ? 1.0f/d : 0.0f;
+-
+-    y->d = d;
++    // scale search + least-squares refit (as make_qx_quants does for k-quant weights): try scales around vmax/-8,
++    // round, refit d = sum(x*c)/sum(c*c) for those codes, keep the lowest block error. KV writes are 1 token per step.
++    float best_err = INFINITY;
++    float best_d   = 0.0f;
++    float best_id  = 0.0f;
++    for (int is = -10; is <= 30; ++is) {
++        const float dc  = vmax / (-8.0f + 0.1f*is);
++        const float idc = dc ? 1.0f/dc : 0.0f;
++        float sxc = 0.0f, scc = 0.0f;
++        for (int j = 0; j < QK4_0; ++j) {
++            const float c = (float) max(0, min(15, (int)(x[j]*idc + 8.5f))) - 8.0f;
++            sxc += x[j]*c;
++            scc += c*c;
++        }
++        const float dl = scc > 0.0f ? sxc/scc : dc;
++        float e = 0.0f;
++        for (int j = 0; j < QK4_0; ++j) {
++            const float c = (float) max(0, min(15, (int)(x[j]*idc + 8.5f))) - 8.0f;
++            const float r = x[j] - dl*c;
++            e += r*r;
++        }
++        if (e < best_err) {
++            best_err = e;
++            best_d   = dl;
++            best_id  = idc;
++        }
++    }
+ 
+     for (int j = 0; j < QK4_0/2; ++j) {
+-        const float x0 = x[0       + j]*id;
+-        const float x1 = x[QK4_0/2 + j]*id;
+-
+-        const uint8_t xi0 = min(15, (int8_t)(x0 + 8.5f));
+-        const uint8_t xi1 = min(15, (int8_t)(x1 + 8.5f));
++        const uint8_t xi0 = max(0, min(15, (int)(x[0       + j]*best_id + 8.5f)));
++        const uint8_t xi1 = max(0, min(15, (int)(x[QK4_0/2 + j]*best_id + 8.5f)));
+ 
+         y->qs[j]  = xi0;
+         y->qs[j] |= xi1 << 4;
+     }
++
++    y->d = best_d;
+ }
+ 
+ static __device__ void quantize_f32_q4_1_block(const float * __restrict__ x, block_q4_1 * __restrict__ y) {
