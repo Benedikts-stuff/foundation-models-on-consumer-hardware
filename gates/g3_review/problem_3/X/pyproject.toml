@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheetengine"
+version = "1.0.0"
+description = "Reactive spreadsheet formula engine (Python standard library only)"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["sheetengine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

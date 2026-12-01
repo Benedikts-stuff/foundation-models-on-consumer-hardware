@@ -1,0 +1,9 @@
+{"q": "What is 17*23? Reply with the ", "max_tokens": 16, "finish": "stop", "answer": "391", "thinking_tokens~": 21, "wall": 1.27}
+{"q": "What is 17*23? Reply with the ", "max_tokens": 64, "finish": "stop", "answer": "391", "thinking_tokens~": 17, "wall": 0.71}
+{"q": "Is 221 prime? Answer yes or no", "max_tokens": 16, "finish": "stop", "answer": "No", "thinking_tokens~": 22, "wall": 0.81}
+{"q": "Is 221 prime? Answer yes or no", "max_tokens": 64, "finish": "stop", "answer": "No", "thinking_tokens~": 29, "wall": 0.94}
+{"q": "Capital of Australia? One word", "max_tokens": 16, "finish": "stop", "answer": "Canberra", "thinking_tokens~": 20, "wall": 0.65}
+{"q": "Capital of Australia? One word", "max_tokens": 64, "finish": "stop", "answer": "Canberra", "thinking_tokens~": 17, "wall": 0.46}
+{"q": "Sort [3,1,2]. Output the list ", "max_tokens": 16, "finish": "stop", "answer": "[1, 2, 3]", "thinking_tokens~": 33, "wall": 1.1}
+{"q": "Sort [3,1,2]. Output the list ", "max_tokens": 64, "finish": "stop", "answer": "[1, 2, 3]", "thinking_tokens~": 20, "wall": 0.71}
+G2 PASS: 0 responses without an answer

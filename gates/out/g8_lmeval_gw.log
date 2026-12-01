@@ -1,0 +1,27 @@
+2026-11-28:00:19:56 WARNING  [config.evaluate_config:337] --limit SHOULD ONLY BE USED FOR TESTING. REAL METRICS SHOULD NOT BE COMPUTED USING LIMIT.
+2026-11-28:00:19:56 INFO     [config.evaluate_config:357] Using default fewshot_as_multiturn=True.
+2026-11-28:00:20:02 INFO     [_cli.run:392] Selected Tasks: ['gsm8k']
+2026-11-28:00:20:04 INFO     [evaluator:214] Setting random seed to 0 | Setting numpy seed to 1234 | Setting torch manual seed to 1234 | Setting fewshot manual seed to 1234
+2026-11-28:00:20:04 INFO     [evaluator:239] Initializing local-chat-completions model, with arguments: {'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 3600}
+2026-11-28:00:20:04 INFO     [models.api_models:176] Using max length 2048 - 1
+2026-11-28:00:20:04 INFO     [models.api_models:179] Concurrent requests are disabled. To enable concurrent requests, set `num_concurrent` > 1.
+2026-11-28:00:20:04 INFO     [models.api_models:197] Using tokenizer None
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-28:00:20:06 INFO     [evaluator_utils:472] Selected tasks:
+2026-11-28:00:20:06 INFO     [evaluator_utils:506] Task: gsm8k (gsm8k/gsm8k.yaml)
+2026-11-28:00:20:06 INFO     [evaluator:314] gsm8k: Using gen_kwargs: {'until': ['Question:', '</s>', '<|im_end|>'], 'do_sample': False, 'temperature': 0.0}
+2026-11-28:00:20:06 INFO     [api.task:312] Building contexts for gsm8k on rank 0...
+  0%|          | 0/5 [00:00<?, ?it/s]100%|██████████| 5/5 [00:00<00:00, 412.99it/s]
+2026-11-28:00:20:06 INFO     [evaluator:589] Running generate_until requests
+2026-11-28:00:20:06 INFO     [models.api_models:752] Tokenized requests are disabled. Context + generation length is not checked.
+Requesting API:   0%|          | 0/5 [00:00<?, ?it/s]2026-11-28:00:20:06 WARNING  [models.api_models:375] Cannot determine EOS string to pass to stop sequence. Manually set by passing `eos_string` to model_args.
+Requesting API:  20%|██        | 1/5 [00:03<00:14,  3.72s/it]Requesting API:  40%|████      | 2/5 [00:06<00:08,  2.91s/it]Requesting API:  60%|██████    | 3/5 [00:14<00:10,  5.42s/it]Requesting API:  80%|████████  | 4/5 [00:17<00:04,  4.31s/it]Requesting API: 100%|██████████| 5/5 [00:20<00:00,  4.01s/it]Requesting API: 100%|██████████| 5/5 [00:20<00:00,  4.11s/it]
+fatal: not a git repository (or any of the parent directories): .git
+2026-11-28:00:20:27 INFO     [loggers.evaluation_tracker:247] Saving results aggregated
+2026-11-28:00:20:27 INFO     [loggers.evaluation_tracker:119] Saving per-task samples to gates/out/g8_lmeval_gw/qwen38/*.jsonl
+local-chat-completions ({'model': 'qwen38', 'base_url': 'http://127.0.0.1:8080/v1/chat/completions', 'num_concurrent': 1, 'tokenized_requests': False, 'timeout': 3600}), gen_kwargs: ({}), limit: 5.0, num_fewshot: None, batch_size: 1
+|Tasks|Version|     Filter     |n-shot|  Metric   |   |Value|   |Stderr|
+|-----|------:|----------------|-----:|-----------|---|----:|---|-----:|
+|gsm8k|      3|flexible-extract|     5|exact_match|↑  |    1|±  |     0|
+|     |       |strict-match    |     5|exact_match|↑  |    1|±  |     0|
+

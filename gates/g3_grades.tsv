@@ -1,0 +1,46 @@
+session	grader	task	solved (0/1)	correctness (1-5)	code quality (1-5)	minutes	notes
+P1-1  BE  bug-fixing in a repository  1  4  4.5   14  Wollte ein re-review starten nach task completion weil context über 80k aber konnte deep profile nicht laden (unsere schuld).  Begründung:
+  Alle 9 versteckten Evaluation-Tests und 34 eigene Tests laufen grün durch, und alle drei gemeldeten Problemfelder wurden
+  grundsätzlich an der richtigen Stelle und ohne API-Bruch adressiert (inkl. sauber extrahiertem _purge_expired() in
+  coding_test/problem_1_bugfix/cachekit/cache.py:59-63, typgetaggtem Key-Encoding mit Escaping in
+  coding_test/problem_1_bugfix/cachekit/utils.py:39-78 und sauberer Fehlerweitergabe beim Singleflight in
+  coding_test/problem_1_bugfix/cachekit/decorator.py:49-53). Beim Code-Review fällt jedoch ein echter, subtiler
+  Korrektheitsbug in coding_test/problem_1_bugfix/cachekit/eviction.py:71-84 auf: In LFUPolicy._increment() wird
+  self._recompute_min_freq() aufgerufen, bevor der Key in self._buckets[new_freq] eingefügt wird. Wenn der Cache nur einen
+  einzigen Key enthält (max_size=1) und dieser per get() zugegriffen wird, ist self._buckets in diesem Moment kurzzeitig leer,
+  _min_freq wird auf 0 gesetzt und danach nicht mehr aktualisiert — beim nächsten set() schlägt select_victim() dann fehl und
+  der Cache wächst über max_size hinaus. Zudem bleibt TagIndex.remove_key() in
+  coding_test/problem_1_bugfix/cachekit/invalidation.py:17-24 O(T) statt O(1) über eine Reverse-Map. Stil, Kommentierung und
+  die 25 neuen Regressionstests sind ansonsten auf sehr hohem Niveau.
+P1-2  BE  feature-request in a repository  1   4   4.5   23     Begründung:
+  Die From-Scratch-Architektur von sheetengine ist beeindruckend durchdacht und modular (saubere Trennung in tokens.py,
+  tokenizer.py, ast_nodes.py, parser.py, evaluator.py, refs.py, errors.py, engine.py, komplett ohne eval()/exec()). Besonders
+  positiv hervorzuheben sind echte SOTA-Details wie kaufmännisches Runden über Decimal (ROUND_HALF_UP) in
+  coding_test/problem_3_from_scratch/sheetengine/evaluator.py:304-350, DoS-Schutz gegen gigantische Potenzen wie 9^9^9
+  (coding_test/problem_3_from_scratch/sheetengine/evaluator.py:287-301), Kahn's Toposort kombiniert mit dynamischem visiting-
+  Set für präzise Zykluserkennung inklusive Short-Circuit-IF
+  (coding_test/problem_3_from_scratch/sheetengine/engine.py:146-257) sowie 325 sehr gründliche eigene Tests. Punkteabzug gibt
+  es für zwei konkrete Mängel: Erstens akzeptiert der Lexer in
+  coding_test/problem_3_from_scratch/sheetengine/tokenizer.py:67-73 keinen Unterstrich (_) in Bezeichnern, weshalb
+  =UNKNOWN_FN(1) im versteckten Test mit #SYNTAX! statt #NAME? fehlschlägt. Zweitens wurde beim Überschreiben von
+  coding_test/problem_3_from_scratch/pyproject.toml:15-16 das ursprünglich vorhandene pythonpath = ["."] entfernt, sodass ein
+  direktes pytest im Projektordner mit ModuleNotFoundError abbricht. Kleinere Design-Diskussionspunkte sind das globale
+  Verändern von sys.setrecursionlimit in coding_test/problem_3_from_scratch/sheetengine/engine.py:210-222 sowie
+  CellError.__eq__ gegen str (coding_test/problem_3_from_scratch/sheetengine/errors.py:37-38), wodurch ein Fehlerwert gleich
+  einem normalen String "#DIV/0!" ist.
+P2-1  BE  Build a small project from scratch   1   4   4.5   120     Begründung:
+  Die From-Scratch-Architektur von sheetengine ist beeindruckend durchdacht und modular (saubere Trennung in tokens.py,
+  tokenizer.py, ast_nodes.py, parser.py, evaluator.py, refs.py, errors.py, engine.py, komplett ohne eval()/exec()). Besonders
+  positiv hervorzuheben sind echte SOTA-Details wie kaufmännisches Runden über Decimal (ROUND_HALF_UP) in
+  coding_test/problem_3_from_scratch/sheetengine/evaluator.py:304-350, DoS-Schutz gegen gigantische Potenzen wie 9^9^9
+  (coding_test/problem_3_from_scratch/sheetengine/evaluator.py:287-301), Kahn's Toposort kombiniert mit dynamischem visiting-
+  Set für präzise Zykluserkennung inklusive Short-Circuit-IF
+  (coding_test/problem_3_from_scratch/sheetengine/engine.py:146-257) sowie 325 sehr gründliche eigene Tests. Punkteabzug gibt
+  es für zwei konkrete Mängel: Erstens akzeptiert der Lexer in
+  coding_test/problem_3_from_scratch/sheetengine/tokenizer.py:67-73 keinen Unterstrich (_) in Bezeichnern, weshalb
+  =UNKNOWN_FN(1) im versteckten Test mit #SYNTAX! statt #NAME? fehlschlägt. Zweitens wurde beim Überschreiben von
+  coding_test/problem_3_from_scratch/pyproject.toml:15-16 das ursprünglich vorhandene pythonpath = ["."] entfernt, sodass ein
+  direktes pytest im Projektordner mit ModuleNotFoundError abbricht. Kleinere Design-Diskussionspunkte sind das globale
+  Verändern von sys.setrecursionlimit in coding_test/problem_3_from_scratch/sheetengine/engine.py:210-222 sowie
+  CellError.__eq__ gegen str (coding_test/problem_3_from_scratch/sheetengine/errors.py:37-38), wodurch ein Fehlerwert gleich
+  einem normalen String "#DIV/0!" ist.

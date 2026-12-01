@@ -1,0 +1,23 @@
+Monitor from another shell: inspect ctl task list   (inspect ctl --help)
+Running 1 tasks...
+---------------------------------------------------------
+g8_reasoning (3 samples): openai-api/local/qwen38        
+max_connections: 1, dataset: (samples)                   
+---------------------------------------------------------
+                                                         
+generate     | Steps:   2/3  66% | Samples:   2/  3 | accuracy: 1.00 | openai-api:  1/ 1 | HTTP retries: 0
+generate     | Steps:   3/3 100% | Samples:   2/  3 | accuracy: 1.00 | openai-api:  0/ 1 | HTTP retries: 0
+
+---------------------------------------------------------                       
+g8_reasoning (3 samples): openai-api/local/qwen38                               
+max_connections: 1, dataset: (samples)                                          
+                                                                                
+total time:                   0:00:10                                           
+openai-api/local/qwen38       712 tokens [I: 161, CW: 0, CR: 118, O: 433]       
+match                                                                           
+accuracy  1.000                                                                 
+stderr    0.000                                                                 
+Log:                                                                            
+gates/out/g8_inspect_direct/2026-11-27T23-18-18-00-00_g8-reasoning_kLLipMwnkjUa…
+---------------------------------------------------------                       
+                                                                                
