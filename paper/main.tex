@@ -1,0 +1,760 @@
+% Build with pdflatex -output-directory=build main.tex && pdflatex -output-directory=build main.tex compile 2 times
+% xdg-open ~/eml-seminar/paper/build/main.pdf
+
+%% Skeleton for the seminar paper, built from paper/OUTLINE.md (draft 1, 2026-11-30).
+%% The plan lives in % comments, so the PDF stays clean. Numbers, experiment ids
+%% (E0–E15, I1–I5, V9/V9b) and citation hints are copied verbatim from the outline.
+%% Page budget: 5–6 pages of main text (abstract, references, appendix not counted).
+%% The outline assumed sigconf; acmtog is also two columns, so the budget carries over.
+%% Section numbers match OUTLINE.md and figures/README.md (both restructured 2026-12-04).
+%%
+%% Differences from the team's current LaTeX draft (OUTLINE.md, fix while writing):
+%% 1. The Pareto definition uses T_dec. Switch it to time per task (see §2).
+%% 2. "Best = maximizes Q". Replace it with the decision-rule sentence.
+%% 3. "Qwen3.8-27B has KV in only 16 of 64 layers → KV compression not worth it". Right about
+%%    size, wrong about fidelity: 4-bit V costs +34 % KLD, and 8-bit KV is free (E3b).
+%% 4. Speed numbers: the community's 66 tok/s at n-max 2 is now 92.3 tok/s mean for the shipped
+%%    system (branch kernel, n-max 5, probabilistic drafts, Q8_0 head; E15).
+%% 5. "MoEs do not pay off yet". True for MoEs that need offload. Refine it with Inkling, which
+%%    fits in VRAM: it ties the dense model on AIME at 0.72× the time per task, with trade-offs (I5).
+%% 6. Two different "APEX" works in the taxonomy (see §3.1).
+%% 7. "Three Phases of Expert Routing" appears twice with different links (arXiv 2604.04230 and
+%%    the ACM survey DOI). The second entry has the survey's DOI.
+%% 8. Inkling's active parameters: both numbers are right. 3.4B distinct active weights, 5.4B
+%%    effective, because the loop runs 12 layers 3 times. Say both.
+%% 9. The draft cites arXiv 2608.30320 for Qwen3.8-27B's architecture. That paper is about
+%%    Qwen3.8-Flash-Next (the ~125B MoE) and uses the 27B only as a baseline. For the 27B's hybrid
+%%    layout, cite the HF model card and the Qwen3-Next blog. 2608.30320 fits where §4.1 argues
+%%    against Flash-Next.
+%%
+%% Writing order (team): Core (§3) → conclusion (§5) → practice (§4) → introduction and abstract.
+%% One chapter at a time, each sent for review. First draft target: around New Year.
+
+\documentclass[acmtog,nonacm]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% TODO: rights information from the seminar / template; these are the template's placeholders.
+\setcopyright{acmlicensed}
+\copyrightyear{2018}
+\acmYear{2018}
+\acmDOI{XXXXXXX.XXXXXXX}
+
+\acmJournal{TOG}
+\acmVolume{37}
+\acmNumber{4}
+\acmArticle{111}
+\acmMonth{8}
+
+\citestyle{acmauthoryear}
+
+\usepackage{booktabs}
+
+\begin{document}
+
+%% Working title from OUTLINE.md.
+\title{Best on a Budget: A Survey of LLM Inference Techniques for Consumer GPUs and What They Deliver on One RTX 3090}
+
+\author{Benedikt Engel}
+\email{benedikt.engel@student.kit.edu}
+\author{Benedikt Dietrich}
+\email{benedikt.dietrich@kit.edu}
+\correspondingauthor
+\affiliation{%
+  \institution{Karlsruhe Institute of Technology}
+  \city{Karlsruhe}
+  \state{Baden-Württemberg}
+  \country{Germany}}
+
+\begin{abstract}
+% TODO: written last (writing order). Not counted in the 5–6 pages.
+TODO.
+\end{abstract}
+
+%% CCS concepts generated at https://dl.acm.org/ccs
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10002944.10011122.10002945</concept_id>
+       <concept_desc>General and reference~Surveys and overviews</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10002944.10011123.10011674</concept_id>
+       <concept_desc>General and reference~Performance</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010147.10010178.10010179</concept_id>
+       <concept_desc>Computing methodologies~Natural language processing</concept_desc>
+       <concept_significance>300</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010147.10010257.10010293.10010294</concept_id>
+       <concept_desc>Computing methodologies~Neural networks</concept_desc>
+       <concept_significance>100</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{General and reference~Surveys and overviews}
+\ccsdesc[500]{General and reference~Performance}
+\ccsdesc[300]{Computing methodologies~Natural language processing}
+\ccsdesc[100]{Computing methodologies~Neural networks}
+
+%% TODO: keywords.
+\keywords{TODO}
+
+%% TODO: dates (template placeholders).
+\received{20 February 2007}
+\received[revised]{12 March 2009}
+\received[accepted]{5 June 2009}
+
+\maketitle
+
+%% ===================================================================================
+\section{Introduction}\label{sec:intro}
+%% Budget: 0.4 p
+% - Question: which model and configuration is "best" on one consumer GPU (24 GB VRAM, 32 GB RAM),
+%   and which published techniques get it there?
+% - Gap: surveys cover data-centre inference, while consumer guides are folklore without
+%   measurements. Few papers explain how quantization is actually stored and computed (GGUF).
+% - Contributions (three bullets):
+%   1. A definition of "best" as constrained Pareto optimality, with time per task as the speed measure.
+%   2. A taxonomy of consumer-relevant techniques: core techniques explained, the rest as TLDRs,
+%      each tagged by its effect on size, speed and quality.
+%   3. A measured study on one RTX 3090.
+%      - A configuration that Pareto-dominates the community default: +15 % decode, −51 % KLD (E15).
+%      - The model choice under the 32 GB RAM limit.
+%      - An evaluation pitfall that silently halves AIME scores for thinking models.
+
+%% ===================================================================================
+\section{What ``Best'' Means}\label{sec:best}
+%% Budget: 0.5 p
+% Source: the team's existing LaTeX draft, §"What best means", compressed.
+% - Keep: hardware target H, configuration c, and the definitions Size, Speed, Quality
+%   (fidelity D + task score Q), Usability (feasibility, interactivity, bounded degradation),
+%   Pareto optimality.
+% - Change 1, speed: add *time per task* (wall clock per task, end to end) as the speed axis of the
+%   Pareto front. Keep T_dec only for the interactivity floor (≥ 20 tok/s).
+%   - Reason: a reasoning model's wait depends on its token count as much as on its tok/s.
+%   - Example from §4.4: Inkling decodes slower (68 vs 82 tok/s) but answers sooner (138 vs 191 s).
+% - Change 2, "best": replace "maximizes Q" with the one-sentence rule: "We compare systems by time
+%   per task. Quality differences carry paired 95 % CIs. A slower system must show a resolved
+%   quality lead, and a faster one must be shown non-inferior within 5 points."
+% - Move the criteria table (Size/Speed/Quality/Deployability × sub-criteria) to Appendix A
+%   (→ \ref{app:criteria}) and keep one sentence on the Deployability tags in the text.
+% - Open: τ_D (degradation bound) needs a number, or the text should say it is reported, not thresholded.
+
+%% ===================================================================================
+\section{Survey}\label{sec:survey}
+%% Budget: 2.2 p (intro 0.15, taxonomy 0.4, quantization in GGUF 0.6, further cores 0.65, TLDRs 0.4).
+%% Holds the former background section "Quantization and GGUF" as §3.2 (restructure 2026-12-04).
+%% Intro (0.15 p), the thread through all techniques: why bytes matter.
+% - Why decode speed follows bytes: batch-1 decode is memory-bandwidth-bound, so
+%   tok/s ≈ bandwidth / bytes read per token. RTX 3090: 936 GB/s.
+%   TODO cite: roofline — VLA-Perf or a classic roofline paper.
+% - Framing: every technique below saves bytes per token (quantization, compact attention, fewer
+%   experts) or tokens per task (speculation, test-time compute), or moves bytes to a slower tier
+%   (offloading, ~45 GB/s DDR4).
+
+\subsection{Taxonomy}\label{sec:taxonomy}
+%% Budget: 0.4 p, Fig. 2
+% - Keep the team's principle: Level 1 = *what is acted on*, Level 2 = *how*, plus training tags.
+% - Suggested edits to the existing tree:
+%   - Add the model-native techniques of our two models, tagged [pretraining]:
+%     - 2.3 Compact attention design: hybrid linear attention (Gated DeltaNet, Qwen),
+%       sliding window + attention sinks (Inkling), next to MLA.
+%     - New 1.3 Parameter reuse: looped layers (Inkling).
+%     - 1.1 Quantization: native NVFP4 (Inkling).
+%     - 4.2 Multi-token prediction: MTP heads (Qwen). 4.1 Speculative decoding: block drafter
+%       DSpark/DFlash (Inkling).
+%   - Restore 4.3 Test-time compute: budget forcing (s1), self-consistency voting, NoWait.
+%     §4.4 measures all three.
+%   - Mark leaves: ● = measured in §4, ○ = discussed only.
+%   - Name clash: "APEX mixed-precision MoE quants" (1.1, localai) and "MoE-APEX (HOBBIT)"
+%     (5.1, ASPLOS '26) are different works. Disambiguate in the figure.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics{figures/fig_taxonomy}
+  % Caption notes (figures/README.md):
+  % - Left-to-right tree: object → mechanism → technique; e.g. "optimize the KV cache" → 2 → 2.1
+  %   → rotated KV quantization. 5 objects, 13 mechanisms, 34 entries (15 ● exercised on the rig,
+  %   19 ○ surveyed only). Tree source: TAXONOMY in make_figures.py.
+  % - The draft's tags are not drawn: cross-references such as "→ 3.1" cannot be followed in a
+  %   static image, and the training requirement is the "intervention" column of Tab. 1.
+  %   Mention both in the caption if needed.
+  % - The root node ("Inference optimization of foundation models on consumer hardware") is left
+  %   out; the caption carries it. The ●/○ legend is inside the figure.
+  % - Branch 6 "Foundations and analysis (not techniques)" is left out of the figure
+  %   (team, 2026-12-03). If the caption mentions it, it has to say so.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:taxonomy}
+\end{figure*}
+
+\subsection{Quantization in GGUF}\label{sec:gguf}
+%% Budget: 0.6 p. Outline core C1 + the former background section ("massive added value"; few papers explain it).
+%% Why core: biggest size lever; rarely explained. Link to practice: → §4.2.
+% - Basics (~0.1 p):
+%   - Affine/symmetric block quantization: w ≈ d·q (+ m), with blocks of 32 or 256 weights.
+%   - Bits per weight including scales (bpw).
+% - K-quants (0.2 p):
+%   - 256-weight super-blocks with sub-block scales that are themselves quantized (double quantization).
+%   - Q3_K example from the team's notes: 2 low bits in `qs`, 1 high bit in `hmask`, scales at 6 bit.
+%   - Dequantization happens in registers inside the matmul kernel, so the weights are never
+%     expanded in memory.
+%   - Fig. \ref{fig:q3k}: one super-block, drawn small.
+%   - TODO cite: llama.cpp PR #1684 and `ggml-common.h`, as footnotes (fine for engineering sources).
+% - I-quants and imatrix (0.1 p): lattice codebooks over 8-weight groups, for ≤3 bit. The
+%   importance matrix weights the rounding error by squared activations.
+%   TODO footnote: Kawrakow's remark that there is no gain above ~4 bit (PRs #4773, #4861).
+% - Mixed precision (0.15 p):
+%   - Per-tensor and per-layer bit allocation: S/M/L recipes, Unsloth Dynamic (UD) per-layer
+%     mixes, APEX MoE quants.
+%   - Attention, shared experts and early layers need more bits.
+%     TODO cite: QuantMoE-Bench, Li et al.
+%   - Our finding: the output head is the most sensitive tensor per GiB, 4.6× FFN up+gate (E0)
+%     → §4.2 (fig_sensitivity, see Appendix C or move here).
+% - Native low precision (0.05 p): Inkling's experts are trained in NVFP4 from pretraining through
+%   RL (FP4 values, one E4M3 scale per 16), as opposed to post-training quantization.
+%   - TODO cite: NVIDIA's NVFP4 pretraining paper (arXiv 2509.25149) and MX formats
+%     (Rouhani et al., arXiv 2310.10537); both are vendor-cited.
+%   - The 3090 has no FP4 tensor cores, so the gain is in memory and bandwidth only.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_q3k_superblock}
+  % Caption notes: byte layout of one Q3_K super-block and its dequantization.
+  % Data: `block_q3_K` in `ggml-common.h`, `dequantize_row_q3_K` (b12819).
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:q3k}
+\end{figure}
+
+\subsection{Further Core Techniques}\label{sec:core}
+%% Budget: 0.65 p; ~130 words each; each ends with "→ §4.x" or "why not on our rig".
+%% Outline numbering C2–C6 kept in the comments (C1 is now §3.2).
+% Paper sources for C2, C3 and C6 and the Inkling TLDR rows:
+% `research_notes/Architektur Qwen3.8 und Inkling/architecture_techniques.md`
+% (each arXiv ID there was checked on its abs page).
+% - Do NOT cite papers for qk-clip, log-scaling or the learned relative logits. They exist only in
+%   the llama.cpp code and the HF blog, and the nearest papers describe different operations.
+%   Mention them as implementation details in a footnote.
+
+\paragraph{Hybrid linear attention (Gated DeltaNet)}
+% Outline core C2.
+% (Qwen3.8). Why core: constant-size recurrent state in 48 of 64 layers (≈ 144 MiB in total,
+% independent of context); KV only in 16 → 106K context in 24 GB.
+% Link: → §4.2 (context capacity). Caveat: no prefix rollback, so caching and speculation need replay.
+% TODO cite: Gated DeltaNet (ICLR 2025, arXiv 2412.06464), delta-rule parallelism (NeurIPS 2024,
+% 2406.06484), gated attention for the 16 attention layers (NeurIPS 2025, 2505.06708),
+% GQA (2305.13245). The 3:1 layout has no paper: cite the HF card and the Qwen3-Next blog.
+
+\paragraph{Speculative decoding with MTP heads}
+% Outline core C3.
+% TODO cite: Gloeckle et al., ICML 2024; MTP module as in DeepSeek-V3, 2412.19437; lossless
+% verification per Leviathan et al., ICML 2023, and Chen et al. 2023.
+% Why core: largest speed lever we measured.
+% Link: → §4.3: 2.3× (E3a). Contrast: Inkling's DSpark block drafter (2607.05147, 2026 preprint)
+% on DFlash (ICML 2026, 2602.06036).
+% Figure option (README): fig_speculation fits here or in §4.3 (placed in §4.3).
+
+\paragraph{Adaptive expert routing (Top-P)}
+% Outline core C4.
+% TODO cite: Top-P (Huang et al., ACL 2024) + expert skipping (Lu et al., ACL 2024).
+% Why core: fewer experts for easy tokens.
+% Link: → §4.3: static top-k 8→4 on Inkling gives only +10 % for KLD 0.097 (E11), because its
+% decode is not bound by expert bytes. Qwen is dense, so this does not apply.
+% Figure option (README): fig_expert_topk fits here or in §4.3 (placed in §4.3).
+
+\paragraph{Expert offloading (MoE-APEX/HOBBIT)}
+% Outline core C5.
+% Full title: expert offloading with dynamic precision.
+% (+ llama.cpp expert LRU cache, cache-conditional routing).
+% Why core: how MoEs larger than VRAM run at all.
+% Link: → §4.1: why we do not use it. The 32 GB RAM limit makes the large MoEs that need offload
+% lose on quality per second.
+
+\paragraph{Looped depth}
+% Outline core C6.
+% (Inkling: 12 of 24 layers run 3×) — core-lite, optional.
+% Why core: more compute per stored byte: 3.4B active weights, 5.4B effective; explains Inkling's
+% size/speed profile.
+% Link: → §4.3/§4.4 (48 layer visits bound the decode, E11).
+% TODO cite: Universal Transformers (ICLR 2019, 1807.03819) and Attention Residuals (2603.15031),
+% both vendor-cited. Related: recurrent depth (NeurIPS 2025, 2502.05171), Relaxed Recursive
+% Transformers (ICLR 2025, 2410.20672), Mixture-of-Recursions (NeurIPS 2025, 2507.10524).
+
+\subsection{TLDRs: Effect of Each Technique on Size, Speed and Quality}\label{sec:tldr}
+%% Budget: 0.4 p, Tab. 1
+% One row per technique, with columns: idea (≤ 12 words) | Size | Speed | Quality | intervention
+% (training-free / calibration / fine-tune / pretraining) | availability (mainline / fork /
+% research code) | ● or ○.
+% - This table answers the team's question "how does each method affect each dimension".
+% - If it is too long, keep 10 rows in the main text and move the rest to Appendix D
+%   (\ref{app:tldr}). Below: the outline's draft rows with our measurements (●); the corpus rows
+%   (○) are in the Appendix D skeleton.
+% - Inkling's attention for the TLDR table: sliding window 1,024 on 5 of 6 layers (same as Gemma 3,
+%   2503.19786) and learned sinks (StreamingLLM, ICLR 2024, 2309.17453; gpt-oss card).
+%   TODO cite.
+% - Its fine-grained MoE: DeepSeekMoE, ACL 2024. TODO cite.
+% - "○" inside a Size/Speed cell is copied from the outline's draft rows; decide its meaning
+%   (no effect / not measured) and say it in the caption.
+% - Idea/Intervention/Availability prefilled from EXPERIMENTS.md; check before submission:
+%   - Fused KV kernel: PR #31802 is cherry-picked into our branch build (E7); state whether it is
+%     merged upstream by then (else "fork/PR").
+%   - MTP with vision: tested only on our branch build (V9/V9b); check whether mainline runs MTP with
+%     the mmproj loaded, then write "mainline".
+%   - MTP: ran on the pinned release b12819 (E3a) = mainline.
+%   - Static top-k: mainline via --override-kv inkling2_loop.expert_used_count=int:k (E11).
+%   - Gateway = our OpenAI-compatible gateway (Appendix B); s1 itself is research code.
+
+\begin{table*}[t]
+  % Caption notes: answers "how does each method affect each dimension"; ● = measured in §4.
+  \caption{TODO}
+  \label{tab:tldr}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{3.3cm}p{2.6cm}p{1.7cm}p{2.0cm}p{2.9cm}p{1.4cm}p{1.4cm}l@{}}
+    \toprule
+    Technique & Idea & Size & Speed & Quality & Intervention & Availability & Exp. \\
+    \midrule
+    $\bullet$ 4--5-bit K-quants, per-layer mix (UD-Q5\_K\_M) & Bit width per layer, chosen by sensitivity & 55.6\,$\rightarrow$\,19.9\,GB & $\uparrow$ (fewer bytes per token) & KLD 0.0021; same top token 98.3\,\% & calibration (imatrix) & mainline & E0 \\
+    $\bullet$ Output head Q6\_K $\rightarrow$ Q8\_0 (ours) & Keep the most sensitive tensor at 8\,bit & +0.3\,GB & $\circ$ & KLD $-$8.6\,\% & training-free & mainline & E9 \\
+    $\bullet$ KV q8/q8 with Hadamard rotation & Rotate K/V, then quantize them to 8\,bit & KV 64\,$\rightarrow$\,34\,KiB/\allowbreak token & $\circ$ & = f16 (4-bit V: +34\,\% KLD) & training-free & mainline (PR \#21038) & E3b \\
+    $\bullet$ Low-rank error compensation & Low-rank adapter absorbs the quantization error & +830\,MiB & $\circ$ & $\leq -1.4$\,\% KLD (noise) $\rightarrow$ negative & calibration & research code & E2 \\
+    $\bullet$ MTP n-max 5 (vs off / vs published n-max 2) & Built-in MTP head drafts tokens; the model verifies them & + draft KV & 2.32$\times$ / +21\,\% over n-max 2 & lossless & pretraining & mainline & E3a \\
+    $\bullet$ Fused KV dequant kernel (PR \#31802) + CUDA graphs & Dequantize KV inside the attention kernel & $-$374\,MiB & +16\,\% at long context & bit-identical & training-free & fork/PR & E7/E8 \\
+    $\bullet$ MTP with vision & MTP drafting with image input & +710\,MiB & 1.6--3.0$\times$ & lossless & pretraining & our build & V9/V9b \\
+    $\bullet$ Static expert top-k 8\,$\rightarrow$\,6 / 4 (Inkling) & Fewer experts per token, fixed for all tokens & $\circ$ & +5\,\% / +10\,\% & KLD 0.023 / 0.097 & training-free & mainline & E11 \\
+    $\bullet$ Self-consistency vote (3 attempts) & Majority vote over sampled answers & $\circ$ & 2.5$\times$ time per task & 56\,$\rightarrow$\,59/60 AIME (n.s.); Inkling 57\,$\rightarrow$\,56 & training-free & any server & E4d, I5 \\
+    $\bullet$ NoWait (logit ban on 129 tokens) & Ban ``Wait''-like tokens via logit bias & $\circ$ & $-$11\,\% time per task & 18 vs 17/20 (n.s.) & training-free & any server & E12 \\
+    $\bullet$ Budget forcing (30,720 tokens) & Cap thinking tokens, then force the answer & $\circ$ & bounds the worst case & about half of the 20 hardest problems reach the cap, most still answered correctly & training-free & gateway & E4/E12 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+%% ===================================================================================
+\section{Practice: One RTX 3090}\label{sec:practice}
+%% Budget: 1.9 p
+
+\subsection{Setup and Model Choice}\label{sec:setup}
+%% Budget: 0.35 p
+% - Rig: RTX 3090 24 GB, 5950X, 32 GB DDR4. The desktop shares the GPU (0.4–2.4 GB).
+% - llama.cpp b12819 plus upstream PRs; OpenAI-compatible gateway.
+% - Model choice is a RAM question (the team's "Pointe"):
+%   - The capable MoEs need offload, and 32 GB DDR4 at ~45 GB/s caps them below the dense 27B's
+%     quality per second (reports/Best model…).
+%   - With 64–128 GB the comparison could flip.
+%   - Refined by our result: a *small* MoE that fits entirely in VRAM (Inkling-2-Mini, 17.6 GB)
+%     answers an AIME problem in 0.72× the time of the dense 27B, with the same measured score
+%     (57 vs 56/60, number-correct scoring). Presented as a tie with trade-offs (team 2026-11-30);
+%     see the table in §4.4 (\ref{tab:tradeoff}).
+%   - Wording: "Offloaded MoEs lose on a 32 GB host; a VRAM-resident small MoE ties the dense model
+%     on math and trades vote headroom and format discipline for time per task and context."
+%   - TODO cite: arXiv 2608.30320 fits here, where §4.1 argues against Flash-Next (see note 9 at top).
+% - Protocol, in short (details in Appendix A, \ref{app:criteria}):
+%   - KLD at 16–32K depth against Q8_0.
+%   - Real-load fit test at 20K/80K. Short prompts miss run-time allocations (E1).
+%   - AIME 2024+2025 (60 problems) with paired McNemar tests and bootstrap CIs.
+%   - Time per task end to end.
+
+\subsection{Size and Fidelity}\label{sec:size}
+%% Budget: 0.35 p
+% - Weights: E0 table, condensed (BF16 55.6 GB → UD-Q5_K_M 19.9 GB).
+%   - The mainline auto-allocation needs +8 % size to match Unsloth.
+%   - Our per-family mix B is dominated, so per-layer allocation matters.
+% - Head upgrade (E9): −8.6 % KLD for +0.3 GB. The cheapest fidelity gain found.
+% - KV (E3b): 8-bit K and V with rotation equal f16; 4-bit V is where the error comes from.
+%   *Contradicts the earlier note "KV compression not worth it".*
+% - Context capacity: Qwen 106K (hybrid attention, KV in 16 layers) vs Inkling 262K
+%   (SWA, 8 full-attention slots; E11).
+% - Negative result in one sentence: low-rank compensation (E2).
+% - Figure options (README, "§4.2 or App. C"): fig_sensitivity, fig_size_fidelity, fig_kv_cache.
+%   Placed in Appendix C; move one here if the budget allows.
+
+\subsection{Speed}\label{sec:speed}
+%% Budget: 0.35 p
+% - MTP n-max sweep (E3a): 2.32× vs off; the published n-max 2 leaves 21 % on the table.
+%   (fig_mtp_sweep: "§4.3 or App. C", placed in Appendix C.)
+% - Kernel PR #31802 and probabilistic drafts (E7/E8): 97.4 tok/s vs C0 80.2 (+21 %) on the v2
+%   weights. The Q8_0 head (E9) costs 4.8 %, so the shipped final decodes at 92.3 tok/s,
+%   +15 % over C0 (E15).
+% - Vision keeps MTP (V9/V9b): 1.6–3.0×, contrary to the build plan's assumption.
+% - Inkling: expert sparsity is not a lever (E11). The decode is bound by 48 layer visits, not by
+%   expert bytes.
+% - A dedicated engine for Inkling, measured briefly (E14; ~20 min, same file and same GPU):
+%   - Maya v1.1.84 (`github.com/alesha-pro/maya-inkling-mini`):
+%     - Decodes at 125–129 tok/s plain, against 73–76 for our llama.cpp build: 1.7×.
+%     - With DSpark on code it reaches 218 tok/s (2.9×, greedy). On prose the drafter gives no gain.
+%     - Cause, per its README: ~757 instead of ~7,350 kernel launches per token, one CUDA graph,
+%       and grouped expert reads for draft windows. This is the overhead E11 inferred and the
+%       verify cost behind I1.
+%     - Fidelity against llama.cpp with f16 KV: KLD 0.0017 with FP16 KV and 0.0027 with FP8 KV;
+%       our own q8_0 KV gives 0.0022.
+%   - Strata SQ-20 (lossless repack of the native NVFP4 weights): 67.8–94.0 tok/s in 4 community
+%     runs on an RTX 3090 (llm-bench.io), so about the speed of llama.cpp. Not measured by us.
+%     TODO cite: llm-bench.io (reported, not measured).
+% BUDGET: the outline's page budget has no figure in §4.3. The README places fig_speculation,
+% fig_expert_topk and fig_inkling_engines here (alternatives §3.3 / §5); drop or move them to
+% Appendix C if the main text runs over 6 pages.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_speculation}
+  % Caption notes: speed-up from drafting, Qwen MTP vs Inkling DSpark (llama.cpp, Maya);
+  % E3a, E10 I1, E14. Each bar is a ratio within one protocol, but the protocols differ between
+  % engines. Qwen: 4 short prompts, sampled. Inkling in llama.cpp: 20K-token prompt. Maya: greedy.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:speculation}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_expert_topk}
+  % Caption notes: static top-k, measured speed-up vs a bandwidth-bound prediction (E11).
+  % Alternative place: §3.3 C4.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:expert-topk}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_inkling_engines}
+  % Caption notes: Inkling decode tok/s, llama.cpp vs Maya vs Maya + DSpark (E14).
+  % Alternative place: §5.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:inkling-engines}
+\end{figure}
+
+\subsection{Quality and Time per Task}\label{sec:quality}
+%% Budget: 0.45 p, Fig. 3
+% - Fig. 3 (\ref{fig:aime-time}): AIME score (y) vs seconds per problem (x), with CIs.
+%   Data points:
+%   | Point          | AIME score                     | Seconds per problem | Source   |
+%   | Qwen single    | 56/60                          | 191                 | E4d_fix  |
+%   | Qwen vote      | 59/60                          | 483 (2.5× single)   | E4d_fix  |
+%   | Qwen + NoWait  | 18 vs 17/20 on the hard subset | −11 %               | E12      |
+%   | Inkling single | 57/60 (strict 55)              | 138                 | I5       |
+%   | Inkling vote   | 56/60 (strict 53)              | 272                 | I5       |
+% - Scores count an answer as correct when its number is right; the strict lm-eval scores sit in a
+%   footnote (team decision, EXPERIMENTS E10).
+% - Message: test-time compute buys the last points for Qwen (vote +3, not resolved), but not for
+%   Inkling (−1 at 2× the time). Token efficiency (Inkling, NoWait) buys time.
+%   (fig_nowait: "§4.4 or App. C", placed in Appendix C.)
+% - Qwen vs Inkling is a tie (team 2026-11-30). Neither score difference is resolved: single 56 vs
+%   57, vote 59 vs 56 (p = 0.25). The paper shows the trade-offs instead of naming a winner.
+%   - Rule sentence: Inkling is 0.72× the time (CI 0.61–0.83), but non-inferiority within 5 points
+%     is borderline. The bootstrap gives a lower bound of −3.3, the Newcombe interval −5.6, and only
+%     3 of 60 problems differ. So the comparison is undecided, and the shipped bundle stays Qwen.
+%   - Strict scoring widens the gap to 55 vs 56 and 53 vs 59. Of the 6 vote problems only Qwen
+%     solves, 3 are format losses and 3 are genuine misses (pentagon at the 30,720 cap, 735, 240).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_aime_time}
+  % Caption notes: AIME correct of 60 vs seconds per problem, single → vote, both models
+  % (E4d_fix, E10 I5). The error bars are *marginal* 95 % intervals: Wilson for the score,
+  % bootstrap of the mean for the time. The paper's comparisons are paired (McNemar, Newcombe,
+  % paired bootstrap), and those intervals are much narrower. Scores use the number-correct rule
+  % (team decision, E10). The Qwen vote time mixes 24 reruns with 36 reused votes (E10 I5).
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:aime-time}
+\end{figure}
+
+\begin{table}[t]
+  % Trade-off table from OUTLINE §4.4. The last row is the optional LiveCodeBench run
+  % (MATRIX_PROTOCOL §0): fill it if run, otherwise delete it.
+  \caption{TODO}
+  \label{tab:tradeoff}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{2.4cm}p{2.0cm}p{2.1cm}p{1.2cm}@{}}
+    \toprule
+    Trade-off (one RTX 3090) & Qwen3.8-27B (dense) & Inkling-2-Mini (MoE 8/128) & Source \\
+    \midrule
+    AIME single: score, time per task & 56/60, 191\,s & 57/60, 138\,s (0.72$\times$) & E4d, I5 \\
+    AIME vote $\times$3 & 59/60, 483\,s & 56/60, 272\,s & E4d, I5 \\
+    Thinking tokens per problem & 15.7K & 9.4K & I5 \\
+    Decode tok/s, short prompt & 92.3 (MTP n-max 5) & 66.8 (no drafter) & E15, I1 \\
+    Speculative decoding & MTP: 2.3$\times$ & DSpark drafter: 0.5$\times$ (slows it down) & E3a, I1 \\
+    Max context that fits & 106K (main) / 131K (fallback) & 262K & E1, E11 \\
+    Weights & 20.2\,GB & 17.6\,GB & bundle, I1 \\
+    Gain from voting & +3 (n.s.) & $-$1 at 2$\times$ the time & E4d, I5 \\
+    Format discipline (\texttt{\textbackslash boxed\{\}} integer) & 0 of 120 answers off-format & 2--3 of 60 per run & I2, I5 \\
+    Coding (LiveCodeBench, optional run) & TODO: pass@1, tokens per problem & TODO & MATRIX\_\allowbreak PROTOCOL §0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{An Evaluation Pitfall: Stop Strings inside the Reasoning}\label{sec:pitfall}
+%% Budget: 0.3 p
+% - Mechanism: the server matches client stop strings in the raw text, including the thinking
+%   block, so the answer comes back empty with `finish_reason: stop` (E13).
+% - Effect: 56/60 vs 32/60 on AIME for Qwen. Model-dependent: 24 of 60 Qwen attempts vs 3 of 60 Inkling.
+% - Prevalence: 1,482 of 3,858 lm-eval generation tasks send such strings.
+%   (fig_lmeval_stopscan: "§4.5 or App.", placed in Appendix C.)
+% - Minimal reproduction: 3/3 empty vs 3/3 correct.
+% - Known open issues and PRs in vLLM, SGLang and lm-eval; none in llama.cpp. TODO cite: issue/PR links.
+% - Consequence: any comparison against a plain server needs the same stop handling, or the gain is
+%   partly a harness artefact. Our proxy does this (`bundle/stop_proxy.py`, Appendix E, \ref{app:repro}).
+% - Second, smaller pitfall (one or two sentences): lm-eval's AIME exact match rejects answers like
+%   `\boxed{m+n=371}` or `**Answer: 73**`. This costs Inkling 2–3 of 60 problems per run and Qwen
+%   none, which is larger than the gap the comparison has to resolve. We count the number and report
+%   the strict scores too (E10 I5).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_stop_strings}
+  % Caption notes: AIME 32 vs 56 of 60; stop strings while thinking: 24 vs 3 of 60 (E4d, E13).
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:stop-strings}
+\end{figure}
+
+\subsection{Headline}\label{sec:headline}
+%% Budget: 0.1 p + Tab. 2
+% - Tab. 2 (\ref{tab:ladder}), the configuration ladder: C0 community default → + Q5 per-layer mix
+%   → + KV q8 → + MTP 5 → + kernel/graphs → + head Q8. Columns: GB, KLD, tok/s, context.
+% - No task-score comparison of C0 vs final: there is no matrix for this paper, so the ladder claims
+%   fidelity and speed only. Task quality comes from AIME for the shipped system (§4.4).
+% - Headline numbers: +15 % decode, −51 % KLD vs C0 (E15).
+
+\begin{table}[t]
+  % Numbers from OUTLINE §4.3/§4.4 and figures/README.md (fig_configs). Empty cells: take from
+  % EXPERIMENTS.md E0/E3b/E3a/E6/E7/E8/E9/E15.
+  % Check: OUTLINE §4.3 gives 97.4 tok/s for kernel/graphs (E7/E8, v2 weights); the README's
+  % fig_configs note gives 97.0 tok/s (the E15 A/B session). Pick one source per column.
+  \caption{TODO}
+  \label{tab:ladder}
+  \footnotesize
+  \begin{tabular}{@{}p{3.1cm}rrrr@{}}
+    \toprule
+    Configuration & GB & KLD & tok/s & Context \\
+    \midrule
+    C0 community default & & & 80.2 & \\
+    + Q5 per-layer mix (UD-Q5\_K\_M) & 19.9 & & & \\
+    + KV q8/q8 & & & & \\
+    + MTP n-max 5 & & & & \\
+    + fused KV kernel, CUDA graphs & & & 97.4 & \\
+    + head Q8\_0 (shipped) & 20.2 & 0.00188 & 92.3 & 106K \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_configs}
+  % Caption notes: the diamond is the shipped configuration (v3, E9/E15): UD-Q5_K_M with a Q8_0
+  % output head, KV q8/q8, MTP 5, probabilistic drafts, CUDA graphs on, llama.cpp b12819 plus
+  % PR #31802 (fused quantized-KV attention). It decodes at 92.3 tok/s with KLD 0.00188.
+  % The ladder reads left to right: "stock llama.cpp" is the Q5 weights without the PR and with
+  % CUDA graphs off, which did not fit in VRAM without it (E6, E7); "+ fused KV kernel, CUDA graphs"
+  % adds the PR (97.0 tok/s); the Q8_0 head then trades 4.8 % speed for −8.6 % KLD. The two
+  % right-hand points were measured A/B in one session (E15); C0, "C0 + 4-bit V cache" and
+  % "stock llama.cpp" come from E6, on another day. "C0 + 4-bit V cache" is the build plan's
+  % suggested setting on C0's weights. The labels avoid "build plan" and "pinned build", because
+  % readers do not know those documents.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:configs}
+\end{figure}
+
+%% ===================================================================================
+\section{Discussion and Conclusion}\label{sec:conclusion}
+%% Budget: 0.4 p
+% - What transfers to other consumer rigs: measure KLD at depth, run real-load fit tests, report
+%   time per task, check stop handling.
+% - The engine can matter more than the model (one or two sentences):
+%   - At Maya's measured 129 tok/s (E14), Inkling would need roughly 75 s per AIME problem instead
+%     of 138 s. This is an estimate: 9.4K tokens per problem, no end-to-end run.
+%   - That would be more than twice as fast as Qwen (191 s), so the time side of the tie depends on
+%     the engine.
+%   - Decode speed and fidelity are measured (E14), the AIME time is not, so the paper states the
+%     time as an estimate.
+% - Limits:
+%   - one rig;
+%   - quality mostly from AIME (60 problems; ±7 points resolution);
+%   - coding from one optional LiveCodeBench run at most (Qwen vs Inkling), otherwise not measured;
+%   - no task scores for C0, so the gain over the community default is shown in fidelity and speed,
+%     not in answers;
+%   - BF16 cannot run, so there is no full-precision task baseline.
+% - Future work: the full benchmark matrix C0–C4 (protocol, proxy and freeze manifest prepared in
+%   `MATRIX_PROTOCOL.md`), larger RAM (offloaded MoEs, C5), per-token expert skipping as a kernel,
+%   an end-to-end AIME run with Maya (E14 measured decode speed and KLD only), Inkling coding
+%   evaluation if the optional run does not happen, upstream fix for stop strings.
+
+%% ===================================================================================
+\begin{acks}
+% TODO: acknowledgments.
+TODO.
+\end{acks}
+
+\section*{Ethics and Privacy Statement}
+% TODO (2–3 sentences, required by the template): e.g. no human subjects or personal data; only
+% public models and public benchmarks (AIME 2024+2025); all runs on one local consumer GPU.
+TODO.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+%% ===================================================================================
+\appendix
+%% Appendix: not counted in the 5–6 pages.
+
+\section{Criteria Table and Measurement Protocol}\label{app:criteria}
+% - the team's Table 1 (Size/Speed/Quality/Deployability × sub-criteria; moved here from §2);
+% - KLD setup with the `llama-perplexity` streaming patch;
+% - the real-load fit test;
+% - statistics (exact McNemar, bootstrap, the non-inferiority rule).
+
+\section{Engineering Changes and Bug Fixes}\label{app:engineering}
+% - llama.cpp patches: P2 slot order for batched votes, P5 q4_0 scale search (unused),
+%   perplexity streaming.
+% - Adopted upstream changes: #31802, #32626.
+% - Gateway: profiles, budget forcing + `close_thinking`, stop strings on content only, ESC vote
+%   with early stop, pool guard, `GW_LOGIT_BIAS`.
+% - Failures found: the CUDA-graph OOM that short-prompt tests missed (E1); Inkling's `-kvu` SWA
+%   overflow that killed whole votes (I3); stop strings inside the reasoning (E13), with the
+%   upstream issue draft.
+
+\section{Full Result Tables}\label{app:results}
+% - Full result tables E0–E13 and per-problem AIME results.
+% - Figures whose README place is "§x or App. C" are placed here; move one into the main text if
+%   the budget allows.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_sensitivity}
+  % Caption notes: KLD per GiB saved, by tensor family; output head 4.6× FFN up+gate (E0).
+  % Alternative place: §3.2 / §4.2.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:sensitivity}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_size_fidelity}
+  % Caption notes: KLD vs file size: Unsloth, our mixes, mainline auto, low-rank adapters
+  % (E0, E2, E9). The diamond is the shipped weights file. The grey line joins the measured Pareto
+  % front. The adapter points include the adapter size. Alternative place: §4.2.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:size-fidelity}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_kv_cache}
+  % Caption notes: KLD vs KV bytes per token; 4-bit V is where the error comes from (E3b, E7 S0c).
+  % The diamond is the shipped KV setting (q8/q8), measured here on the weights without the Q8_0
+  % head. The KV bytes are computed from the bit widths (16 layers × 4 KV heads × 256 dims,
+  % q8_0 = 8.5 bit, q5_0 = 5.5, q4_0 = 4.5). q5/q4 is therefore 20 KiB. The E3b table in
+  % `EXPERIMENTS.md` says 22 KiB, which is the value for q5/q5. The q8/q5 and q5/q5 points come
+  % from the branch build (E7 S0c), where q8/q8 measures the same as in E3b. Alternative place: §4.2.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:kv-cache}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_mtp_sweep}
+  % Caption notes: MTP draft length: decode tok/s (mean, prose) and acceptance (E3a).
+  % Alternative place: §4.3.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:mtp-sweep}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_nowait}
+  % Caption notes: tokens per hard problem, shipped vs NoWait (E12; per-problem data from
+  % `E12_summary.json`). Alternative place: §4.4.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:nowait}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_lmeval_stopscan}
+  % Caption notes: 3,858 lm-eval tasks: silent / loud / no plain-text stop string (E13).
+  % Alternative place: §4.5.
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:lmeval-stopscan}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figures/fig_vote_scaling}
+  % Caption notes: Inkling, per-attempt and total decode tok/s for 1, 3, 6 parallel attempts
+  % (E10 I1, E11).
+  \caption{TODO}
+  \Description{TODO}
+  \label{fig:vote-scaling}
+\end{figure}
+
+\section{Full TLDR Table}\label{app:tldr}
+% If Tab. 1 is cut in the main text, the remaining rows go here. Corpus rows from the team
+% (OUTLINE §3.4); ●/○ marks follow TAXONOMY in figures/make_figures.py where the technique appears
+% there. Plus the cores C1–C6 in one line each.
+
+\begin{table*}[t]
+  \caption{TODO}
+  \label{tab:tldr-full}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{3.3cm}p{2.6cm}p{1.7cm}p{2.0cm}p{2.9cm}p{1.4cm}p{1.4cm}l@{}}
+    \toprule
+    Technique & Idea & Size & Speed & Quality & Intervention & Availability & Exp. \\
+    \midrule
+    $\circ$ TurboQuant / rotated KV quant & & & & & & & \\
+    $\circ$ Quest & & & & & & & \\
+    $\circ$ RetroInfer & & & & & & & \\
+    $\circ$ MoBA & & & & & & & \\
+    $\circ$ MLA & & & & & & & \\
+    $\circ$ SpecExec & & & & & & & \\
+    $\circ$ DiEP & & & & & & & \\
+    $\circ$ MAPLE & & & & & & & \\
+    $\circ$ Cache-aware joint router & & & & & & & \\
+    $\circ$ Cache-conditional experts & & & & & & & \\
+    $\circ$ Cacheable by Design (negative) & & & & & & & \\
+    $\circ$ MoE-Balance & & & & & & & \\
+    $\circ$ Fiddler & & & & & & & \\
+    $\bullet$ s1 budget forcing & & & & & & & E4/E12 \\
+    $\bullet$ Self-consistency & & & & & & & E4d, I5 \\
+    $\bullet$ NoWait & & & & & & & E12 \\
+    $\bullet$ QERA/EoRA low-rank compensation & & & & & & & E2 \\
+    $\bullet$ Dedicated Inkling engines (Strata, Maya; ISTA-DASLab GSQ-RCO 2--3-bit quants) & & & & & & & E14 \\
+    \midrule
+    $\bullet$ C1 Quantization in GGUF & & & & & & & \\
+    $\bullet$ C2 Hybrid linear attention (Gated DeltaNet) & & & & & & & \\
+    $\bullet$ C3 Speculative decoding with MTP heads & & & & & & & E3a \\
+    $\circ$ C4 Adaptive expert routing (Top-P) & & & & & & & \\
+    $\circ$ C5 Expert offloading (MoE-APEX/HOBBIT) & & & & & & & \\
+    $\bullet$ C6 Looped depth & & & & & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Reproducibility}\label{app:repro}
+% - Versions and commits, bundle layout, commands.
+% - Stop-string proxy: `bundle/stop_proxy.py` (referenced from §4.5).
+% - figures/make_figures.py regenerates all figures.
+
+%% Flush pending floats before acmart's end-of-document \balance, which otherwise drops them.
+\clearpage
+\end{document}
+\endinput

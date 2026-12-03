@@ -29,3 +29,6 @@ __pycache__/
 
 # Plot environment for the paper figures (paper/figures/README.md)
 /paper/.venv/
+
+# Latex build stuff
+paper/build/
