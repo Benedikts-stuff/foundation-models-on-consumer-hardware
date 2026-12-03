@@ -35,7 +35,7 @@ Working title: *Best on a budget: a survey of LLM inference techniques for consu
   1. A definition of "best" as constrained Pareto optimality, with time per task as the speed measure.
   2. A taxonomy of consumer-relevant techniques: core techniques explained, the rest as TLDRs, each tagged by its effect on size, speed and quality.
   3. A measured study on one RTX 3090.
-     - A configuration that Pareto-dominates the community default: +21 % decode, −47 % KLD.
+     - A configuration that Pareto-dominates the community default: +15 % decode, −51 % KLD (E15).
      - The model choice under the 32 GB RAM limit.
      - An evaluation pitfall that silently halves AIME scores for thinking models.
 
@@ -148,7 +148,7 @@ Draft rows with our measurements (●):
 
 ### 5.3 Speed (0.35 p)
 - MTP n-max sweep (E3a): 2.32× vs off; the published n-max 2 leaves 21 % on the table.
-- Kernel PR #31802 and probabilistic drafts (E7/E8): final 97.4 tok/s vs C0 80.2 (+21 %).
+- Kernel PR #31802 and probabilistic drafts (E7/E8): 97.4 tok/s vs C0 80.2 (+21 %) on the v2 weights. The Q8_0 head (E9) costs 4.8 %, so the shipped final decodes at 92.3 tok/s, +15 % over C0 (E15).
 - Vision keeps MTP (V9/V9b): 1.6–3.0×, contrary to the build plan's assumption.
 - Inkling: expert sparsity is not a lever (E11). The decode is bound by 48 layer visits, not by expert bytes.
 - **A dedicated engine for Inkling, measured briefly** (E14; ~20 min, same file and same GPU):
@@ -180,7 +180,7 @@ Draft rows with our measurements (●):
 | AIME single: score, time per task | 56/60, 191 s | 57/60, 138 s (0.72×) | E4d, I5 |
 | AIME vote ×3 | 59/60, 483 s | 56/60, 272 s | E4d, I5 |
 | Thinking tokens per problem | 15.7K | 9.4K | I5 |
-| Decode tok/s, short prompt | 97.4 (MTP n-max 5) | 66.8 (no drafter) | E8, I1 |
+| Decode tok/s, short prompt | 92.3 (MTP n-max 5) | 66.8 (no drafter) | E15, I1 |
 | Speculative decoding | MTP: 2.3× | DSpark drafter: 0.5× (slows it down) | E3a, I1 |
 | Max context that fits | 106K (main) / 131K (fallback) | 262K | E1, E11 |
 | Weights | 20.2 GB | 17.6 GB | bundle, I1 |
@@ -234,7 +234,7 @@ Draft rows with our measurements (●):
 1. The Pareto definition uses T_dec. Switch it to time per task (see §2).
 2. "Best = maximizes Q". Replace it with the decision-rule sentence.
 3. "Qwen3.8-27B has KV in only 16 of 64 layers → KV compression not worth it". This is right about size but wrong about fidelity: 4-bit V costs +34 % KLD, and 8-bit KV is free (E3b).
-4. Speed numbers: the community's 66 tok/s at n-max 2 is now 97.4 tok/s mean (branch kernel, n-max 5, probabilistic drafts).
+4. Speed numbers: the community's 66 tok/s at n-max 2 is now 92.3 tok/s mean for the shipped system (branch kernel, n-max 5, probabilistic drafts, Q8_0 head; E15).
 5. "MoEs do not pay off yet". True for MoEs that need offload. Refine it with Inkling, which fits in VRAM: it ties the dense model on AIME at 0.72× the time per task, with trade-offs (I5).
 6. Two different "APEX" works in the taxonomy (see §4.1).
 7. "Three Phases of Expert Routing" appears twice with different links (arXiv 2604.04230 and the ACM survey DOI). The second entry has the survey's DOI.

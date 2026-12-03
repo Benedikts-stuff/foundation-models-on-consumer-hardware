@@ -1,0 +1,29 @@
+waiting: others hold 1122 MiB (need <=700)
+waiting: others hold 1117 MiB (need <=700)
+waiting: others hold 941 MiB (need <=700)
+waiting: others hold 984 MiB (need <=700)
+waiting: others hold 961 MiB (need <=800)
+waiting: others hold 937 MiB (need <=800)
+A1_v2_weights	709	short mean 96.7 tok/s [108.0, 71.9, 108.0, 98.9]; depth 59150 tok decode 88.1 tok/s peak 23730 MiB ; OOM lines 0
+B1_v3_headQ8	712	short mean 92.3 tok/s [101.1, 71.1, 102.7, 94.2]; depth 59150 tok decode 94.4 tok/s peak 23993 MiB ; OOM lines 0
+waiting: others hold 916 MiB (need <=800)
+waiting: others hold 881 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 879 MiB (need <=800)
+waiting: others hold 882 MiB (need <=800)
+waiting: others hold 931 MiB (need <=800)
+waiting: others hold 886 MiB (need <=800)
+waiting: others hold 924 MiB (need <=800)
+waiting: others hold 923 MiB (need <=800)
+waiting: others hold 923 MiB (need <=800)
+waiting: others hold 934 MiB (need <=800)
+waiting: others hold 923 MiB (need <=800)
+A2_v2_weights	678	short mean 97.2 tok/s [109.2, 72.7, 108.1, 99.0]; depth 59150 tok decode 81.1 tok/s peak 23668 MiB ; OOM lines 0
+B2_v3_headQ8	663	short mean 92.2 tok/s [101.2, 70.8, 103.1, 93.8]; depth 59150 tok decode 81.9 tok/s peak 23926 MiB ; OOM lines 0
+E15 DONE
