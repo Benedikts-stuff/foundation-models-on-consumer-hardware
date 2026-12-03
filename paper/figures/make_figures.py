@@ -412,11 +412,12 @@ def fig_mtp_sweep():
 
 
 def fig_configs():
-    """EXPERIMENTS E6 (C0, PLAN, FINAL v1) and E6 update after E8 (FINAL v2); same 4 prompts, KLD@32K."""
+    """EXPERIMENTS E6 (C0, PLAN, FINAL v1) and E6 update after E8 (FINAL v2 = shipped); same 4 prompts, KLD@32K.
+    Labels avoid "build plan"/"pinned": readers do not know those documents (team, 2026-12-03)."""
     pts = [("C0: community default", 80.2, 3.87, GRAY, (6, 3), "left"),
-           ("build plan", 85.2, 4.52, GRAY, (6, -2), "left"),
-           ("final, pinned build", 89.2, 2.06, BLUE, (0, 7), "center"),
-           ("final, kernel PR + graphs", 97.4, 2.06, BLUE, (3, -12), "right")]
+           ("C0 + 4-bit V cache", 85.2, 4.52, GRAY, (6, -2), "left"),
+           ("Q5 weights, MTP 5, stock llama.cpp", 89.2, 2.06, GRAY, (0, 7), "center"),
+           ("final", 97.4, 2.06, BLUE, (0, -11), "center")]
     fig, ax = plt.subplots(figsize=(COL, 1.95))
     ax.grid(axis="y")
     ax.annotate("", (97.4, 2.06), (80.2, 3.87), arrowprops=dict(arrowstyle="-|>,head_width=0.18,head_length=0.35",
