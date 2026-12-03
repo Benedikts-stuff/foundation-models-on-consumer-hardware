@@ -267,7 +267,7 @@ Per prompt (code / prose / proof / refactor):
 - V9 showed the image peak with short prompts (23,419 MiB) is about the same as this long-prompt peak (23,391 MiB). So in llama.cpp the encoder and the KV buffers look allocated at load, not per request. An image together with a 40K prompt was not tested.
 - **Shipped change:** `bundle/profiles.json` vision profile now carries the fidelity profile's MTP args (`--spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-sampling probabilistic -ctkd q8_0 -ctvd q8_0`); one line in `bundle/README.md`. The gateway self-check passes. The fallback weights (UD-Q4_K_XL, 2.5 GB smaller) were not measured; they fit by size.
 
-**Update after E8 (shipped config v2: branch build, graphs on, probabilistic drafts).** Same 4 prompts, S1 case Q2: **97.4 tok/s** mean (110.0 / 72.7 / 108.0 / 99.1), against 80.2 for C0, i.e. **+21 %**. KLD is unchanged at 0.00206 (−47 % vs C0). The prose case is now 72.7 vs 75.7 for C0 (−4 %, was −15 %). At 59K depth: 95.6 tok/s.
+**Update after E8 (shipped config v2: branch build, graphs on, probabilistic drafts).** Same 4 prompts, S1 case Q2: **97.4 tok/s** mean (110.0 / 72.7 / 108.0 / 99.1), against 80.2 for C0, i.e. **+21 %**. KLD is unchanged at 0.00206 (−47 % vs C0). The prose case is now 72.7 vs 75.7 for C0 (−4 %, was −15 %). At 59K depth: 95.6 tok/s. **The shipped v3 weights (Q8_0 head, E9) decode at 92.3 tok/s on these prompts, see E15: +15 % decode and −51 % KLD vs C0.**
 
 ## E4. Batched self-consistency (planned)
 **Basis.**
@@ -963,6 +963,28 @@ Prefill: llama.cpp 1,792–1,859 tok/s, Maya 2,276–2,454 tok/s. Maya's peak VR
   - The gateway relies on llama-server-specific parameters (thinking budget, `n_cmpl`, `/apply-template`, `continue_final_message`).
   - The scope cut applies.
   - Maya stays an option for local use.
+
+## E15. Decode speed of the shipped v3 weights (Q8_0 head), measured late (user request 2026-12-03; ~25 min)
+**Why.** E9 shipped `q38-Q5KM-headQ8.gguf` (v3) for its KLD gain, but the decode speed on the 4 prompts of E3a/E6/E8 was only ever measured for the v2 weights (97.4 tok/s, E8). The configuration ladder (Tab. 2, `fig_configs`) therefore showed v2's speed under the label "final". This is a one-off exception to the scope cut, requested by the user.
+
+**Setup** (`experiments/run_e15_v3_speed.sh`, `results/E15.tsv`, logs `experiments/logs/{A,B}{1,2}_*.log`)
+- Protocol of `run_s1.sh` case Q2: shipped binary `build-v3`, CUDA graphs on, KV q8/q8, 106K, MTP n-max 5, probabilistic drafts, draft KV q8_0; 4 short prompts with 1,500 tokens each, plus decode at 59K depth.
+- A/B/A/B: v2 weights (UD-Q5_K_M) and v3 weights (UD-Q5_K_M + Q8_0 head), one after the other in one session.
+- VRAM taken by others 663–712 MiB (Claude desktop and compositor only; the gate was relaxed to 800 MiB, `MAXD=800`). No OOM.
+
+| Case | Short mean tok/s (code / prose / proof / refactor) | 59K depth | Peak card VRAM |
+|---|---|---|---|
+| A1 v2 weights | 96.7 (108.0 / 71.9 / 108.0 / 98.9) | 88.1 | 23,730 MiB |
+| B1 **v3 (Q8_0 head)** | 92.3 (101.1 / 71.1 / 102.7 / 94.2) | 94.4 | 23,993 MiB |
+| A2 v2 weights | 97.2 (109.2 / 72.7 / 108.1 / 99.0) | 81.1 | 23,668 MiB |
+| B2 **v3 (Q8_0 head)** | 92.2 (101.2 / 70.8 / 103.1 / 93.8) | 81.9 | 23,926 MiB |
+
+**Conclusions**
+- **v3, as shipped, decodes at 92.3 tok/s** on the short prompts (mean of B1/B2), against 97.0 for v2 in the same session (−4.8 %). The repeats agree within 0.5 tok/s, and v2 reproduces E8's 97.4.
+- **Final against C0 (E6, 80.2 tok/s, KLD 0.00387):** +15 % decode and −51 % KLD (0.001882, E9), instead of the +21 % / −47 % reported for v2. The configuration still Pareto-dominates C0.
+- The head adds 1.5 % to the file but costs 4.8 % speed. A likely reason, not checked: the MTP drafter shares the output head, so the head is read for every draft step as well as for verification.
+- The 59K numbers vary by ±8 % between repeats of the same weights (88.1 vs 81.1), so they show no difference between v2 and v3.
+- Not repeated: C0 (E6) ran on another day on the pinned build. Its comparison with E15 crosses sessions.
 
 ## E5. Headless validation (optional, needs the team)
 **Correction (2026-11-28).** An earlier version of this section assumed that the contest rig, like the build plan's i9-11900K, has an integrated GPU, so that the 3090 would carry no desktop. That is wrong. **The rig is the AMD Ryzen 9 5950X described above, which has no iGPU.**
