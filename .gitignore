@@ -26,3 +26,6 @@
 /gates/g3_grades.backup.tsv
 __pycache__/
 *.pyc
+
+# Plot environment for the paper figures (paper/figures/README.md)
+/paper/.venv/
