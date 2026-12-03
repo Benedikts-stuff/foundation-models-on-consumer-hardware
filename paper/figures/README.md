@@ -2,27 +2,27 @@
 
 Regenerate all figures with `paper/.venv/bin/python paper/figures/make_figures.py`, or a few with `… make_figures.py aime_time nowait`. The venv only needs matplotlib and numpy (`uv venv paper/.venv && uv pip install matplotlib numpy`).
 
-- **Format.** Each figure is a `.pdf` (vector, fonts embedded, for LaTeX) plus a `.png` preview at 300 dpi.
-- **Size.** Every figure is exactly one ACM `sigconf` column wide (3.33 in) *including* its labels. Include at 100 %, e.g. `\includegraphics{figures/fig_aime_time}` or `[width=\columnwidth]`, which is the same. The text is then 6.2–7.5 pt.
+- **Format.** Each figure is a `.pdf` (vector, fonts embedded as Type 3, for LaTeX) plus a `.png` preview at 300 dpi.
+- **Size.** Every figure is 3.33 in wide *including* its labels: exactly one `sigconf` column, and 0.04 in narrower than an `acmtog` column (3.37 in). Include at 100 %, e.g. `\includegraphics{figures/fig_aime_time}`; `[width=\columnwidth]` would scale the text up by 1 % in acmtog. The text is then 6.2–7.5 pt.
 - **Exception:** `fig_taxonomy` is full text width (7.0 in, 3.45 in tall). Use it in a `figure*` with `\includegraphics{figures/fig_taxonomy}`.
-- **Style.** No titles and no captions; captions are set in LaTeX. Typeface Lato. The colours come from a palette validated for colour-vision deficiency on white paper. Qwen is always blue and Inkling always orange.
+- **Style.** No titles and no captions; captions are set in LaTeX. Typeface Linux Biolinum (the sans of acmart's Libertine fonts, as in captions and headings), from TeX Live's `libertine` package. Type 3 embedding, because matplotlib can embed this OTF/CFF font as Type 42 only with an invalid TrueType header. The colours come from a palette validated for colour-vision deficiency on white paper. Qwen is always blue and Inkling always orange.
 
 | File | Planned place | Shows | Data (EXPERIMENTS.md) |
 |---|---|---|---|
-| `fig_taxonomy` | §4.1, Fig. 2 (`figure*`) | The team's taxonomy as a left-to-right tree: object → mechanism → technique, so a reader can follow a path ("optimize the KV cache" → 2 → 2.1 → rotated KV quantization). 5 objects, 13 mechanisms, 34 entries (15 ● exercised on the rig, 19 ○ surveyed only) | team's LaTeX draft, section "Taxonomy of optimization techniques" (pasted 2026-12-03); commented-out leaves left out |
-| `fig_q3k_superblock` | §3, Fig. 1 | Byte layout of one Q3_K super-block and its dequantization | `block_q3_K` in `ggml-common.h`, `dequantize_row_q3_K` (b12819) |
-| `fig_aime_time` | §5.4, Fig. 3 | AIME correct of 60 vs seconds per problem, single → vote, both models | E4d_fix, E10 I5; computed from the run logs |
-| `fig_sensitivity` | §3 / §5.2 or App. C | KLD per GiB saved, by tensor family; output head 4.6× FFN up+gate | E0 |
-| `fig_size_fidelity` | §5.2 or App. C | KLD vs file size: Unsloth, our mixes, mainline auto, low-rank adapters | E0, E2, E9 |
-| `fig_kv_cache` | §5.2 or App. C | KLD vs KV bytes per token; 4-bit V is where the error comes from | E3b, E7 S0c |
-| `fig_mtp_sweep` | §5.3 or App. C | MTP draft length: decode tok/s (mean, prose) and acceptance | E3a |
-| `fig_configs` | §5.6 (next to Tab. 2) | C0 → final: decode tok/s vs KLD; the shipped point is the diamond | E6, E9, E15 |
-| `fig_speculation` | §4.2 C3 / §5.3 | Speed-up from drafting: Qwen MTP vs Inkling DSpark (llama.cpp, Maya) | E3a, E10 I1, E14 |
-| `fig_inkling_engines` | §5.3 / §6 | Inkling decode tok/s: llama.cpp vs Maya vs Maya + DSpark | E14 |
-| `fig_stop_strings` | §5.5 | AIME 32 vs 56 of 60; stop strings while thinking: 24 vs 3 of 60 | E4d, E13 |
-| `fig_lmeval_stopscan` | §5.5 or App. | 3,858 lm-eval tasks: silent / loud / no plain-text stop string | E13 |
-| `fig_nowait` | §5.4 or App. C | Tokens per hard problem, shipped vs NoWait | E12; per-problem data from `E12_summary.json` |
-| `fig_expert_topk` | §4.2 C4 / §5.3 | Static top-k: measured speed-up vs a bandwidth-bound prediction | E11 |
+| `fig_taxonomy` | §3.1, Fig. 1 (`figure*`) | The team's taxonomy as a left-to-right tree: object → mechanism → technique, so a reader can follow a path ("optimize the KV cache" → 2 → 2.1 → rotated KV quantization). 5 objects, 13 mechanisms, 34 entries (15 ● exercised on the rig, 19 ○ surveyed only) | team's LaTeX draft, section "Taxonomy of optimization techniques" (pasted 2026-12-03); commented-out leaves left out |
+| `fig_q3k_superblock` | §3.2, Fig. 2 | Byte layout of one Q3_K super-block and its dequantization | `block_q3_K` in `ggml-common.h`, `dequantize_row_q3_K` (b12819) |
+| `fig_aime_time` | §4.4, Fig. 3 | AIME correct of 60 vs seconds per problem, single → vote, both models | E4d_fix, E10 I5; computed from the run logs |
+| `fig_sensitivity` | §3.2 / §4.2 or App. C | KLD per GiB saved, by tensor family; output head 4.6× FFN up+gate | E0 |
+| `fig_size_fidelity` | §4.2 or App. C | KLD vs file size: Unsloth, our mixes, mainline auto, low-rank adapters | E0, E2, E9 |
+| `fig_kv_cache` | §4.2 or App. C | KLD vs KV bytes per token; 4-bit V is where the error comes from | E3b, E7 S0c |
+| `fig_mtp_sweep` | §4.3 or App. C | MTP draft length: decode tok/s (mean, prose) and acceptance | E3a |
+| `fig_configs` | §4.6 (next to Tab. 2) | C0 → final: decode tok/s vs KLD; the shipped point is the diamond | E6, E9, E15 |
+| `fig_speculation` | §3.3 (MTP) / §4.3 | Speed-up from drafting: Qwen MTP vs Inkling DSpark (llama.cpp, Maya) | E3a, E10 I1, E14 |
+| `fig_inkling_engines` | §4.3 / §5 | Inkling decode tok/s: llama.cpp vs Maya vs Maya + DSpark | E14 |
+| `fig_stop_strings` | §4.5 | AIME 32 vs 56 of 60; stop strings while thinking: 24 vs 3 of 60 | E4d, E13 |
+| `fig_lmeval_stopscan` | §4.5 or App. | 3,858 lm-eval tasks: silent / loud / no plain-text stop string | E13 |
+| `fig_nowait` | §4.4 or App. C | Tokens per hard problem, shipped vs NoWait | E12; per-problem data from `E12_summary.json` |
+| `fig_expert_topk` | §3.3 (Top-P) / §4.3 | Static top-k: measured speed-up vs a bandwidth-bound prediction | E11 |
 | `fig_vote_scaling` | App. C | Inkling: per-attempt and total decode tok/s for 1, 3, 6 parallel attempts | E10 I1, E11 |
 
 **Notes for the captions**

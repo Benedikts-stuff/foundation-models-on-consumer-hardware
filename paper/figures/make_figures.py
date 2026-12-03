@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""All paper figures. ACM sigconf sizes: column 3.33 in, text width 7.0 in. No titles, no captions (set in LaTeX).
+"""All paper figures. ACM sizes: column 3.33 in (fits sigconf and acmtog), text width 7.0 in. Font: Linux Biolinum. No titles, no captions (set in LaTeX).
 Run:  paper/.venv/bin/python paper/figures/make_figures.py [name ...]
 Writes <name>.pdf (vector, fonts embedded, for \\includegraphics) and <name>.png (300 dpi preview) next to this file.
 Numbers are copied from EXPERIMENTS.md (section named at each figure). Per-problem AIME data is read (read-only)
@@ -13,8 +13,10 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.patches import Rectangle
 
-for style in ("Regular", "Italic", "Bold", "BoldItalic"):  # only these: Hairline/Thin/... are also named "Lato"
-    font_manager.fontManager.addfont(f"/usr/share/fonts/truetype/lato/Lato-{style}.ttf")
+# Linux Biolinum = the sans of acmart's libertine fonts (captions, headings), so figures match the paper.
+FONT = "Linux Biolinum O"
+for style in ("R", "RI", "RB", "RBO"):
+    font_manager.fontManager.addfont(f"/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine/LinBiolinum_{style}.otf")
 
 HERE = Path(__file__).resolve().parent
 RES = HERE.parents[1] / "experiments" / "results"
@@ -27,16 +29,17 @@ GRAY, LIGHT = "#b8b6ae", "#e6e5df"  # recessive marks
 QWEN, INKLING = BLUE, ORANGE  # colour follows the model in every figure
 
 mpl.rcParams.update({
-    "font.family": "Lato", "font.size": 7.5, "axes.labelsize": 7.5, "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "font.family": FONT, "font.size": 7.5, "axes.labelsize": 7.5, "xtick.labelsize": 7, "ytick.labelsize": 7,
     "legend.fontsize": 7, "text.color": INK, "axes.labelcolor": INK2, "axes.edgecolor": AXIS, "axes.linewidth": 0.6,
     "xtick.color": AXIS, "ytick.color": AXIS, "xtick.labelcolor": INK2, "ytick.labelcolor": INK2,
     "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": False, "grid.color": GRID,
     "grid.linewidth": 0.5, "axes.axisbelow": True, "legend.frameon": False, "legend.handlelength": 1.2,
-    "legend.borderaxespad": 0.2, "lines.linewidth": 1.2, "lines.markersize": 4.5, "pdf.fonttype": 42,
+    "legend.borderaxespad": 0.2, "lines.linewidth": 1.2, "lines.markersize": 4.5, "pdf.fonttype": 3,
     "figure.constrained_layout.use": True, "figure.constrained_layout.h_pad": 0.02, "figure.constrained_layout.w_pad": 0.02,
-    "savefig.bbox": "standard", "mathtext.fontset": "custom", "mathtext.rm": "Lato",
-    "mathtext.it": "Lato:italic", "mathtext.bf": "Lato:bold", "mathtext.cal": "Lato", "mathtext.sf": "Lato",
+    "savefig.bbox": "standard", "mathtext.fontset": "custom", "mathtext.rm": FONT,
+    "mathtext.it": f"{FONT}:italic", "mathtext.bf": f"{FONT}:bold", "mathtext.cal": FONT, "mathtext.sf": FONT,
+    # fonttype 3: Biolinum is OTF/CFF, which matplotlib embeds as Type 42 only with a TrueType header (invalid PDF).
 })
 DOT = dict(markeredgecolor="white", markeredgewidth=0.8)  # surface ring around overlapping markers
 
@@ -183,7 +186,7 @@ TAXONOMY = [
 def _text_w(s, size, weight="normal", style="normal"):  # text width in points, no renderer needed
     from matplotlib.font_manager import FontProperties
     from matplotlib.textpath import TextPath
-    prop = FontProperties(family="Lato", weight=weight, style=style)
+    prop = FontProperties(family=FONT, weight=weight, style=style)
     return TextPath((0, 0), s.replace(" ", " "), size=size, prop=prop).get_extents().width if s else 0.0
 
 
@@ -359,11 +362,11 @@ def fig_size_fidelity():
         ax.plot([p[0] for p in pts], [p[1] for p in pts], "o", color=c, ms=5, zorder=3, label=lab, **DOT)
     ax.plot(20.18, 1.915, "D", color=ORANGE, ms=5.2, zorder=4, **DOT)  # diamond = shipped weights (E9, v3)
     off = {"UD-Q4_K_XL": ((3, -11), "left"), "UD-Q5_K_M": ((-6, 1), "right"), "A": ((6, -2), "left"),
-           "B": ((6, -2), "left"), "UD-Q5_K_M + Q8_0 head, final": ((5, -12), "right"), "auto": ((6, -2), "left")}
+           "B": ((6, -2), "left"), "UD-Q5_K_M + Q8_0 head, final": ((5, -10), "right"), "auto": ((6, -2), "left")}
     for x, y, s in ud + ours + auto:
         o, ha = off[s]; ax.annotate(s, (x, y), xytext=o, textcoords="offset points", fontsize=6.5, color=INK2, ha=ha)
     label(ax, 18.53, 3.78, "rank 64", xytext=(0, 5), textcoords="offset points", ha="center", fontsize=6.2)
-    ax.set_xlim(17.3, 20.6); ax.set_ylim(1.5, 6.0)
+    ax.set_xlim(17.3, 20.6); ax.set_ylim(1.3, 6.0)
     ax.set_xlabel("File size (GB)"); ax.set_ylabel("Mean KLD (×10$^{-3}$)")
     fig.legend(loc="outside upper left", ncol=2, handletextpad=0.4, columnspacing=1.0)
     save(fig, "fig_size_fidelity")
@@ -497,7 +500,7 @@ def fig_lmeval_stopscan():
     parts = [("silent: label-like strings, hit only attempts that quote the prompt", 1482, ORANGE, "white"),
              ("loud: strings in almost any text", 1822, GRAY, INK),
              ("no plain-text string", 554, LIGHT, INK)]
-    fig, ax = plt.subplots(figsize=(COL, 0.62))
+    fig, ax = plt.subplots(figsize=(COL, 0.72))
     x = 0
     for s, v, c, tc in parts:
         ax.barh(0, v - 8, left=x + 4, height=0.7, color=c, lw=0)
