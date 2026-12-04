@@ -1,5 +1,6 @@
 # Model weights, Python env and llama.cpp checkouts: large and machine-specific (see README)
 /gguf/
+/gguf
 /evalenv/
 /llama.cpp/
 /llama.cpp-branch/
@@ -32,3 +33,7 @@ __pycache__/
 
 # Latex build stuff
 paper/build/
+
+# Qwen4 serving build (clone + patch per llama.cpp-patches/qwen4/README.md); machine-specific like the others
+/llama.cpp-qwen4/
+/llama.cpp-qwen4

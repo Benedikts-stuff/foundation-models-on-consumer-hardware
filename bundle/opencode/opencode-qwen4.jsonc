@@ -1,0 +1,17 @@
+// OpenCode V1 schema (same shape as opencode.jsonc). Start the server with `bundle/start.sh qwen4`, then
+// copy this into the task repo or ~/.config/opencode/ (or merge the provider block into your config).
+// `limit.context` must be set, otherwise OpenCode disables auto-compaction for custom models.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "qwen4-local/qwen4",
+  "provider": {
+    "qwen4-local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen4-35B-A3B (local llama-server)",
+      "options": { "baseURL": "http://127.0.0.1:8080/v1" },
+      "models": {
+        "qwen4": { "name": "Qwen4-35B-A3B UD-IQ4_XS", "limit": { "context": 131072, "output": 32768 } }
+      }
+    }
+  }
+}
