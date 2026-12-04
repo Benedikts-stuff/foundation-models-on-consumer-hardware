@@ -22,7 +22,7 @@ vote and stop handling are built for Qwen3.8's template; for coding with OpenCod
 | Weights | UD-IQ4_XS, 20.5 GB on the GPU | the quant the community numbers use; 126.5 tok/s resident |
 | Engram table (20.5B params) | `-ot per_layer_token_embd=CPU`, 11.5 GB in RAM | 16 rows per token are looked up; costs 1–3 % |
 | Context, KV | 131072, q8_0 | 1.4 GB KV; fits with 2–4 GB to spare |
-| Experts | `-ncmoe` 3 / 5 / 8 by VRAM already in use (≤ 700 / ≤ 1600 / more MiB) + `--moe-cache-mib 1500` | 3 layers peak at 23.2 GB with a bare desktop; each layer frees ≈ 0.44 GB; the cache keeps 118 tok/s short, 97 after a 36K prompt (fixed offload: 103 / 83) |
+| Experts | `-ncmoe` 3 / 5 / 8 at 131K, 9 / 13 / 16 at 262K, by VRAM already in use (≤ 700 / ≤ 1600 / more MiB) + `--moe-cache-mib 1500` | 3 layers peak at 23.2 GB with a bare desktop; each layer frees ≈ 0.44 GB; the cache keeps 118 tok/s short, 97 after a 36K prompt (fixed offload: 103 / 83) |
 | Speculation | MTP depth 1 | +28 % code, +38 % prose (acceptance 83–90 %); depth ≥ 2 crashes (#33673) |
 | Thinking | off (`enable_thinking: false`); `QWEN4_THINK=1` turns it on | thinking-off agents use ~5× fewer tokens on SWE-bench Pro at similar scores (harness-hub) |
 | Build | master a274a39 + PR #33682 | 101 tok/s at 80K and 96 at 128K instead of 74 / 62 |
@@ -39,6 +39,18 @@ Knobs: `QWEN4_CTX`, `QWEN4_NCMOE`, `QWEN4_CACHE_MIB`, `QWEN4_KV` (f16 is as fast
 | 128K | 61.9 | 96.5 |
 
 Prefill 4,400–4,600 tok/s at 2–8K, ≈ 3,000 tok/s at 36K prompts.
+
+## 262K context (`QWEN4_CTX=262144`), measured 2026-12-04 with the PR build, q8_0 KV, desktop ≈ 0.6 GB
+
+| Expert layers in RAM | short prompt | after 153K prompt | after 236K prompt | prefill | VRAM peak |
+|---|---|---|---|---|---|
+| 9 | 127.0 tok/s | 99.5 tok/s | – | 2,670 tok/s (153K in 57 s) | 23.9 GB (too tight with a browser open) |
+| 13 | 115.2 tok/s | 86.0 tok/s | 79.1 tok/s | 2,000–2,350 tok/s (236K in 118 s) | 22.2 GB |
+
+`start.sh` picks 9 / 13 / 16 layers at 262K by VRAM already in use. The model is trained to 1M tokens, so there is no
+RoPE scaling involved; 524K would need roughly half of the expert layers in RAM (extrapolated: 21–28, ≈ 70–80 tok/s),
+1M does not fit next to the 11.5 GB engram table in 32 GB of RAM. No independent quality numbers for Qwen4 beyond
+128K exist yet (day-0 model).
 
 ## Caveats
 
