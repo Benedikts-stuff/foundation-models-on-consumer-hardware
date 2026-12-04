@@ -13,16 +13,21 @@ echo "GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | he
 mkdir -p logs
 # ./start.sh qwen4   plain llama-server with Qwen4-35B-A3B (UD-IQ4_XS), 128K context, no gateway. See QWEN4.md.
 #   Measured on this rig (2026-12-04): ~118 tok/s short, ~101 at 80K, ~96 at 128K with PR #33682; MTP depth 1 adds ~30 %.
-#   Knobs: QWEN4_CTX (131072) QWEN4_NCMOE (expert layers kept in RAM; default 3/5/8 by VRAM already in use) QWEN4_CACHE_MIB (1500, GPU cache for them)
+#   Knobs: QWEN4_CTX (131072) QWEN4_NCMOE (expert layers kept in RAM; default by context and VRAM in use: 3/5/8 at 131K, 9/13/16 at 262K) QWEN4_CACHE_MIB (1500, GPU cache for them)
 #          QWEN4_THINK=1 (thinking on; default off for coding) QWEN4_KV (q8_0) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
   for f in bin/llama-server-qwen4 "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
   think=(--chat-template-kwargs '{"enable_thinking": false}'); [ -n "${QWEN4_THINK:-}" ] && think=()
-  # Expert layers kept in RAM, chosen by what already holds VRAM (measured peak with 3 layers + 1500 MiB cache: 23.2 GB
-  # at 131K; each further layer frees ~0.44 GB and costs ~0.4 ms/token, the cache hides most of it):
+  # Expert layers kept in RAM, chosen by context size and by what already holds VRAM. Measured peaks (desktop ~0.5 GB,
+  # 1500 MiB cache): 131K with 3 layers 23.2 GB, with 5 layers 22.6 GB; 262K with 9 layers 23.9 GB, with 13 layers 22.2 GB.
+  # Each layer frees ~0.44 GB and costs ~0.4 ms/token (the cache hides most of it). >262K is extrapolated, not measured.
   if [ -z "${QWEN4_NCMOE:-}" ]; then
-    if [ "$used" -le 700 ]; then QWEN4_NCMOE=3; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=5; else QWEN4_NCMOE=8; fi
+    ctx=${QWEN4_CTX:-131072}
+    if   [ "$ctx" -le 131072 ]; then tiers=(3 5 8)
+    elif [ "$ctx" -le 262144 ]; then tiers=(9 13 16)
+    else tiers=(21 25 28); fi
+    if [ "$used" -le 700 ]; then QWEN4_NCMOE=${tiers[0]}; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=${tiers[1]}; else QWEN4_NCMOE=${tiers[2]}; fi
   fi
   echo "Weights: Qwen4-35B-A3B UD-IQ4_XS, context ${QWEN4_CTX:-131072}, KV ${QWEN4_KV:-q8_0}, experts of ${QWEN4_NCMOE} layers in RAM + ${QWEN4_CACHE_MIB:-1500} MiB cache, MTP depth 1, thinking ${QWEN4_THINK:+on}${QWEN4_THINK:-off}"
   echo "Endpoint: http://127.0.0.1:${PORT}/v1   model: qwen4   (OpenCode: opencode/opencode-qwen4.jsonc)"
