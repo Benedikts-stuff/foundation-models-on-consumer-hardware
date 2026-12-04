@@ -2,12 +2,36 @@
 # One start command (build plan, Section "Delivery bundle").
 #   ./start.sh                 gateway on :8080 (starts llama-server itself, Fidelity profile)
 #   ./start.sh --server-only   plain llama-server on :8080, Fidelity profile, no gateway
+#   ./start.sh qwen4           plain llama-server on :8080 with Qwen4-35B-A3B, 128K context (QWEN4.md)
 set -euo pipefail
 cd "$(dirname "$0")"
 PORT="${GW_PORT:-8080}"
 command -v nvidia-smi >/dev/null || { echo "nvidia-smi not found: NVIDIA driver missing" >&2; exit 1; }
 used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)
 echo "GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1), ${used} MiB already in use"
+
+mkdir -p logs
+# ./start.sh qwen4   plain llama-server with Qwen4-35B-A3B (UD-IQ4_XS), 128K context, no gateway. See QWEN4.md.
+#   Measured on this rig (2026-12-04): ~118 tok/s short, ~101 at 80K, ~96 at 128K with PR #33682; MTP depth 1 adds ~30 %.
+#   Knobs: QWEN4_CTX (131072) QWEN4_NCMOE (expert layers kept in RAM; default 3/5/8 by VRAM already in use) QWEN4_CACHE_MIB (1500, GPU cache for them)
+#          QWEN4_THINK=1 (thinking on; default off for coding) QWEN4_KV (q8_0) GW_PORT (8080)
+if [ "${1:-}" = "qwen4" ]; then
+  M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+  for f in bin/llama-server-qwen4 "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
+  think=(--chat-template-kwargs '{"enable_thinking": false}'); [ -n "${QWEN4_THINK:-}" ] && think=()
+  # Expert layers kept in RAM, chosen by what already holds VRAM (measured peak with 3 layers + 1500 MiB cache: 23.2 GB
+  # at 131K; each further layer frees ~0.44 GB and costs ~0.4 ms/token, the cache hides most of it):
+  if [ -z "${QWEN4_NCMOE:-}" ]; then
+    if [ "$used" -le 700 ]; then QWEN4_NCMOE=3; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=5; else QWEN4_NCMOE=8; fi
+  fi
+  echo "Weights: Qwen4-35B-A3B UD-IQ4_XS, context ${QWEN4_CTX:-131072}, KV ${QWEN4_KV:-q8_0}, experts of ${QWEN4_NCMOE} layers in RAM + ${QWEN4_CACHE_MIB:-1500} MiB cache, MTP depth 1, thinking ${QWEN4_THINK:+on}${QWEN4_THINK:-off}"
+  echo "Endpoint: http://127.0.0.1:${PORT}/v1   model: qwen4   (OpenCode: opencode/opencode-qwen4.jsonc)"
+  exec bin/llama-server-qwen4 -m "$M" -a qwen4 --host 127.0.0.1 --port "$PORT" \
+    -ngl 99 -fa on -ctk "${QWEN4_KV:-q8_0}" -ctv "${QWEN4_KV:-q8_0}" -c "${QWEN4_CTX:-131072}" -np 1 -b 2048 -ub 512 \
+    -ot per_layer_token_embd=CPU -ncmoe "$QWEN4_NCMOE" --moe-cache-mib "${QWEN4_CACHE_MIB:-1500}" \
+    --spec-type draft-mtp --spec-draft-n-max 1 --jinja --reasoning-format auto "${think[@]}"
+fi
+
 for f in bin/llama-server models/main.gguf models/fallback.gguf; do [ -e "$f" ] || { echo "missing $f" >&2; exit 1; }; done
 # Pick the most accurate configuration that fits next to what already holds VRAM (validated under real load,
 # EXPERIMENTS.md E1/V/E7/Stage 1/E9). main = UD-Q5_K_M with output.weight Q8_0 (q38-Q5KM-headQ8; KV q8_0/q8_0, MTP
