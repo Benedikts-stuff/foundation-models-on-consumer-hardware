@@ -38,7 +38,7 @@ Working title: *Best on a budget: a survey of LLM inference techniques for consu
   3. A measured study on one RTX 3090.
      - A configuration that Pareto-dominates the community default: +15 % decode, −51 % KLD (E15).
      - The model choice under the 32 GB RAM limit.
-     - An evaluation pitfall that silently halves AIME scores for thinking models.
+     - An evaluation pitfall that can silently halve AIME scores for thinking models (computed on our attempts: 56 → 32 of 60).
 
 ## 2 What "best" means (0.5 p)
 Source: the team's existing LaTeX draft, §"What best means", compressed.
@@ -193,7 +193,10 @@ Draft rows with our measurements (●):
 
 ### 4.5 An evaluation pitfall: stop strings inside the reasoning (0.3 p)
 - Mechanism: the server matches client stop strings in the raw text, including the thinking block, so the answer comes back empty with `finish_reason: stop` (E13).
-- Effect: 56/60 vs 32/60 on AIME for Qwen. Model-dependent: 24 of 60 Qwen attempts vs 3 of 60 Inkling.
+- Effect: 56/60 vs 32/60 on AIME for Qwen. The 32 is computed, not a separate run: of the 56 correct attempts (E4d, fix on), 24 had a stop string in their reasoning, and a server that applies stop strings there would have ended them with no answer. Exact for these 60 attempts; a fresh run without the fix samples new traces and would scatter around it. Model-dependent: 24 of 60 Qwen attempts vs 3 of 60 Inkling.
+  - Wording: not "without the fix Qwen scores 32/60", but "24 of the 56 correct attempts would have ended with no answer".
+  - The only real no-fix run, E4b (51/60), differs in cap (16K), build and weights; its AIME 2025 part has 0 empty answers where ~8 are expected. Open, reported as an outlier (EXPERIMENTS E4d, "E4b re-examined"). Limits or Appendix C.
+  - McNemar p = 1.2·10⁻⁷ is on these computed pairs: it says 24:0 is no chance result within the same attempts, not that a rerun lands at 32. Use it with that qualifier or drop it.
 - Prevalence: 1,482 of 3,858 lm-eval generation tasks send such strings.
 - Minimal reproduction: 3/3 empty vs 3/3 correct.
 - Known open issues and PRs in vLLM, SGLang and lm-eval; none in llama.cpp.

@@ -480,16 +480,21 @@ def fig_inkling_engines():
 
 
 def fig_stop_strings():
-    """EXPERIMENTS E4d (exact counterfactual, p = 1.2e-7) and E13 (24/60 Qwen, 3/60 Inkling I2)."""
+    """EXPERIMENTS E4d and E13 (24/60 Qwen, 3/60 Inkling I2). The 32 is computed, not a separate run: the same 60
+    E4d attempts (fix on), each ended at the first stop string in its reasoning, as llama-server does without the fix.
+    Hatched bar + "computed" mark it in the figure itself."""
     fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 1.75))
     for ax, rows, xl in (
-            (a, [("stop strings sent to the server", 32, GRAY), ("stop strings on the answer only", 56, QWEN)],
+            (a, [("stop strings sent to the server", 32, GRAY, " 32, computed"), ("stop strings on the answer only", 56, QWEN, " 56")],
              "Qwen3.8-27B, AIME single attempt, correct of 60"),
-            (b, [("Qwen3.8-27B", 24, QWEN), ("Inkling-2-Mini", 3, INKLING)],
+            (b, [("Qwen3.8-27B", 24, QWEN, " 24"), ("Inkling-2-Mini", 3, INKLING, " 3")],
              "Attempts writing a stop string while thinking, of 60")):
         ax.grid(axis="x")
-        for i, (s_, v, c) in enumerate(rows):
-            ax.barh(i, v, height=0.62, color=c, lw=0); label(ax, v, i, f" {v}", va="center", color=INK)
+        for i, (s_, v, c, t) in enumerate(rows):
+            computed = "computed" in t
+            ax.barh(i, v, height=0.62, color="white" if computed else c, edgecolor=c, lw=0.8 if computed else 0,
+                    hatch="/////" if computed else None)
+            label(ax, v, i, t, va="center", color=INK)
         ax.set_yticks(range(2), [r[0] for r in rows]); ax.invert_yaxis(); ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False); ax.set_xlim(0, 60); ax.set_xlabel(xl, loc="right")
     save(fig, "fig_stop_strings")
