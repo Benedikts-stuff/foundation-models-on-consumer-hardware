@@ -37,3 +37,4 @@ paper/build/
 # Qwen4 serving build (clone + patch per llama.cpp-patches/qwen4/README.md); machine-specific like the others
 /llama.cpp-qwen4/
 /llama.cpp-qwen4
+/gates/g3_qwen4/

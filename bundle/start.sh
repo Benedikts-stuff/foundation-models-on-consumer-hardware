@@ -26,7 +26,7 @@ if [ "${1:-}" = "qwen4" ]; then
     ctx=${QWEN4_CTX:-131072}
     if   [ "$ctx" -le 131072 ]; then tiers=(3 5 8)
     elif [ "$ctx" -le 262144 ]; then tiers=(9 13 16)
-    else tiers=(21 25 28); fi
+    else tiers=(25 28 31); fi
     if [ "$used" -le 700 ]; then QWEN4_NCMOE=${tiers[0]}; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=${tiers[1]}; else QWEN4_NCMOE=${tiers[2]}; fi
   fi
   echo "Weights: Qwen4-35B-A3B UD-IQ4_XS, context ${QWEN4_CTX:-131072}, KV ${QWEN4_KV:-q8_0}, experts of ${QWEN4_NCMOE} layers in RAM + ${QWEN4_CACHE_MIB:-1500} MiB cache, MTP depth 1, thinking ${QWEN4_THINK:+on}${QWEN4_THINK:-off}"
