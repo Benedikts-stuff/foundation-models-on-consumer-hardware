@@ -1,0 +1,27 @@
+// OpenCode V1 schema for `./start.sh qwen4-strata` (Strata + ISTA-DASLab GSQ-RCO IQ3_XXS, 262K int8 KV on the GPU;
+// also fits `QWEN4_CTX=262144 ./start.sh qwen4`). Copy into the task repo as `opencode.jsonc` or into
+// `~/.config/opencode/` (or merge the provider block into your config).
+// `limit.context` is 262144 to match the 262K KV cache already resident in VRAM (using 131072 would trigger
+// auto-compaction halfway through the window; conversely, use `opencode-qwen4.jsonc` when serving 131K).
+// Default `qwen4-low`: same 29/30 G3 score as `off`, faster end-to-end wall time, ~305 tok/s server decode.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "qwen4-local/qwen4-low",
+  "provider": {
+    "qwen4-local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen4-35B-A3B (local Strata 262K / llama-server 262K)",
+      "options": { "baseURL": "http://127.0.0.1:8080/v1" },
+      "models": {
+        "qwen4":       { "name": "Qwen4-35B-A3B GSQ-RCO 262K (reasoning off)", "limit": { "context": 262144, "output": 32768 },
+                         "options": { "reasoning_effort": "off" } },
+        "qwen4-low":   { "name": "Qwen4-35B-A3B GSQ-RCO 262K (reasoning low)",   "limit": { "context": 262144, "output": 32768 },
+                         "options": { "reasoning_effort": "low",   "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+        "qwen4-high":  { "name": "Qwen4-35B-A3B GSQ-RCO 262K (reasoning high)",  "limit": { "context": 262144, "output": 32768 },
+                         "options": { "reasoning_effort": "high",  "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+        "qwen4-xhigh": { "name": "Qwen4-35B-A3B GSQ-RCO 262K (reasoning xhigh)", "limit": { "context": 262144, "output": 32768 },
+                         "options": { "reasoning_effort": "xhigh", "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } }
+      }
+    }
+  }
+}

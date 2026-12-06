@@ -12,16 +12,18 @@ vote and stop handling are built for Qwen3.8's template; for coding with OpenCod
    hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-IQ4_XS/*" --local-dir gguf/qwen4
    ```
    sha256: shard 1 `513d029c…b813120c`, shard 2 `419b9385…808dc4b4` (Hugging Face LFS metadata, 2026-12-04).
-3. Start: `cd bundle && ./start.sh qwen4` → `http://127.0.0.1:8080/v1`, model `qwen4`.
-4. OpenCode: `bundle/opencode/opencode-qwen4.jsonc` (set `limit.context`, otherwise OpenCode never compacts; raise it to
-   match `QWEN4_CTX` when you serve 262K or 524K).
+3. Start: `cd bundle && ./start.sh qwen4` (llama.cpp reference, 131K–524K) or `./start.sh qwen4-strata` (Strata + GSQ-RCO
+   IQ3_XXS, 262K int8 on the GPU, ~2× faster in OpenCode; see §Strata below) → `http://127.0.0.1:8080/v1`, model `qwen4`.
+4. OpenCode: `bundle/opencode/opencode-qwen4.jsonc` for 131K (`./start.sh qwen4`) or
+   `bundle/opencode/opencode-qwen4-strata.jsonc` for 262K (`./start.sh qwen4-strata` or `QWEN4_CTX=262144 ./start.sh qwen4`).
+   `limit.context` must match the server so OpenCode compacts at the end of the window rather than halfway or too late.
 
 ## What the start command does and why
 
 | Setting | Value | Reason (measured 2026-12-04 to 2026-12-06 on this rig, desktop ≈ 0.5–0.7 GB) |
 |---|---|---|
 | Weights | UD-IQ4_XS, 20.5 GB on the GPU | fits 131K fully resident on 24 GB; 132.2 tok/s plain (`build-p1`), 147–153 tok/s in OpenCode |
-| Engram table (20.5B params) | `-ot per_layer_token_embd=CPU` + `--ple` (Q8_0 21.8 GB at 131K, Q5_1 15.4 GB at 262K, bundled IQ4_NL 11.5 GB above or if missing) | 16 rows per token via lazy mmap (0 MiB VRAM); auto-falls back to the bundled IQ4_NL shard |
+| Engram table (20.5B params) | `-ot per_layer_token_embd=CPU` (bundled IQ4_NL 11.5 GB at 131K and >262K, `--ple` Q5_1 15.4 GB at 262K; Q8_0 21.8 GB optional via `QWEN4_ENGRAM=q8_0` after re-download) | 16 rows per token via lazy mmap (0 MiB VRAM); Q8_0 gave no G3 gain and was removed for disk space |
 | Context, KV, ubatch | 131072, q8_0, `-ub 512` (`256` above 262K) | 1.4 GB KV at 131K; `-ub 256` above 262K halves the `[n_ctx × n_ubatch]` mask buffers |
 | Experts | `-ncmoe` **0** / 5 / 8 at 131K, 9 / 13 / 16 at 262K (`≤ 550` / `≤ 1600` / more MiB), **22 / 25 / 28** above 262K (`≤ 700` / `≤ 1600` / more MiB); `--load-mode none` when offloading + `--moe-cache-mib 1500` from 5 layers on | 0 layers at 131K peaks at 23.4 GB (= 3 layers + 1.5 GB cache, which saved 0 MiB VRAM) and lifts real-code prefill +50 %; pinned host experts (`--load-mode none`) lift 262K real-code prefill 2× (839 → 1,676 tok/s) |
 | Speculation | MTP depth 1 (`QWEN4_SPEC=dflash2` optional) | 87–97 % acceptance in OpenCode; depth ≥ 2 crashes (#33673); DFlash2 is slower on this card |
@@ -163,7 +165,8 @@ Config `bundle/strata/strata-qwen4-gsq-262k.json`: **262K int8 KV, all 10,240 ex
 
 Verdict: for OpenCode work Strata + GSQ is about twice as fast per task at the same G3 score, keeps 256K on the GPU with
 4 GB to spare, and reads long prompts close to llama.cpp. Two G3 runs per mode, so quality is "in the band", not proven
-equal. `./start.sh qwen4` (llama.cpp) stays the reference: upstream code, `--jinja` tool parser, every knob measured here.
+equal. Pair it with `bundle/opencode/opencode-qwen4-strata.jsonc` (`limit.context: 262144`) so OpenCode uses the full 262K window.
+`./start.sh qwen4` (llama.cpp) stays the reference: upstream code, `--jinja` tool parser, 524K tier, every knob measured here.
 Setup (outside the repository, ≈ 35 GB): `git clone https://github.com/alesha-pro/Strata ~/strata` (main a72b5ff),
 `bundle/strata/build-sm86.sh` there (CUDA 13.4, sm_86), a venv with `terminal/requirements.txt`; from
 `alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF` only `dflash2-q4_0-sel4.pack` (sha256 `5998c272…`) and
