@@ -22,6 +22,19 @@ mkdir -p logs
 #          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off on server, QWEN4_THINK=1 = high)
 #          QWEN4_ENGRAM (q5_1 at 262K, else iq4_nl = bundled; q8_0 after a re-download, or a path) QWEN4_SPEC (mtp|dflash2)
 #          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) QWEN4_SAMPLING=default (no sampling flags) GW_PORT (8080)
+# ./start.sh qwen4-strata   the same model on the Strata engine (alesha-pro/Strata main, outside this repository; QWEN4.md
+#   "Strata"): ISTA-DASLab's GSQ-RCO IQ3_XXS weights, 262K int8 KV with all experts on the GPU (19.5 GB), DFlash2 drafter,
+#   no control vector. Same port and model name as `qwen4`, so opencode/opencode-qwen4.jsonc works unchanged.
+#   Knobs: STRATA_DIR (~/strata) STRATA_CONFIG (strata/strata-qwen4-gsq-262k.json) GW_PORT (8080)
+if [ "${1:-}" = "qwen4-strata" ]; then
+  D=${STRATA_DIR:-$HOME/strata}; C=${STRATA_CONFIG:-$PWD/strata/strata-qwen4-gsq-262k.json}
+  for f in "$D/build/strata" "$D/.venv/bin/python" "$C"; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md, Strata)" >&2; exit 1; }; done
+  grep -q control-vector "$C" && { echo "$C loads a control vector; remove it first (QWEN4.md)" >&2; exit 1; }
+  echo "Engine: Strata ($(git -C "$D" log --oneline -1 | cut -c1-60)), config $C"
+  echo "Endpoint: http://127.0.0.1:${PORT}/v1   model: qwen4   (OpenCode: opencode/opencode-qwen4.jsonc)"
+  cd "$D" && exec env CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 STRATA_NO_ARENA_THP=1 STRATA_GDN_SPLIT=16 STRATA_MOE_SH9=0 \
+    .venv/bin/python terminal/serve/server.py --engine strata --config "$C" --port "$PORT"
+fi
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
   B=${QWEN4_BIN:-bin/llama-server-qwen4}  # -> build-p1 since 2026-12-06; QWEN4_BIN=../llama.cpp-qwen4/build/bin/llama-server is the old build (A/B, QWEN4.md)

@@ -145,6 +145,32 @@ Same misses as llama.cpp (P1 tag case, one P3 test); tool calls through OpenCode
 work Strata is about twice as fast end to end at the same score; llama.cpp stays faster for long uncached prompts
 (whole-repo reads). One run per mode: quality is "in the band", not shown equal.
 
+### Strata with ISTA-DASLab's GSQ-RCO IQ3_XXS weights (Option B, `./start.sh qwen4-strata`, 2026-12-06)
+
+The same engine with a 14 GB quant: `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` shard 1 (sha256 `187f5736…`, identical in
+alesha-pro's "Uncensored" mirror, so the weights are untouched), engram from our UD-IQ4_XS shard 2 (the same IQ4_NL table).
+Config `bundle/strata/strata-qwen4-gsq-262k.json`: **262K int8 KV, all 10,240 experts on the GPU, VRAM peak 19.5 GB**
+(20.5 GB after a 240K prompt), DFlash2 + lookup drafter, `--prefill 2048`, no control vector, no vision.
+
+| | llama.cpp build-p1 | Strata + UD-IQ4_XS (131K) | **Strata + GSQ (262K)** |
+|---|---|---|---|
+| 30K prompt: prefill / decode tok/s | 3,229 / 128 | 1,299 / 217 | 2,817 / **258** |
+| code / prose / edit / JSON decode | 158 / 133 / 158 / 165 | 427 / 243 / 826 / 386 | 410 / 237 / 792 / **422** |
+| G3 agent sessions: decode, new-token prefill | 147–149, 2,150–2,320 | 323, 730 | **305, 1,920** |
+| G3 off / low (hidden tests of 30) | 29, 29, 29 / 29, 28, 29 | 29 / 28 | **29 / 29** |
+| 262K: 240K haystack prefill, decode first / follow-ups, 4 questions | 1,676, 42 / 88–105, 4/4 (9 layers in RAM) | – | **2,113, 136 / 172–300, 4/4** |
+| VRAM peak | 23.4 GB (131K), 23.9 GB (262K) | 23.4 GB | **19.5–20.5 GB** |
+
+Verdict: for OpenCode work Strata + GSQ is about twice as fast per task at the same G3 score, keeps 256K on the GPU with
+4 GB to spare, and reads long prompts close to llama.cpp. Two G3 runs per mode, so quality is "in the band", not proven
+equal. `./start.sh qwen4` (llama.cpp) stays the reference: upstream code, `--jinja` tool parser, every knob measured here.
+Setup (outside the repository, ≈ 35 GB): `git clone https://github.com/alesha-pro/Strata ~/strata` (main a72b5ff),
+`bundle/strata/build-sm86.sh` there (CUDA 13.4, sm_86), a venv with `terminal/requirements.txt`; from
+`alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF` only `dflash2-q4_0-sel4.pack` (sha256 `5998c272…`) and
+`expert-profile-40x256.bin` (`b4b6390a…`) into `~/strata-packs/dl/`; the IQ3_XXS shard from ISTA-DASLab, then
+`terminal/tools/qwen4_split_gguf.py` (15 GB trunk view in `~/strata-packs/trunk/`) and `terminal/tools/iq_pack.py
+--compat-bf16` (1.8 GB pack in `~/strata-packs/packs/qwen4-gsq-iq3xxs`). `start.sh` refuses a config with a control vector.
+
 ### Long context with the new tiers (2026-12-06, `gates/longctx_probe.py`, same four questions as on 12-05)
 
 | Context | start.sh picked | Result | Prefill of the haystack | Decode: first answer / cached follow-ups |
