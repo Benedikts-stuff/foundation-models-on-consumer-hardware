@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Qwen4 on the three G3 coding tasks, unattended through OpenCode (Build agent, PROMPT.md as the prompt), like
 # gates/run_counterparts.sh but against the plain llama-server from `bundle/start.sh qwen4` (must be running).
-# Afterwards: hidden evaluation tests and the solution's own tests. Everything under gates/g3_qwen4/ (results.tsv in logs/).
+# Afterwards: hidden evaluation tests and the solution's own tests (6 GB address-space cap each: a runaway solution must not OOM the desktop). Everything under gates/g3_qwen4/ (results.tsv in logs/).
 set -uo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); O=$R/gates/g3_originals; EV=$R/gates/g3_evaluation; CFG=$R/bundle/opencode/opencode-qwen4.jsonc
 # G3_MODEL=qwen4-low (one of the models in the jsonc) runs that variant into gates/g3_qwen4/<model>/ instead
@@ -26,8 +26,8 @@ for prob in ${@:-problem_1_bugfix problem_2_feature problem_3_from_scratch}; do
   (cd "$W" && OPENCODE_CONFIG="$CFG" timeout "${G3_TIMEOUT:-3h}" opencode run "$(cat PROMPT.md)") > "$L/$prob.opencode.log" 2>&1; rc=$?
   mins=$(( ($(date +%s) - t0) / 60 ))
   n=${prob:8:1}
-  hid=$(cd "$W" && PYTHONPATH=. timeout 600 pytest -q -p no:cacheprovider "$EV/test_eval_problem_$n.py" 2>&1 | tee "$L/$prob.hidden.log" | tail -3 | counts)
-  own=$( [ -d "$W/tests" ] && (cd "$W" && PYTHONPATH=. timeout 900 pytest -q -p no:cacheprovider tests 2>&1 | tee "$L/$prob.own.log" | tail -3 | counts) || echo "0 0")
+  hid=$(cd "$W" && ulimit -v 6291456 && PYTHONPATH=. timeout 600 pytest -q -p no:cacheprovider "$EV/test_eval_problem_$n.py" 2>&1 | tee "$L/$prob.hidden.log" | tail -3 | counts)
+  own=$( [ -d "$W/tests" ] && (cd "$W" && ulimit -v 6291456 && PYTHONPATH=. timeout 900 pytest -q -p no:cacheprovider tests 2>&1 | tee "$L/$prob.own.log" | tail -3 | counts) || echo "0 0")
   find "$W" \( -name __pycache__ -o -name .pytest_cache \) -prune -exec rm -rf {} +
   cp -a "$W" "solutions/$prob"
   echo -e "$prob\t$mins\t$rc\t${hid// /$'\t'}\t${own// /$'\t'}\t$(( $(date +%s) - t0 ))" | tee -a logs/results.tsv
