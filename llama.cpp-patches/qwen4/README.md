@@ -9,11 +9,32 @@ f16 KV unchanged (`model-dev/profile/RESULTS.md` §9, not in the repository).
 cd ~/eml-seminar
 git clone https://github.com/ggml-org/llama.cpp llama.cpp-qwen4
 cd llama.cpp-qwen4
-git checkout a274a3948                       # master of 2026-12-04; any newer master works, then skip the patch once #33682 is in
+git checkout a274a3948                       # master of 2026-12-04
 git apply ../llama.cpp-patches/qwen4/0001-pr33682-sparse-fa-decode-q8_0-kv.patch
 cmake -G Ninja -B build -DGGML_CUDA=ON -DGGML_CUDA_FA=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=86 -DLLAMA_CURL=ON
 cmake --build build -j --target llama-server
 ```
+
+Second build with the 2026-12-06 patches (`QWEN4_BLUEPRINT_REVIEW.md`), kept apart in `build-p1/` so `build/` stays the
+measured fallback (the local checkout has them as commits on branch `qwen4-p1`):
+
+| Patch | Upstream | State on 2026-12-06 | Expected effect (others' numbers) |
+|---|---|---|---|
+| 0002 | PR #33702, merged 2026-12-05 | 5 lines in `src/models/qwen4exp.cpp` | MTP prefill penalty 9.5 % -> 7.3 % (DGX Spark) |
+| 0003 | PR #33707, open | 30 lines in `ggml-cuda/{dsv4-hc.cu,dsv4-hc.cuh,fusion.cu}` | -160 kernel launches per token, +2-3 % decode (MI308X, Vulkan R9700), KL 0 |
+| 0004 | PR #33695, open, still being reworked | DFlash2 capture at `attn_mix` + converter fix (14 files) | DFlash2 acceptance at long context |
+
+```bash
+cd ~/eml-seminar/llama.cpp-qwen4
+git apply ../llama.cpp-patches/qwen4/0002-pr33702-mtp-eh-proj-one-matmul.patch \
+          ../llama.cpp-patches/qwen4/0003-pr33707-fuse-hc-post.patch \
+          ../llama.cpp-patches/qwen4/0004-pr33695-dflash2-capture-converter.patch
+./build-p1.sh                                # same cmake flags, targets llama-server and llama-bench, into build-p1/
+```
+
+`bundle/bin/llama-server-qwen4` points at `build-p1/bin/llama-server` once the A/B against `build/` is done (QWEN4.md).
+A build against CUDA 13.4 on sm_86 works here; issue #33687 (mmq.cu "invalid argument" with CUDA 13.1 from b12974) did not show.
+
 
 `bundle/bin/llama-server-qwen4` points at `llama.cpp-qwen4/build/bin/llama-server`. The directory is gitignored like
 the other checkouts.
