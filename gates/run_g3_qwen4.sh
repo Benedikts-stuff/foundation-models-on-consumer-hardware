@@ -5,9 +5,10 @@
 set -uo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); O=$R/gates/g3_originals; EV=$R/gates/g3_evaluation; CFG=$R/bundle/opencode/opencode-qwen4.jsonc
 # G3_MODEL=qwen4-low (one of the models in the jsonc) runs that variant into gates/g3_qwen4/<model>/ instead
-if [ -n "${G3_MODEL:-}" ]; then
-  mkdir -p "$R/gates/g3_qwen4/$G3_MODEL"; sed "s#\"model\": \"qwen4-local/qwen4\"#\"model\": \"qwen4-local/$G3_MODEL\"#" "$CFG" > "$R/gates/g3_qwen4/$G3_MODEL/opencode.jsonc"
-  CFG=$R/gates/g3_qwen4/$G3_MODEL/opencode.jsonc; cd "$R/gates/g3_qwen4/$G3_MODEL"
+if [ -n "${G3_MODEL:-}" ]; then  # G3_RUN=2 for a repeat into <model>-2/
+  D=$R/gates/g3_qwen4/$G3_MODEL${G3_RUN:+-$G3_RUN}
+  mkdir -p "$D"; sed "s#\"model\": \"qwen4-local/qwen4\"#\"model\": \"qwen4-local/$G3_MODEL\"#" "$CFG" > "$D/opencode.jsonc"
+  CFG=$D/opencode.jsonc; cd "$D"
 else
   mkdir -p "$R/gates/g3_qwen4" && cd "$R/gates/g3_qwen4"
 fi
