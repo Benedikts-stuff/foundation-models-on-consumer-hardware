@@ -68,7 +68,7 @@ for i, (q, accept, label) in enumerate(QUESTIONS):
     msgs = [{"role": "system", "content": "You are a careful code reviewer. The user pastes a source tree, then asks one question. Answer only from the pasted code."},
             {"role": "user", "content": f"{hay}\n\n===== QUESTION =====\n{q}"}]
     t0 = time.time()
-    r = post("/v1/chat/completions", {"model": "qwen4", "messages": msgs, "temperature": 0, "max_tokens": 300, "cache_prompt": True})
+    r = post("/v1/chat/completions", {"model": "qwen4", "messages": msgs, "temperature": 0, "max_tokens": 300, "cache_prompt": True, "reasoning_effort": "off"})
     ans = r["choices"][0]["message"]["content"]; t = r.get("timings", {})
     ok = any(a in ans for a in accept)
     row = {"label": label, "q": q, "answer": ans, "pass": ok, "wall_s": round(time.time() - t0, 1), "prompt_n": t.get("prompt_n"),
