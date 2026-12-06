@@ -15,7 +15,7 @@ cmake -G Ninja -B build -DGGML_CUDA=ON -DGGML_CUDA_FA=ON -DCMAKE_BUILD_TYPE=Rele
 cmake --build build -j --target llama-server
 ```
 
-Second build with the 2026-12-06 patches (`QWEN4_BLUEPRINT_REVIEW.md`), kept apart in `build-p1/` so `build/` stays the
+Second build with the 2026-12-06 patches (`model-dev/qwen4-eval/QWEN4_BLUEPRINT_REVIEW.md`, local), kept apart in `build-p1/` so `build/` stays the
 measured fallback (the local checkout has them as commits on branch `qwen4-p1`):
 
 | Patch | Upstream | State on 2026-12-06 | Expected effect (others' numbers) |
@@ -32,12 +32,8 @@ git apply ../llama.cpp-patches/qwen4/0002-pr33702-mtp-eh-proj-one-matmul.patch \
 ./build-p1.sh                                # same cmake flags, targets llama-server and llama-bench, into build-p1/
 ```
 
-`bundle/bin/llama-server-qwen4` points at `build-p1/bin/llama-server` once the A/B against `build/` is done (QWEN4.md).
+`bundle/bin/llama-server-qwen4` points at `llama.cpp-qwen4/build-p1/bin/llama-server` (`build/bin/llama-server` remains as the pre-Package-1 fallback; see `bundle/QWEN4.md`). The checkout directory is gitignored like the other checkouts.
 A build against CUDA 13.4 on sm_86 works here; issue #33687 (mmq.cu "invalid argument" with CUDA 13.1 from b12974) did not show.
-
-
-`bundle/bin/llama-server-qwen4` points at `llama.cpp-qwen4/build/bin/llama-server`. The directory is gitignored like
-the other checkouts.
 
 Known issues of the day-0 support (2026-12-04): `--spec-draft-n-max 2` or higher with `draft-mtp` crashes with a CUDA
 illegal memory access (llama.cpp issue #33673); `start.sh qwen4` therefore uses depth 1.

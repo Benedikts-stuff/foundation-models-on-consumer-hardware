@@ -18,15 +18,15 @@ vote and stop handling are built for Qwen3.8's template; for coding with OpenCod
 
 ## What the start command does and why
 
-| Setting | Value | Reason (measured 2026-12-04 on this rig, desktop ≈ 0.5 GB) |
+| Setting | Value | Reason (measured 2026-12-04 to 2026-12-06 on this rig, desktop ≈ 0.5–0.7 GB) |
 |---|---|---|
-| Weights | UD-IQ4_XS, 20.5 GB on the GPU | the quant the community numbers use; 126.5 tok/s resident |
-| Engram table (20.5B params) | `-ot per_layer_token_embd=CPU`, 11.5 GB in RAM | 16 rows per token are looked up; costs 1–3 % |
-| Context, KV | 131072, q8_0 | 1.4 GB KV; fits with 2–4 GB to spare |
-| Experts | `-ncmoe` 3 / 5 / 8 at 131K, 9 / 13 / 16 at 262K, 25 / 28 / 31 at 524K, by VRAM already in use (≤ 700 / ≤ 1600 / more MiB) + `--moe-cache-mib 1500` | 3 layers peak at 23.2 GB with a bare desktop; each layer frees ≈ 0.44 GB; the cache keeps 118 tok/s short, 97 after a 36K prompt (fixed offload: 103 / 83) |
-| Speculation | MTP depth 1 | +28 % code, +38 % prose (acceptance 83–90 %); depth ≥ 2 crashes (#33673) |
-| Thinking | off (`enable_thinking: false`); `QWEN4_THINK=1` turns it on | thinking-off agents use ~5× fewer tokens on SWE-bench Pro at similar scores (harness-hub) |
-| Build | master a274a39 + PR #33682 | 101 tok/s at 80K and 96 at 128K instead of 74 / 62 |
+| Weights | UD-IQ4_XS, 20.5 GB on the GPU | fits 131K fully resident on 24 GB; 132.2 tok/s plain (`build-p1`), 147–153 tok/s in OpenCode |
+| Engram table (20.5B params) | `-ot per_layer_token_embd=CPU` + `--ple` (Q8_0 21.8 GB at 131K, Q5_1 15.4 GB at 262K, bundled IQ4_NL 11.5 GB above or if missing) | 16 rows per token via lazy mmap (0 MiB VRAM); auto-falls back to the bundled IQ4_NL shard |
+| Context, KV, ubatch | 131072, q8_0, `-ub 512` (`256` above 262K) | 1.4 GB KV at 131K; `-ub 256` above 262K halves the `[n_ctx × n_ubatch]` mask buffers |
+| Experts | `-ncmoe` **0** / 5 / 8 at 131K, 9 / 13 / 16 at 262K (`≤ 550` / `≤ 1600` / more MiB), **22 / 25 / 28** above 262K (`≤ 700` / `≤ 1600` / more MiB); `--load-mode none` when offloading + `--moe-cache-mib 1500` from 5 layers on | 0 layers at 131K peaks at 23.4 GB (= 3 layers + 1.5 GB cache, which saved 0 MiB VRAM) and lifts real-code prefill +50 %; pinned host experts (`--load-mode none`) lift 262K real-code prefill 2× (839 → 1,676 tok/s) |
+| Speculation | MTP depth 1 (`QWEN4_SPEC=dflash2` optional) | 87–97 % acceptance in OpenCode; depth ≥ 2 crashes (#33673); DFlash2 is slower on this card |
+| Reasoning & sampling | server `--reasoning off` + Qwen non-thinking sampling; OpenCode defaults to `qwen4-low` (`qwen4`, `qwen4-high`, `qwen4-xhigh` selectable, each sending Qwen's per-mode sampling) | `qwen4-low` matches `off` on G3 (86/90 vs 87/90) in 5–11 min instead of 6–29 min |
+| Build | `build-p1`: master a274a39 + PRs #33682, #33702, #33707, #33695 | +56 % at 128K from #33682, plus +2.5–5.2 % decode from #33707 (`hc_post` fusion) |
 
 Knobs (all in `start.sh`): `QWEN4_CTX`, `QWEN4_NCMOE`, `QWEN4_CACHE_MIB`, `QWEN4_LOAD_MODE`, `QWEN4_UB`, `QWEN4_KV` (f16 is as fast as q8_0 with the PR but needs ≈ 1.3 GB more at 128K: raise `QWEN4_NCMOE` to 6), `QWEN4_EFFORT` (`QWEN4_THINK=1` = high), `QWEN4_ENGRAM`, `QWEN4_SPEC`, `QWEN4_DRAFT_N`, `GW_PORT`.
 
@@ -60,12 +60,12 @@ layers at 262K by VRAM already in use. The model is trained to 1M tokens, so the
 | 21 | does not start: the MTP draft context cannot allocate its 1 GB prefill compute buffer | | | |
 | 25 | 62 tok/s | 43–46 tok/s | 495 tok/s (484K in 16.3 min) | 22.7 GB |
 
-`start.sh` picks 25 / 28 / 31 layers above 262K. Host side the 11.5 GB engram table plus ≈ 11 GB of experts live in the
-page cache (21 GB measured); 1M would need all 40 layers (≈ 29 GB) and does not fit in 32 GB.
+`start.sh` now picks 22 / 25 / 28 layers above 262K with `-ub 256` (see Package 1 below; 25 / 28 / 31 before). Host side the 11.5 GB engram table plus ≈ 11 GB of experts live in the
+page cache / pinned RAM; 1M would need all 40 layers (≈ 29 GB) and does not fit in 32 GB.
 
 ## Package 1 of the blueprint review (2026-12-06)
 
-`QWEN4_BLUEPRINT_REVIEW.md` checked an external optimisation blueprint; the confirmed levers are in `start.sh`, the patched
+`model-dev/qwen4-eval/QWEN4_BLUEPRINT_REVIEW.md` (local) checked an external optimisation blueprint; the confirmed levers are in `start.sh`, the patched
 server in `build-p1/` (`llama.cpp-patches/qwen4/README.md`). Measured with `gates/p1_measure.sh`: one real 30,042-token
 source prompt, uncached prefill, 128 greedy tokens after it ("decode") and again with the prompt cached, VRAM peak sampled
 every second, desktop ≈ 0.7 GB. Raw numbers in `gates/p1_out/results.tsv` (local).

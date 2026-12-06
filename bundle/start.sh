@@ -13,13 +13,13 @@ echo "GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | he
 mkdir -p logs
 # ./start.sh qwen4   plain llama-server with Qwen4-35B-A3B (UD-IQ4_XS), 128K context, no gateway. See QWEN4.md.
 #   Measured on this rig (2026-12-04): ~118 tok/s short, ~101 at 80K, ~96 at 128K with PR #33682; MTP depth 1 adds ~30 %.
-#   2026-12-06, after QWEN4_BLUEPRINT_REVIEW.md (configured, NOT yet measured): no expert offload at 131K, pinned experts
-#   when offloading, -ub 256 above 262K, Qwen's sampling per mode, reasoning effort as template kwarg, Unsloth's larger
-#   engram tables when present, optional DFlash2 drafter. Every knob below restores the 2026-12-04 setup for an A/B.
+#   2026-12-06, measured in Package 1 (QWEN4.md): no expert offload at 131K, pinned experts when offloading,
+#   -ub 256 above 262K, Qwen's sampling per mode, reasoning effort as template kwarg, Unsloth's larger engram
+#   tables when present, optional DFlash2 drafter. Every knob below restores the 2026-12-04 setup for an A/B.
 #   Knobs: QWEN4_CTX (131072) QWEN4_NCMOE (expert layers kept in RAM; default by context and VRAM in use: 0/5/8 at 131K,
-#          9/13/16 at 262K, 22/25/28 above) QWEN4_CACHE_MIB (1500; GPU cache for them, used from 5 layers on: 3 x 416 MiB
-#          fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
-#          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off for coding, QWEN4_THINK=1 = high)
+#          9/13/16 at 262K with <=550 MiB for 9, 22/25/28 above) QWEN4_CACHE_MIB (1500; GPU cache for them, used from 5 layers on:
+#          3 x 416 MiB fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
+#          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off on server, QWEN4_THINK=1 = high)
 #          QWEN4_ENGRAM (q8_0 at 131K, q5_1 at 262K, iq4_nl = bundled above, or a path) QWEN4_SPEC (mtp|dflash2)
 #          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) QWEN4_SAMPLING=default (no sampling flags) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
@@ -28,13 +28,13 @@ if [ "${1:-}" = "qwen4" ]; then
   for f in "$B" "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
   ctx=${QWEN4_CTX:-131072}
   # Expert layers kept in RAM, chosen by context size and by what already holds VRAM. Measured peaks (desktop ~0.5 GB,
-  # 1500 MiB cache): 131K with 3 layers 23.2 GB (= no offload, the cache held all of them), with 5 layers 22.6 GB; 262K with
-  # 9 layers 23.9 GB, with 13 layers 22.2 GB; 524K with 25 layers 22.7 GB. Each layer beyond the cache frees 416 MiB.
+  # 1500 MiB cache): 131K with 0 layers 23.4 GB (= 3 layers + cache, which held all of them), with 5 layers 22.6 GB; 262K with
+  # 9 layers 23.9 GB (needs <=550 MiB desktop), with 13 layers 22.3 GB; 524K with 22 layers (-ub 256) 23.1 GB. Each layer beyond the cache frees 416 MiB.
   if [ -z "${QWEN4_NCMOE:-}" ]; then
-    if   [ "$ctx" -le 131072 ]; then tiers=(0 5 8)
-    elif [ "$ctx" -le 262144 ]; then tiers=(9 13 16)
-    else tiers=(22 25 28); fi  # with -ub 256 (measured 2026-12-06): 21 layers 23.6 GB, 22 layers 23.1 GB, 23 layers 22.7 GB
-    if [ "$used" -le 700 ]; then QWEN4_NCMOE=${tiers[0]}; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=${tiers[1]}; else QWEN4_NCMOE=${tiers[2]}; fi
+    if   [ "$ctx" -le 131072 ]; then tiers=(0 5 8); vram_low=700
+    elif [ "$ctx" -le 262144 ]; then tiers=(9 13 16); vram_low=550
+    else tiers=(22 25 28); vram_low=700; fi  # with -ub 256 (measured 2026-12-06): 21 layers 23.6 GB, 22 layers 23.1 GB, 23 layers 22.7 GB
+    if [ "$used" -le "$vram_low" ]; then QWEN4_NCMOE=${tiers[0]}; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=${tiers[1]}; else QWEN4_NCMOE=${tiers[2]}; fi
   fi
   offload=()
   if [ "$QWEN4_NCMOE" -gt 0 ]; then
@@ -64,8 +64,8 @@ if [ "${1:-}" = "qwen4" ]; then
   spec=${QWEN4_SPEC:-mtp}
   if [ "$spec" = dflash2 ]; then
     D=models/qwen4/../dflash2/Qwen4-35B-A3B-DFlash2-Q8_0.gguf; [ -e "$D" ] || { echo "missing $D (QWEN4.md, DFlash2)" >&2; exit 1; }
-    # the in-file MTP block (blk.40, 566 MiB) is unused then and goes to RAM
-    specargs=(-md "$D" -ngld 99 --spec-type draft-dflash2 --spec-draft-n-max "${QWEN4_DRAFT_N:-5}" -ot 'blk\.40\..*=CPU')
+    # blk.40 (in-file MTP) is automatically ignored by llama-server when draft-mtp is not active; avoid a second -ot flag
+    specargs=(-md "$D" -ngld 99 -ctkd f16 -ctvd f16 --spec-type draft-dflash2 --spec-draft-n-max "${QWEN4_DRAFT_N:-5}")
   else
     specargs=(--spec-type draft-mtp --spec-draft-n-max "${QWEN4_DRAFT_N:-1}")
   fi
