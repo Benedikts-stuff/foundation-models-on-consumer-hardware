@@ -7,7 +7,7 @@ R=$(cd "$(dirname "$0")/.." && pwd); O=$R/gates/g3_originals; EV=$R/gates/g3_eva
 # G3_MODEL=qwen4-low (one of the models in the jsonc) runs that variant into gates/g3_qwen4/<model>/ instead
 if [ -n "${G3_MODEL:-}" ]; then  # G3_RUN=2 for a repeat into <model>-2/
   D=$R/gates/g3_qwen4/$G3_MODEL${G3_RUN:+-$G3_RUN}
-  mkdir -p "$D"; sed "s#\"model\": \"qwen4-local/qwen4\"#\"model\": \"qwen4-local/$G3_MODEL\"#" "$CFG" > "$D/opencode.jsonc"
+  mkdir -p "$D"; sed -e "s#\"model\": \"qwen4-local/qwen4-low\"#\"model\": \"qwen4-local/$G3_MODEL\"#" -e "s#http://127.0.0.1:8080/v1#${G3_URL:-http://127.0.0.1:8080}/v1#" "$CFG" > "$D/opencode.jsonc"
   CFG=$D/opencode.jsonc; cd "$D"
 else
   mkdir -p "$R/gates/g3_qwen4" && cd "$R/gates/g3_qwen4"
@@ -16,7 +16,8 @@ mkdir -p work solutions logs
 counts() { python3 -c 'import re,sys
 s=sys.stdin.read(); g=lambda k: sum(int(n) for n in re.findall(r"(\d+) "+k, s))
 p=g("passed"); print(p, p+g("failed")+g("error"))'; }
-until curl -s localhost:8080/health | grep -q '"ok"'; do sleep 5; done
+U=${G3_URL:-http://127.0.0.1:8080}  # G3_URL=http://127.0.0.1:18451 for Strata
+until curl -s "$U/v1/models" | grep -q '"id"'; do sleep 5; done
 [ -f logs/results.tsv ] || echo -e "problem\tminutes\topencode_exit\thidden_passed\thidden_total\town_passed\town_total\tseconds" > logs/results.tsv
 for prob in ${@:-problem_1_bugfix problem_2_feature problem_3_from_scratch}; do
   [ -d "solutions/$prob" ] && { echo "$prob done, skipping"; continue; }

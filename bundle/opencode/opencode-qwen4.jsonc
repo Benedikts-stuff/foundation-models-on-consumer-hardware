@@ -16,7 +16,8 @@
       "name": "Qwen4-35B-A3B (local llama-server)",
       "options": { "baseURL": "http://127.0.0.1:8080/v1" },
       "models": {
-        "qwen4":       { "name": "Qwen4-35B-A3B UD-IQ4_XS (reasoning off)", "limit": { "context": 131072, "output": 32768 } },
+        "qwen4":       { "name": "Qwen4-35B-A3B UD-IQ4_XS (reasoning off)", "limit": { "context": 131072, "output": 32768 },
+                         "options": { "reasoning_effort": "off" } },
         "qwen4-low":   { "name": "Qwen4-35B-A3B (reasoning low)",   "limit": { "context": 131072, "output": 32768 },
                          "options": { "reasoning_effort": "low",   "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
         "qwen4-high":  { "name": "Qwen4-35B-A3B (reasoning high)",  "limit": { "context": 131072, "output": 32768 },

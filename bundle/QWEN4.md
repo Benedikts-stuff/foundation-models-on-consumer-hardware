@@ -95,10 +95,13 @@ time per task (P1 / P2 / P3, minutes); a P2 run hitting the 45 min cap counts as
 | same | `qwen4-high` (P2, P3 only) | 1 | 20 of 21 | –/12/5 |
 | as new, bundled IQ4_NL engram | `qwen4` | 3 | 29, 29, 27 | 2/16/5 · 1/22/4 · 1/45/3 |
 | as new, llama.cpp default sampling | `qwen4` | 1 | 28 | 5/7/19 |
-| the 2026-12-05 setup (old build, `-ncmoe 3` + cache, IQ4_NL, default sampling) | `qwen4` | 1 (+ the 2026-12-05 run) | 29 (27 on 12-05) | 3/3/4 (2/9/2) |
+| the 2026-12-05 server setup (old build, `-ncmoe 3` + cache, IQ4_NL, default sampling) | `qwen4-low` (by a runner bug, not `off`) | 1 | 29 | 3/3/4 |
+| the 2026-12-05 setup with `off`, as run on 12-05 | `qwen4` | 1 | 27 | 2/9/2 |
 
-Reading: every configuration lands at 27–29 of 30; the gate's run-to-run spread (±2) is as large as any lever's
-effect, so **no lever changes G3 quality resolvably**, including the Q8_0 engram and Qwen's sampling. The misses are
+Reading: every configuration lands at 27–29 of 30; within one configuration runs differ by up to 2 (off with IQ4_NL:
+29, 29, 27), as much as any lever's effect, so **no lever changes G3 quality resolvably**, including the Q8_0 engram and
+Qwen's sampling. (Correction 2026-12-06 afternoon: the run labelled "old setup" used `qwen4-low` because the runner's
+model substitution missed after the default changed; a true `off` repeat of the 12-05 setup is in the next section.) The misses are
 three recurring cases, not random: P1 `test_eval_overwrite_without_tags_clears_old_tags` (the task text only describes
 overwriting *with* new tags; `low` misses it 3/3, `off` 1/3, the old setup 1/2), P2 `test_eval_fail_fast_skips_unrelated_tasks`
 or a hanging `continue_on_error` run (IQ4_NL 2/3, others 1/3), P3 `test_eval_ranges_and_aggregate_functions` or
