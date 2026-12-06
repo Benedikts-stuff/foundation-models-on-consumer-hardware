@@ -146,3 +146,27 @@ Der 1.021-MiB-Puffer (`qwen4-eval/RESULTS.md` §3) passt exakt zu `n_ctx × n_ub
 - Strata als Teil dieses Setups: externe Engine, Fremdzahlen, außerhalb des Auftrags.
 
 **Nicht geprüft (bewusst):** Tool-Call-Verhalten unter reasoning_effort ≠ off, OpenCode-Request-Inhalt, jede tok/s-Zahl des Blueprints (alle Projektion oder Fremdmessung).
+
+## 5 Nachtrag: Messergebnisse (2026-12-06, Details und Rohdaten in `QWEN4.md` „Package 1“)
+
+| Behauptung des Blueprints | Ergebnis |
+|---|---|
+| Fund #1: `-ncmoe 0` spart Prefill und Decode, kein VRAM-Nachteil | **bestätigt**: 30K-Prompt Prefill 2.241 → 3.373 tok/s (+50 %), Decode 129,8 → 135,9 (+5 %), Peak 23.431 → 23.385 MiB |
+| „~4.500 tok/s Prefill“ | **nicht erreicht**: 3.373 tok/s bei einem echten 30K-Prompt (4.400 nur im synthetischen llama-bench pp2048) |
+| `--load-mode none` ab 262K | **bestätigt**: 30K-Prompt Prefill 1.149 → 1.619 tok/s, Decode +7 %; 240K-Haystack 839 → 1.676 tok/s; RAM used 4,2 → 10,1 GB |
+| `-ub 256` bei 524K: 20–21 statt 25 Layer | **teilweise**: 21 Layer starten (23,6 GB), die Stufen sind jetzt 22/25/28, also ≈ 2–3 Layer gewonnen, nicht 4–5 |
+| #33702/#33707: +2,5–3,5 % Decode | **bestätigt und übertroffen**: llama-bench tg128 +5,2 / +3,2 / +2,5 % bei 0 / 32K / 80K, Server +1,9 % |
+| Q8_0-Engram: Qualitätsgewinn | **nicht messbar**: G3 29/29/29 gegen 29/29/27 mit IQ4_NL, innerhalb der Streuung; Decode im Agentenbetrieb gleich (147–153 vs 144 tok/s) |
+| Qwen-Sampling statt llama.cpp-Defaults | **nicht messbar**: 28/30 mit Defaults gegen 29/29/29 |
+| reasoning low schließt 27 → 30/30 | **widerlegt als Qualitätshebel, bestätigt als Zeithebel**: low 29/28/29, off 29/29/29, aber low braucht 5–11 min je Lauf statt 6–29 min |
+| DFlash2: 205–300 tok/s | **widerlegt auf der 3090**: 120,5 tok/s gegen 138,5 mit MTP (Akzeptanz 28 %) |
+| Checkpoints-Flags | wirkungslos, nicht gesetzt |
+
+Einordnung der Qualität: ein frischer Lauf der exakten Konfiguration vom 5.12. ergab 29/30 (damals 27/30). Die
+Tag-zu-Tag-Streuung des Gates (±2) ist so groß wie jeder Hebel-Effekt. Der belegte Gewinn von Paket 1 ist Geschwindigkeit
+und Zeit pro Aufgabe, nicht Trefferquote.
+
+Zwischenfall: um 04:39 tötete der Kernel einen `python3`-Prozess mit 23 GB anonymem RSS, den der OpenCode-Agent während P3
+als Test seiner eigenen Lösung gestartet hatte (wahrscheinlich die Auswertung von `=9^9^9` als Python-Bigint). Der
+Prozess lief im Scope der Claude-Desktop-App, die damit beendet wurde; der llama-server im eigenen Scope überlebte.
+Seitdem laufen G3-Matrix und Tests in eigenen Scopes mit `MemoryMax` und `ulimit -v`.

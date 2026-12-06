@@ -82,8 +82,41 @@ every second, desktop ≈ 0.7 GB. Raw numbers in `gates/p1_out/results.tsv` (loc
 | Sampling: llama.cpp defaults → Qwen's per mode | – | – | no speed effect at temperature 0; quality by G3 |
 | Reasoning: `enable_thinking: false` → `--reasoning off`, OpenCode variants `qwen4-low/high/xhigh` | – | the server always hands `enable_thinking` to the template, which raises when it disagrees with `reasoning_effort`; verified with curl: plain → no reasoning, low + `chat_template_kwargs.enable_thinking` → reasoning | works; G3 below |
 
+### Quality after package 1: G3 gate, repeated per configuration (2026-12-06)
+
+Same protocol as on 2026-12-05 (`gates/run_g3_qwen4.sh`, hidden tests, scored per test with a 60 s timeout by
+`gates/g3_rescore.py`, so a solution that hangs one test loses that test instead of the file). Wall time is the agent's
+time per task (P1 / P2 / P3, minutes); a P2 run hitting the 45 min cap counts as it scored.
+
+| Server configuration | OpenCode model | Runs | Hidden tests of 30 | Minutes per run (P1/P2/P3) |
+|---|---|---|---|---|
+| **new default**: build-p1, no offload, Q8_0 engram, Qwen sampling | `qwen4` (off) | 3 | **29, 29, 29** | 1/2/3 · 3/22/4 · 9/9/6 |
+| same | **`qwen4-low`** | 3 | **29, 28, 29** | 1/1/3 · 1/1/4 · 2/5/4 |
+| same | `qwen4-high` (P2, P3 only) | 1 | 20 of 21 | –/12/5 |
+| as new, bundled IQ4_NL engram | `qwen4` | 3 | 29, 29, 27 | 2/16/5 · 1/22/4 · 1/45/3 |
+| as new, llama.cpp default sampling | `qwen4` | 1 | 28 | 5/7/19 |
+| the 2026-12-05 setup (old build, `-ncmoe 3` + cache, IQ4_NL, default sampling) | `qwen4` | 1 (+ the 2026-12-05 run) | 29 (27 on 12-05) | 3/3/4 (2/9/2) |
+
+Reading: every configuration lands at 27–29 of 30; the gate's run-to-run spread (±2) is as large as any lever's
+effect, so **no lever changes G3 quality resolvably**, including the Q8_0 engram and Qwen's sampling. The misses are
+three recurring cases, not random: P1 `test_eval_overwrite_without_tags_clears_old_tags` (the task text only describes
+overwriting *with* new tags; `low` misses it 3/3, `off` 1/3, the old setup 1/2), P2 `test_eval_fail_fast_skips_unrelated_tasks`
+or a hanging `continue_on_error` run (IQ4_NL 2/3, others 1/3), P3 `test_eval_ranges_and_aggregate_functions` or
+`errors_and_propagation` (1 in 3). What `low` does change is time: 5–11 min per run against 6–29 min for `off`, with
+the same score, so it is the OpenCode default now (`qwen4` stays for plain one-shot edits). Server side over the
+night's agent sessions: 147–153 tok/s mean decode with Q8_0 (959 requests, MTP acceptance 87–93 %), 144 tok/s with
+IQ4_NL (2,239 requests, 97.6 %); the −10 % of the single greedy probe did not show in agent use.
+
+### Long context with the new tiers (2026-12-06, `gates/longctx_probe.py`, same four questions as on 12-05)
+
+| Context | start.sh picked | Result | Prefill of the haystack | Decode: first answer / cached follow-ups |
+|---|---|---|---|---|
+| 262K | 9 layers pinned, Q5_1 engram, `-ub 512` | **4/4** | 239,950 tokens in 143 s = **1,676 tok/s** (12-05: 839 with 13 layers mmap) | 42 tok/s / 88–105 tok/s |
+| 524K | 22 layers pinned, IQ4_NL engram, `-ub 256` | **4/4** | 484,849 tokens in 732 s = **663 tok/s** (12-05: 495 with 25 layers mmap) | 40 tok/s / 61–71 tok/s (12-05: 43–46) |
+
 Not changed: `--ctx-checkpoints` and `--no-context-shift` (32 checkpoints and no shift are already the defaults of this build).
-Blueprint claims that did not hold here: DFlash2 is slower than MTP on this card; `-ub 256` frees about two layers, not four.
+Blueprint claims that did not hold here: DFlash2 is slower than MTP on this card; `-ub 256` frees about two layers, not four;
+no lever moves the G3 score (see the G3 table above); the reasoning levels save time, not misses.
 
 Files: engram tables in `gguf/qwen4/engram/` (Q5_1 on `/mnt/ml_data`, symlinked; sha256 checked against Hugging Face), DFlash2
 checkpoint (790 MB BF16 Safetensors) and `Qwen4-35B-A3B-DFlash2-Q8_0.gguf` (411 MB, 81 tensors, `tokenizer.ggml.pre = qwen4`,
