@@ -20,7 +20,7 @@ mkdir -p logs
 #          9/13/16 at 262K with <=550 MiB for 9, 22/25/28 above) QWEN4_CACHE_MIB (1500; GPU cache for them, used from 5 layers on:
 #          3 x 416 MiB fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
 #          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off on server, QWEN4_THINK=1 = high)
-#          QWEN4_ENGRAM (q8_0 at 131K, q5_1 at 262K, iq4_nl = bundled above, or a path) QWEN4_SPEC (mtp|dflash2)
+#          QWEN4_ENGRAM (q5_1 at 262K, else iq4_nl = bundled; q8_0 after a re-download, or a path) QWEN4_SPEC (mtp|dflash2)
 #          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) QWEN4_SAMPLING=default (no sampling flags) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
@@ -44,7 +44,8 @@ if [ "${1:-}" = "qwen4" ]; then
   ub=${QWEN4_UB:-$([ "$ctx" -gt 262144 ] && echo 256 || echo 512)}  # halves the [n_ctx x n_ubatch] masks of target and draft
   # Engram table (per_layer_token_embd, in RAM): Unsloth's Q8_0 (21.8 GB) / Q5_1 (15.4 GB) tables instead of the bundled IQ4_NL.
   # Above 262K the pinned experts (~10 GB) plus a larger table would not fit beside the desktop in 30 GB.
-  engram=${QWEN4_ENGRAM:-$([ "$ctx" -le 131072 ] && echo q8_0 || { [ "$ctx" -le 262144 ] && echo q5_1 || echo iq4_nl; })}
+  # 2026-12-06: Q8_0 gave no G3 gain (29/29/29 vs 29/29/27) and was deleted for disk space; QWEN4_ENGRAM=q8_0 after a re-download
+  engram=${QWEN4_ENGRAM:-$([ "$ctx" -gt 131072 ] && [ "$ctx" -le 262144 ] && echo q5_1 || echo iq4_nl)}
   ple=()
   case "$engram" in
     iq4_nl) ;;
