@@ -3,9 +3,9 @@
 facts, one planted bug and one two-hop fact at known depths, then questions that reuse the cached prefix.
 Writes <out>.json with timings (prefill/decode tok/s, prompt tokens) and a pass/fail per question.
 Usage: longctx_probe.py <target_prompt_tokens> <out_prefix> [llama.cpp source root]  (server on :8080)"""
-import glob, json, os, sys, time, urllib.request
+import glob, json, os, sys, time, urllib.error, urllib.request
 TARGET, OUT = int(sys.argv[1]), sys.argv[2]
-URL = "http://127.0.0.1:8080"
+URL = os.environ.get("PROBE_URL", "http://127.0.0.1:8080")
 ROOT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "llama.cpp-qwen4")
 FILES = sorted(glob.glob(f"{ROOT}/src/*.cpp") + glob.glob(f"{ROOT}/ggml/src/ggml-cuda/*.cu")
                + glob.glob(f"{ROOT}/tools/server/*.cpp") + glob.glob(f"{ROOT}/ggml/src/*.c") + glob.glob(f"{ROOT}/common/*.cpp"))
@@ -29,7 +29,10 @@ QUESTIONS = [  # (question, list of accepted substrings, label)
 
 # calibrate bytes/token on a 120 KB sample, then build the haystack
 sample = open(FILES[0]).read()[:120000]
-ratio = len(sample.encode()) / len(post("/tokenize", {"content": sample})["tokens"])
+def count(text):  # servers without /tokenize (Strata): the ratio measured on this source with llama-server, 3.89 B/token
+    try: return len(post("/tokenize", {"content": text})["tokens"])
+    except urllib.error.HTTPError: return int(len(text.encode()) / 3.89)
+ratio = len(sample.encode()) / count(sample)
 budget = int(TARGET * ratio) - 2000
 real_q = None
 def build(budget):
@@ -42,7 +45,7 @@ def build(budget):
     return parts
 for _ in range(4):  # exact count from the server, shrink until the haystack leaves 4K tokens of room
     parts = build(budget)
-    n = len(post("/tokenize", {"content": "".join(parts)})["tokens"])
+    n = count("".join(parts))
     print(f"haystack {n} tokens for byte budget {budget}", flush=True)
     if n <= TARGET - 4000: break
     budget = int(budget * (TARGET - 6000) / n)
