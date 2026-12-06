@@ -96,12 +96,12 @@ time per task (P1 / P2 / P3, minutes); a P2 run hitting the 45 min cap counts as
 | as new, bundled IQ4_NL engram | `qwen4` | 3 | 29, 29, 27 | 2/16/5 · 1/22/4 · 1/45/3 |
 | as new, llama.cpp default sampling | `qwen4` | 1 | 28 | 5/7/19 |
 | the 2026-12-05 server setup (old build, `-ncmoe 3` + cache, IQ4_NL, default sampling) | `qwen4-low` (by a runner bug, not `off`) | 1 | 29 | 3/3/4 |
-| the 2026-12-05 setup with `off`, as run on 12-05 | `qwen4` | 1 | 27 | 2/9/2 |
+| the 2026-12-05 setup with `off` | `qwen4` | 2 (12-05, 12-06) | 27, **29** | 2/9/2 · 1/7/3 |
 
 Reading: every configuration lands at 27–29 of 30; within one configuration runs differ by up to 2 (off with IQ4_NL:
 29, 29, 27), as much as any lever's effect, so **no lever changes G3 quality resolvably**, including the Q8_0 engram and
 Qwen's sampling. (Correction 2026-12-06 afternoon: the run labelled "old setup" used `qwen4-low` because the runner's
-model substitution missed after the default changed; a true `off` repeat of the 12-05 setup is in the next section.) The misses are
+model substitution missed after the default changed; the true `off` repeat of the 12-05 setup scored 29 where 12-05 scored 27.) The misses are
 three recurring cases, not random: P1 `test_eval_overwrite_without_tags_clears_old_tags` (the task text only describes
 overwriting *with* new tags; `low` misses it 3/3, `off` 1/3, the old setup 1/2), P2 `test_eval_fail_fast_skips_unrelated_tasks`
 or a hanging `continue_on_error` run (IQ4_NL 2/3, others 1/3), P3 `test_eval_ranges_and_aggregate_functions` or
@@ -109,6 +109,41 @@ or a hanging `continue_on_error` run (IQ4_NL 2/3, others 1/3), P3 `test_eval_ran
 the same score, so it is the OpenCode default now (`qwen4` stays for plain one-shot edits). Server side over the
 night's agent sessions: 147–153 tok/s mean decode with Q8_0 (959 requests, MTP acceptance 87–93 %), 144 tok/s with
 IQ4_NL (2,239 requests, 97.6 %); the −10 % of the single greedy probe did not show in agent use.
+
+### Strata engine (alesha-pro/Strata `main` a72b5ff), Option A of 2026-12-06: same model, other engine
+
+A community CUDA engine for Qwen4 on sm_86 with a DFlash2 drafter (q4_0 selector) plus a suffix/lookup drafter. Built
+outside the repository (`~/strata`, `build-sm86.sh`, CUDA 13.4), pack from our UD-IQ4_XS (`qwen4_split_gguf.py` writes a
+19.9 GB trunk view without `blk.40`, `iq_pack.py --compat-bf16` a 782 MB pack; 302 small projections rounded to BF16,
+max error 0.016), engram from our shard 2. Config `~/strata-packs/strata-qwen4-iq4xs-131k-pf2048.json`: 131K int8 KV, all
+10,240 experts resident, DFlash2 `--spec 8 --draft-conf 0.35`, `--prefill 2048` (the packs' 512 keeps prompts on the slow
+staged kernels: 690 instead of 1,300 tok/s at 30K). **No control vector** (the packs load one by default that removes
+refusals) and no vision. Server: `CUDA_VISIBLE_DEVICES=0 STRATA_NO_ARENA_THP=1 STRATA_GDN_SPLIT=16 STRATA_MOE_SH9=0
+.venv/bin/python terminal/serve/server.py --engine strata --config <json> --port 18451`, in its own scope.
+
+Same five chat requests on both (`gates/engine_bench.py`, greedy, reasoning off, warm run), desktop + browser ≈ 0.85 GB:
+
+| Request | llama.cpp build-p1 decode | Strata decode | llama.cpp prefill | Strata prefill |
+|---|---|---|---|---|
+| 30K source + summary | 128 | **217** | **3,229** | 1,299 |
+| code (LRU cache + tests) | 158 | **427** | | |
+| prose (300 words) | 133 | **243** | | |
+| edit (2.6K-token file, rename) | 158 | **826** | 3,222 | **4,132** |
+| JSON (25 records) | 165 | **386** | | |
+
+VRAM peak 23.5 GB (llama.cpp) and 23.4 GB (Strata). Edit and JSON outputs equally correct on both (256/265 lines of the
+expected rename, valid JSON). In the G3 agent sessions the Strata server generated at **323 tok/s** token-weighted
+(llama.cpp 147–149) and read new prompt tokens at 730 tok/s (llama.cpp 2,150–2,320), with 97.8 % of each prompt reused
+from its cache, so per G3 run the server worked ≈ 350 s against ≈ 690 s.
+
+| G3 (per-test scoring) | Hidden tests of 30 | Minutes P1/P2/P3 |
+|---|---|---|
+| Strata, `qwen4` (off) | 29 | 1.5/2.4/3.5 |
+| Strata, `qwen4-low` | 28 | 1.9/1.5/3.1 |
+
+Same misses as llama.cpp (P1 tag case, one P3 test); tool calls through OpenCode needed no change. Verdict: for OpenCode
+work Strata is about twice as fast end to end at the same score; llama.cpp stays faster for long uncached prompts
+(whole-repo reads). One run per mode: quality is "in the band", not shown equal.
 
 ### Long context with the new tiers (2026-12-06, `gates/longctx_probe.py`, same four questions as on 12-05)
 
