@@ -84,8 +84,16 @@ the old binary; the sampling flags have no off switch, pass your own `--temp` et
 
 Not changed: `--ctx-checkpoints` and `--no-context-shift` (32 checkpoints and no shift are already the defaults of this build).
 
-Files: engram tables in `gguf/qwen4/engram/` (Q5_1 on `/mnt/ml_data`, symlinked), DFlash2 checkpoint and GGUF in `gguf/qwen4/dflash2/`
-(converted with `llama.cpp-qwen4/.venv-convert`, the Qwen4 tokenizer files in `gguf/qwen4/dflash2-target-meta/`).
+Files: engram tables in `gguf/qwen4/engram/` (Q5_1 on `/mnt/ml_data`, symlinked), DFlash2 checkpoint (790 MB BF16 Safetensors)
+and `Qwen4-35B-A3B-DFlash2-Q8_0.gguf` (411 MB, 81 tensors, `tokenizer.ggml.pre = qwen4`, target layers 20/24/28/32/36) in
+`gguf/qwen4/dflash2/`. Conversion (patch 0004 adds the capture and the tokenizer fix; the converter writes f16/bf16/q8_0 only):
+```bash
+cd llama.cpp-qwen4 && python3 -m venv .venv-convert && .venv-convert/bin/pip install -r requirements/requirements-convert_hf_to_gguf.txt
+.venv-convert/bin/python convert_hf_to_gguf.py ../gguf/qwen4/dflash2 --target-model-dir ../gguf/qwen4/dflash2-target-meta \
+    --outtype q8_0 --outfile ../gguf/qwen4/dflash2/Qwen4-35B-A3B-DFlash2-Q8_0.gguf   # target meta = Qwen/Qwen4-35B-A3B config + tokenizer-compat/
+```
+Patched server: `llama.cpp-qwen4/build-p1/bin/llama-server` (build 12996, commit 0d9a9a718 of the local branch `qwen4-p1`);
+`bin/llama-server-qwen4` keeps pointing at the measured `build/` until the A/B (`gates/p1_measure.sh`) is done.
 
 ## Quality checks (2026-12-05; details in `model-dev/qwen4-eval/RESULTS.md`, local)
 
