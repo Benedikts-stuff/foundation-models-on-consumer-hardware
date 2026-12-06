@@ -21,10 +21,11 @@ mkdir -p logs
 #          fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
 #          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off for coding, QWEN4_THINK=1 = high)
 #          QWEN4_ENGRAM (q8_0 at 131K, q5_1 at 262K, iq4_nl = bundled above, or a path) QWEN4_SPEC (mtp|dflash2)
-#          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) GW_PORT (8080)
+#          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-  for f in bin/llama-server-qwen4 "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
+  B=${QWEN4_BIN:-bin/llama-server-qwen4}  # QWEN4_BIN=../llama.cpp-qwen4/build-p1/bin/llama-server for the patched build (A/B, QWEN4.md)
+  for f in "$B" "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
   ctx=${QWEN4_CTX:-131072}
   # Expert layers kept in RAM, chosen by context size and by what already holds VRAM. Measured peaks (desktop ~0.5 GB,
   # 1500 MiB cache): 131K with 3 layers 23.2 GB (= no offload, the cache held all of them), with 5 layers 22.6 GB; 262K with
@@ -66,7 +67,7 @@ if [ "${1:-}" = "qwen4" ]; then
   fi
   echo "Weights: Qwen4-35B-A3B UD-IQ4_XS, context $ctx, KV ${QWEN4_KV:-q8_0}, ub $ub, experts of ${QWEN4_NCMOE} layers in RAM${offload[*]:+ (${offload[*]})}, engram $engram, spec $spec, reasoning effort $effort"
   echo "Endpoint: http://127.0.0.1:${PORT}/v1   model: qwen4   (OpenCode: opencode/opencode-qwen4.jsonc)"
-  exec bin/llama-server-qwen4 -m "$M" -a qwen4 --host 127.0.0.1 --port "$PORT" \
+  exec "$B" -m "$M" -a qwen4 --host 127.0.0.1 --port "$PORT" \
     -ngl 99 -fa on -ctk "${QWEN4_KV:-q8_0}" -ctv "${QWEN4_KV:-q8_0}" -c "$ctx" -np 1 -b 2048 -ub "$ub" \
     -ot per_layer_token_embd=CPU "${ple[@]}" "${offload[@]}" "${specargs[@]}" \
     --jinja --reasoning-format auto --reasoning-effort "$effort" "${sampling[@]}"
