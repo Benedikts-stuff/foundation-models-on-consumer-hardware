@@ -6,9 +6,10 @@
 // server defaults (reasoning off, Qwen's non-thinking sampling); the thinking variants set Qwen's thinking sampling.
 // Qwen4's template knows off/low/high/xhigh only, and it raises unless enable_thinking matches the effort, so the thinking
 // variants also send chat_template_kwargs.enable_thinking=true (the server passes --reasoning off's false otherwise).
+// Default qwen4-low: in 3 G3 runs each (2026-12-06) it scored 86/90 hidden tests vs 87/90 for off, in a third of the wall time.
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "qwen4-local/qwen4",
+  "model": "qwen4-local/qwen4-low",
   "provider": {
     "qwen4-local": {
       "npm": "@ai-sdk/openai-compatible",

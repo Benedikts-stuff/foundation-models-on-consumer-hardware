@@ -24,7 +24,7 @@ mkdir -p logs
 #          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) QWEN4_SAMPLING=default (no sampling flags) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-  B=${QWEN4_BIN:-bin/llama-server-qwen4}  # QWEN4_BIN=../llama.cpp-qwen4/build-p1/bin/llama-server for the patched build (A/B, QWEN4.md)
+  B=${QWEN4_BIN:-bin/llama-server-qwen4}  # -> build-p1 since 2026-12-06; QWEN4_BIN=../llama.cpp-qwen4/build/bin/llama-server is the old build (A/B, QWEN4.md)
   for f in "$B" "$M" models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf; do [ -e "$f" ] || { echo "missing $f (see QWEN4.md)" >&2; exit 1; }; done
   ctx=${QWEN4_CTX:-131072}
   # Expert layers kept in RAM, chosen by context size and by what already holds VRAM. Measured peaks (desktop ~0.5 GB,
