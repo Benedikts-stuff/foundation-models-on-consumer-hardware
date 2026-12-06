@@ -4,7 +4,8 @@
 // The four models are one server: a model's `options` go into the request body as they are (verified 2026-12-06 against
 // a logging endpoint: `reasoning_effort`, `temperature`, `top_p`, `presence_penalty` arrive verbatim). `qwen4` leaves the
 // server defaults (reasoning off, Qwen's non-thinking sampling); the thinking variants set Qwen's thinking sampling.
-// Qwen4's template knows off/low/high/xhigh only.
+// Qwen4's template knows off/low/high/xhigh only, and it raises unless enable_thinking matches the effort, so the thinking
+// variants also send chat_template_kwargs.enable_thinking=true (the server passes --reasoning off's false otherwise).
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "qwen4-local/qwen4",
@@ -16,11 +17,11 @@
       "models": {
         "qwen4":       { "name": "Qwen4-35B-A3B UD-IQ4_XS (reasoning off)", "limit": { "context": 131072, "output": 32768 } },
         "qwen4-low":   { "name": "Qwen4-35B-A3B (reasoning low)",   "limit": { "context": 131072, "output": 32768 },
-                         "options": { "reasoning_effort": "low",   "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+                         "options": { "reasoning_effort": "low",   "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
         "qwen4-high":  { "name": "Qwen4-35B-A3B (reasoning high)",  "limit": { "context": 131072, "output": 32768 },
-                         "options": { "reasoning_effort": "high",  "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+                         "options": { "reasoning_effort": "high",  "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
         "qwen4-xhigh": { "name": "Qwen4-35B-A3B (reasoning xhigh)", "limit": { "context": 131072, "output": 32768 },
-                         "options": { "reasoning_effort": "xhigh", "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } }
+                         "options": { "reasoning_effort": "xhigh", "chat_template_kwargs": { "enable_thinking": true }, "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } }
       }
     }
   }

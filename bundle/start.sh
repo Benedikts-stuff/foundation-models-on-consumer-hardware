@@ -17,7 +17,7 @@ mkdir -p logs
 #   when offloading, -ub 256 above 262K, Qwen's sampling per mode, reasoning effort as template kwarg, Unsloth's larger
 #   engram tables when present, optional DFlash2 drafter. Every knob below restores the 2026-12-04 setup for an A/B.
 #   Knobs: QWEN4_CTX (131072) QWEN4_NCMOE (expert layers kept in RAM; default by context and VRAM in use: 0/5/8 at 131K,
-#          9/13/16 at 262K, 25/28/31 above) QWEN4_CACHE_MIB (1500; GPU cache for them, used from 5 layers on: 3 x 416 MiB
+#          9/13/16 at 262K, 22/25/28 above) QWEN4_CACHE_MIB (1500; GPU cache for them, used from 5 layers on: 3 x 416 MiB
 #          fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
 #          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off for coding, QWEN4_THINK=1 = high)
 #          QWEN4_ENGRAM (q8_0 at 131K, q5_1 at 262K, iq4_nl = bundled above, or a path) QWEN4_SPEC (mtp|dflash2)
@@ -33,7 +33,7 @@ if [ "${1:-}" = "qwen4" ]; then
   if [ -z "${QWEN4_NCMOE:-}" ]; then
     if   [ "$ctx" -le 131072 ]; then tiers=(0 5 8)
     elif [ "$ctx" -le 262144 ]; then tiers=(9 13 16)
-    else tiers=(25 28 31); fi
+    else tiers=(22 25 28); fi  # with -ub 256 (measured 2026-12-06): 21 layers 23.6 GB, 22 layers 23.1 GB, 23 layers 22.7 GB
     if [ "$used" -le 700 ]; then QWEN4_NCMOE=${tiers[0]}; elif [ "$used" -le 1600 ]; then QWEN4_NCMOE=${tiers[1]}; else QWEN4_NCMOE=${tiers[2]}; fi
   fi
   offload=()
@@ -52,11 +52,14 @@ if [ "${1:-}" = "qwen4" ]; then
     *) f=models/qwen4/../engram/Qwen4-35B-A3B-engram-${engram^^}.gguf_file
        if [ -e "$f" ]; then ple=(--ple "$f"); else echo "engram $f missing, using the bundled IQ4_NL table" >&2; engram=iq4_nl; fi ;;
   esac
-  # Reasoning effort is a kwarg of Qwen4's template (off/low/high/xhigh); requests may override it with "reasoning_effort".
-  # Sampling per mode as in Qwen's model card (llama.cpp applies presence_penalty to the last 64 tokens only).
+  # Reasoning: the server always hands enable_thinking to Qwen4's template, and the template raises on enable_thinking=true
+  # with effort off (and vice versa). So "off" is --reasoning off (no effort kwarg), a thinking default is --reasoning on plus
+  # the effort level; a request switches to thinking with reasoning_effort=low|high|xhigh AND chat_template_kwargs
+  # {"enable_thinking": true} (opencode-qwen4.jsonc does that). Sampling per mode as in Qwen's model card (llama.cpp
+  # applies presence_penalty to the last 64 tokens only).
   effort=${QWEN4_EFFORT:-${QWEN4_THINK:+high}}; effort=${effort:-off}
-  if [ "$effort" = off ]; then sampling=(--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5)
-  else sampling=(--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0); fi
+  if [ "$effort" = off ]; then reasoning=(--reasoning off); sampling=(--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5)
+  else reasoning=(--reasoning on --reasoning-effort "$effort"); sampling=(--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0); fi
   spec=${QWEN4_SPEC:-mtp}
   if [ "$spec" = dflash2 ]; then
     D=models/qwen4/../dflash2/Qwen4-35B-A3B-DFlash2-Q8_0.gguf; [ -e "$D" ] || { echo "missing $D (QWEN4.md, DFlash2)" >&2; exit 1; }
@@ -70,7 +73,7 @@ if [ "${1:-}" = "qwen4" ]; then
   exec "$B" -m "$M" -a qwen4 --host 127.0.0.1 --port "$PORT" \
     -ngl 99 -fa on -ctk "${QWEN4_KV:-q8_0}" -ctv "${QWEN4_KV:-q8_0}" -c "$ctx" -np 1 -b 2048 -ub "$ub" \
     -ot per_layer_token_embd=CPU "${ple[@]}" "${offload[@]}" "${specargs[@]}" \
-    --jinja --reasoning-format auto --reasoning-effort "$effort" "${sampling[@]}"
+    --jinja --reasoning-format auto "${reasoning[@]}" "${sampling[@]}"
 fi
 
 for f in bin/llama-server models/main.gguf models/fallback.gguf; do [ -e "$f" ] || { echo "missing $f" >&2; exit 1; }; done
