@@ -21,7 +21,7 @@ mkdir -p logs
 #          fit into the cache entirely and saved nothing) QWEN4_LOAD_MODE (none = pinned experts when offloading, else auto)
 #          QWEN4_UB (512; 256 above 262K) QWEN4_KV (q8_0) QWEN4_EFFORT (off|low|high|xhigh; off for coding, QWEN4_THINK=1 = high)
 #          QWEN4_ENGRAM (q8_0 at 131K, q5_1 at 262K, iq4_nl = bundled above, or a path) QWEN4_SPEC (mtp|dflash2)
-#          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) GW_PORT (8080)
+#          QWEN4_DRAFT_N (1 for mtp, 5 for dflash2) QWEN4_BIN (bin/llama-server-qwen4) QWEN4_SAMPLING=default (no sampling flags) GW_PORT (8080)
 if [ "${1:-}" = "qwen4" ]; then
   M=models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
   B=${QWEN4_BIN:-bin/llama-server-qwen4}  # QWEN4_BIN=../llama.cpp-qwen4/build-p1/bin/llama-server for the patched build (A/B, QWEN4.md)
@@ -60,6 +60,7 @@ if [ "${1:-}" = "qwen4" ]; then
   effort=${QWEN4_EFFORT:-${QWEN4_THINK:+high}}; effort=${effort:-off}
   if [ "$effort" = off ]; then reasoning=(--reasoning off); sampling=(--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5)
   else reasoning=(--reasoning on --reasoning-effort "$effort"); sampling=(--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0); fi
+  [ "${QWEN4_SAMPLING:-}" = default ] && sampling=()  # llama.cpp's defaults, as before 2026-12-06 (A/B only)
   spec=${QWEN4_SPEC:-mtp}
   if [ "$spec" = dflash2 ]; then
     D=models/qwen4/../dflash2/Qwen4-35B-A3B-DFlash2-Q8_0.gguf; [ -e "$D" ] || { echo "missing $D (QWEN4.md, DFlash2)" >&2; exit 1; }
