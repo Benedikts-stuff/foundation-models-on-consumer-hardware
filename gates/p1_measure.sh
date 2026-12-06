@@ -30,7 +30,8 @@ unit=p1-$tag-$$
 systemd-run --user --scope --unit "$unit" -p OOMPolicy=continue env "$@" "$R/bundle/start.sh" qwen4 > "$O/$tag.server.log" 2>&1 &
 ( while true; do nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits >> "$O/$tag.vram"; free -m | awk '/Mem:/{print $2-$7}' >> "$O/$tag.ram"; sleep 1; done ) & SAMP=$!
 trap 'kill $SAMP 2>/dev/null; systemctl --user stop "$unit.scope" 2>/dev/null || true' EXIT
-for i in $(seq 1 300); do curl -s localhost:8080/health 2>/dev/null | grep -q '"ok"' && break; sleep 2; done
+for i in $(seq 1 300); do curl -s localhost:8080/health 2>/dev/null | grep -q '"ok"' && break; systemctl --user is-active --quiet "$unit.scope" || break; sleep 2; done
+curl -s localhost:8080/health 2>/dev/null | grep -q '"ok"' || { echo "$tag	server did not start: $(grep -m1 -E 'error|failed|out of memory' "$O/$tag.server.log" | cut -c1-160)" | tee -a "$O/results.tsv"; exit 1; }
 python3 - "$O" "$tag" "$R" <<'PY'
 import json,urllib.request,sys,time
 out,tag,R=sys.argv[1:4]

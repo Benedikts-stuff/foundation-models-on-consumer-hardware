@@ -39,7 +39,7 @@ if [ "${1:-}" = "qwen4" ]; then
   offload=()
   if [ "$QWEN4_NCMOE" -gt 0 ]; then
     offload=(-ncmoe "$QWEN4_NCMOE" --load-mode "${QWEN4_LOAD_MODE:-none}")  # pinned host experts; the engram stays a lazy mmap
-    [ "$QWEN4_NCMOE" -ge 5 ] && offload+=(--moe-cache-mib "${QWEN4_CACHE_MIB:-1500}")
+    { [ "$QWEN4_NCMOE" -ge 5 ] || [ -n "${QWEN4_CACHE_MIB:-}" ]; } && offload+=(--moe-cache-mib "${QWEN4_CACHE_MIB:-1500}")  # set QWEN4_CACHE_MIB to force it
   fi
   ub=${QWEN4_UB:-$([ "$ctx" -gt 262144 ] && echo 256 || echo 512)}  # halves the [n_ctx x n_ubatch] masks of target and draft
   # Engram table (per_layer_token_embd, in RAM): Unsloth's Q8_0 (21.8 GB) / Q5_1 (15.4 GB) tables instead of the bundled IQ4_NL.

@@ -4,7 +4,14 @@
 # Afterwards: hidden evaluation tests and the solution's own tests. Everything under gates/g3_qwen4/ (results.tsv in logs/).
 set -uo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); O=$R/gates/g3_originals; EV=$R/gates/g3_evaluation; CFG=$R/bundle/opencode/opencode-qwen4.jsonc
-mkdir -p "$R/gates/g3_qwen4" && cd "$R/gates/g3_qwen4"; mkdir -p work solutions logs
+# G3_MODEL=qwen4-low (one of the models in the jsonc) runs that variant into gates/g3_qwen4/<model>/ instead
+if [ -n "${G3_MODEL:-}" ]; then
+  mkdir -p "$R/gates/g3_qwen4/$G3_MODEL"; sed "s#\"model\": \"qwen4-local/qwen4\"#\"model\": \"qwen4-local/$G3_MODEL\"#" "$CFG" > "$R/gates/g3_qwen4/$G3_MODEL/opencode.jsonc"
+  CFG=$R/gates/g3_qwen4/$G3_MODEL/opencode.jsonc; cd "$R/gates/g3_qwen4/$G3_MODEL"
+else
+  mkdir -p "$R/gates/g3_qwen4" && cd "$R/gates/g3_qwen4"
+fi
+mkdir -p work solutions logs
 counts() { python3 -c 'import re,sys
 s=sys.stdin.read(); g=lambda k: sum(int(n) for n in re.findall(r"(\d+) "+k, s))
 p=g("passed"); print(p, p+g("failed")+g("error"))'; }
