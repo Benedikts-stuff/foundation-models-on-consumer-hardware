@@ -1,6 +1,10 @@
 // OpenCode V1 schema (same shape as opencode.jsonc). Start the server with `bundle/start.sh qwen4`, then
 // copy this into the task repo or ~/.config/opencode/ (or merge the provider block into your config).
 // `limit.context` must be set, otherwise OpenCode disables auto-compaction for custom models.
+// The four models are one server: a model's `options` go into the request body as they are (verified 2026-12-06 against
+// a logging endpoint: `reasoning_effort`, `temperature`, `top_p`, `presence_penalty` arrive verbatim). `qwen4` leaves the
+// server defaults (reasoning off, Qwen's non-thinking sampling); the thinking variants set Qwen's thinking sampling.
+// Qwen4's template knows off/low/high/xhigh only.
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "qwen4-local/qwen4",
@@ -10,7 +14,13 @@
       "name": "Qwen4-35B-A3B (local llama-server)",
       "options": { "baseURL": "http://127.0.0.1:8080/v1" },
       "models": {
-        "qwen4": { "name": "Qwen4-35B-A3B UD-IQ4_XS", "limit": { "context": 131072, "output": 32768 } }
+        "qwen4":       { "name": "Qwen4-35B-A3B UD-IQ4_XS (reasoning off)", "limit": { "context": 131072, "output": 32768 } },
+        "qwen4-low":   { "name": "Qwen4-35B-A3B (reasoning low)",   "limit": { "context": 131072, "output": 32768 },
+                         "options": { "reasoning_effort": "low",   "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+        "qwen4-high":  { "name": "Qwen4-35B-A3B (reasoning high)",  "limit": { "context": 131072, "output": 32768 },
+                         "options": { "reasoning_effort": "high",  "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } },
+        "qwen4-xhigh": { "name": "Qwen4-35B-A3B (reasoning xhigh)", "limit": { "context": 131072, "output": 32768 },
+                         "options": { "reasoning_effort": "xhigh", "temperature": 1.0, "top_p": 0.95, "presence_penalty": 0 } }
       }
     }
   }

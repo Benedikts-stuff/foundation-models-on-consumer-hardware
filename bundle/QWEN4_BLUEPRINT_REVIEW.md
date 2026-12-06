@@ -54,7 +54,7 @@ Damit ist die Tensor-Beschreibung des Blueprints in A4 **bestätigt** (bis auf �
 - **`--reasoning-effort` und `--reasoning-budget` existieren in diesem Stand: bestätigt** (`common/arg.cpp:3791-3810`; Budget landet in `sampling.reasoning_budget_tokens`, dazu `--reasoning-budget-message`). Der Server nimmt außerdem das OpenAI-Feld `reasoning_effort` im Request-Body an und prüft es gegen die Template-Stufen (`tools/server/server-common.cpp:1655-1670`); `chat_template_kwargs` im Body wird ebenfalls gemerged (Z. 1639-1642).
 - **Falle, die der Blueprint nicht nennt:** setzt der Server `enable_thinking=false` als Default (so heute `start.sh:21`) und ein Request schickt `reasoning_effort: low`, wirft das Template „Conflicting thinking settings: enable_thinking=false with reasoning_effort=low“ (Template Z. 110-111; der Server löscht `enable_thinking` dabei nicht, `server-common.cpp:1646-1670`). Für umschaltbare Stufen muss der Server-Default `--reasoning-effort off` sein (Template Z. 102-103: `enable_thinking` none → effort = reasoning_effort), nicht `enable_thinking=false`.
 - **`--reasoning-preserve` Default an: bestätigt** (`qwen4-eval-server.log:13`). Dass `preserve_thinking=false` alte Think-Blöcke vor der letzten User-Nachricht entfernt und so den Token-Präfix ändert: **bestätigt** im Template (Z. 175-189). Konsequenz für den Prefix-Cache korrekt; bei effort=off ohnehin ohne Belang.
-- **OpenCode-Varianten gegen denselben Server: nicht geprüft.** Ob OpenCodes `@ai-sdk/openai-compatible`-Provider ein Modell-`options`-Feld als `reasoning_effort` oder `chat_template_kwargs` in den Body schreibt, ist aus unseren Dateien nicht ablesbar; im Schritt 2 per Request-Log verifizieren.
+- **OpenCode-Varianten gegen denselben Server: bestätigt (Nachtrag 2026-12-06).** Gegen einen mitschreibenden Dummy-Endpunkt geprüft: OpenCode 1.18.30 schreibt die Modell-`options` unverändert in den Request-Body (`reasoning_effort`, `chat_template_kwargs`, `temperature`, …; camelCase-Schlüssel werden verworfen). Ohne `options` sendet es keine Sampling-Parameter, die Server-Defaults gelten also. Umgesetzt in `bundle/opencode/opencode-qwen4.jsonc`.
 - **„Beide G3-Fails sind typische effort=off-Flüchtigkeitsfehler“: nicht prüfbar, Hypothese.** Die Model Card warnt sogar, dass niedriger Effort in agentischen Aufgaben nicht automatisch schneller oder besser ist. Nur die G3-Messung mit low/high entscheidet das.
 
 ### Fund #5 Engram-Präzision
@@ -122,7 +122,7 @@ Der 1.021-MiB-Puffer (`qwen4-eval/RESULTS.md` §3) passt exakt zu `n_ctx × n_ub
 
 **Belegt und ohne Download/Code-Risiko (Paket 1, nur Konfiguration, je einzeln messen):**
 1. 131K: `-ncmoe 0` ohne Cache bei ≤ 700 MiB Fremdbelegung; Stufen darüber mit ≥ 5 Layern + Cache. Messen: Decode kurz/nach 36K, Prefill desselben echten Prompts, VRAM-Peak.
-2. Reasoning: `--reasoning-effort off` statt `enable_thinking=false` als Server-Default; prüfen, ob OpenCode `reasoning_effort` pro Modellvariante sendet; dann G3 P2/P3 mit low und high gegen 10/11 und 8/10.
+2. Reasoning: `--reasoning-effort off` statt `enable_thinking=false` als Server-Default; OpenCode sendet `reasoning_effort` pro Modellvariante (geprüft); dann G3 P2/P3 mit low und high gegen 10/11 und 8/10.
 3. Sampling-Defaults je Modus (A1) nach Request-Log-Prüfung; G3 mitmessen.
 4. 262K/524K: `--load-mode none` (pinned Experten, RAM-Rechnung in Fund #2); Messen: echter Code-Prefill (839 bzw. 495 tok/s heute), Decode, `free -m`.
 5. 524K: `-ub 256`, dann Layer-Stufe 23/22/21 testen; Prefill-Kosten mitmessen.

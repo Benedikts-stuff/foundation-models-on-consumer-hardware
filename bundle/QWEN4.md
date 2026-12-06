@@ -28,7 +28,7 @@ vote and stop handling are built for Qwen3.8's template; for coding with OpenCod
 | Thinking | off (`enable_thinking: false`); `QWEN4_THINK=1` turns it on | thinking-off agents use ~5× fewer tokens on SWE-bench Pro at similar scores (harness-hub) |
 | Build | master a274a39 + PR #33682 | 101 tok/s at 80K and 96 at 128K instead of 74 / 62 |
 
-Knobs: `QWEN4_CTX`, `QWEN4_NCMOE`, `QWEN4_CACHE_MIB`, `QWEN4_KV` (f16 is as fast as q8_0 with the PR but needs ≈ 1.3 GB more at 128K: raise `QWEN4_NCMOE` to 6), `QWEN4_THINK`, `GW_PORT`.
+Knobs (all in `start.sh`): `QWEN4_CTX`, `QWEN4_NCMOE`, `QWEN4_CACHE_MIB`, `QWEN4_LOAD_MODE`, `QWEN4_UB`, `QWEN4_KV` (f16 is as fast as q8_0 with the PR but needs ≈ 1.3 GB more at 128K: raise `QWEN4_NCMOE` to 6), `QWEN4_EFFORT` (`QWEN4_THINK=1` = high), `QWEN4_ENGRAM`, `QWEN4_SPEC`, `QWEN4_DRAFT_N`, `GW_PORT`.
 
 ## Measured decode speed (llama-bench tg128, q8_0 KV, 2 expert layers in RAM)
 
@@ -62,6 +62,30 @@ layers at 262K by VRAM already in use. The model is trained to 1M tokens, so the
 
 `start.sh` picks 25 / 28 / 31 layers above 262K. Host side the 11.5 GB engram table plus ≈ 11 GB of experts live in the
 page cache (21 GB measured); 1M would need all 40 layers (≈ 29 GB) and does not fit in 32 GB.
+
+## Package 1 of the blueprint review (configured 2026-12-06, not yet measured)
+
+`QWEN4_BLUEPRINT_REVIEW.md` checked an external optimisation blueprint; the confirmed levers are configured in `start.sh`
+and the patched server is built apart (`llama.cpp-patches/qwen4/README.md`, `build-p1/`). Nothing below is measured yet:
+the GPU was busy, so every row keeps its 2026-12-04/05 baseline and an empty "after" column. Every knob restores the old
+setup (`QWEN4_NCMOE=3 QWEN4_LOAD_MODE=auto QWEN4_UB=512 QWEN4_ENGRAM=iq4_nl QWEN4_EFFORT=off` with the old sampling needs
+the old binary; the sampling flags have no off switch, pass your own `--temp` etc. through OpenCode instead).
+
+| Lever | Before (measured) | Now | After (to measure) | Why |
+|---|---|---|---|---|
+| 131K offload | `-ncmoe 3` + 1,500 MiB cache: 157 tok/s OpenCode mean, 2,200 tok/s real prefill, 23.2 GB peak | `-ncmoe 0`, no cache (≤ 700 MiB in use); 5 / 8 layers + cache above | decode short / after 36K, prefill of the same real prompt, peak | 3 × 416 MiB experts fit into the cache entirely: it saved 0 MiB and cost 3 host syncs per token |
+| Experts in RAM (262K/524K) | mmap, pageable: 839 tok/s real prefill at 262K/13 layers, 495 at 524K/25 | `--load-mode none` (pinned `CUDA_Host`; the engram stays a lazy mmap) | real prefill, decode, `free -m` | PCIe uploads from pinned memory; RAM: 13 × 416 MiB = 5.4 GB at 262K, 10.4 GB at 524K, not swappable |
+| 524K ubatch | `-ub 512`: 21 layers do not start (1,021 MiB MTP prefill buffer) | `-ub 256` above 262K | try 23 / 22 / 21 layers; prefill cost | the f32 masks are [n_ctx × n_ubatch] in target and draft context: ≈ 1 GB freed ≈ 2 layers |
+| Sampling | llama.cpp defaults (temp 0.8, top-k 40, min-p 0.05) | Qwen's card per mode: off = temp 0.7, top-p 0.8, top-k 20, min-p 0, presence 1.5; thinking = temp 1.0, top-p 0.95, top-k 20 | G3 | llama.cpp applies presence_penalty to the last 64 tokens only, weaker than vLLM's |
+| Reasoning | `enable_thinking: false` (deprecated kwarg) | `--reasoning-effort off` (Qwen4's template levels off/low/high/xhigh); `QWEN4_EFFORT=low` etc.; OpenCode models `qwen4-low/high/xhigh` send `reasoning_effort` per request (verified against a logging endpoint) | G3 P2/P3 at low and high vs 10/11 and 8/10 | with `enable_thinking=false` set by the server a request's `reasoning_effort=low` makes the template raise |
+| Engram table | bundled IQ4_NL (rel. RMSE 0.076) | Unsloth Q8_0 (21.8 GB, RMSE 0.005) at 131K, Q5_1 (15.4 GB, 0.038) at 262K, bundled above | G3, long-context probe | 0 MiB VRAM; above 262K the pinned experts plus a larger table would not fit in 30 GB RAM |
+| Server build | a274a39 + #33682 (`build/`) | + #33702 (merged), #33707, #33695 (`build-p1/`) | llama-bench tg128 and pp at depth 0/32K/80K, KL | others measured +2–3 % decode for #33707 and ≈ +2 % MTP prefill for #33702 |
+| Drafter | MTP depth 1 (96.5 % acceptance) | `QWEN4_SPEC=dflash2` as an option (RadixArk DFlash2, Q8_0 GGUF, blk.40 to RAM) | code / prose / edit decode vs MTP | the one RTX 3090 data point upstream has MTP ahead on short code (163 vs 132 tok/s), DFlash2 ahead on edits and thinking |
+
+Not changed: `--ctx-checkpoints` and `--no-context-shift` (32 checkpoints and no shift are already the defaults of this build).
+
+Files: engram tables in `gguf/qwen4/engram/` (Q5_1 on `/mnt/ml_data`, symlinked), DFlash2 checkpoint and GGUF in `gguf/qwen4/dflash2/`
+(converted with `llama.cpp-qwen4/.venv-convert`, the Qwen4 tokenizer files in `gguf/qwen4/dflash2-target-meta/`).
 
 ## Quality checks (2026-12-05; details in `model-dev/qwen4-eval/RESULTS.md`, local)
 
