@@ -14,11 +14,17 @@ from matplotlib import font_manager
 from matplotlib.patches import Rectangle
 
 # Linux Biolinum = the sans of acmart's libertine fonts (captions, headings), so figures match the paper.
-FONT = "Linux Biolinum O"
-for style in ("R", "RI", "RB", "RBO"):
-    font_manager.fontManager.addfont(f"/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine/LinBiolinum_{style}.otf")
-
 HERE = Path(__file__).resolve().parent
+FONT = "Linux Biolinum O"
+# TeX Live (Linux), TeX Live (macOS), or a local copy of the OTF files from CTAN's libertine package in figures/fonts/
+FONT_DIRS = [Path("/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine"),
+             *sorted(Path("/usr/local/texlive").glob("*/texmf-dist/fonts/opentype/public/libertine"), reverse=True),
+             HERE / "fonts"]
+for style in ("R", "RI", "RB", "RBO"):
+    f = next((d / f"LinBiolinum_{style}.otf" for d in FONT_DIRS if (d / f"LinBiolinum_{style}.otf").is_file()), None)
+    if f is None:
+        sys.exit(f"LinBiolinum_{style}.otf not found in: " + ", ".join(map(str, FONT_DIRS)))
+    font_manager.fontManager.addfont(str(f))
 RES = HERE.parents[1] / "experiments" / "results"
 COL, TXT = 3.33, 7.0  # inches
 
@@ -167,6 +173,7 @@ TAXONOMY = [
             (False, "Cacheable by Design?", "negative result")])]),
     ("4", "Decoding process", [
         ("4.1", "Speculative decoding", [
+            (False, "Draft-model speculative decoding", ""),
             (True, "MTP head as self-drafter (Qwen3.8)", "pretraining"),
             (True, "Block drafter: DSpark / DFlash (Inkling-2-Mini)", ""),
             (False, "SpecExec", "")]),

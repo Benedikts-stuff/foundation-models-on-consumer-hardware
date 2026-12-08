@@ -1,0 +1,90 @@
+%% Needs in the preamble of main.tex (added there 2026-12-08):
+%%   \usepackage{array}
+%%   \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+%% =====================================================================================
+%% Tab. A -- measured effect of each technique on the RTX 3090 (Part 2, Section 4).
+%% Replaces the old Tab. 1 (tab:tldr) from the survey section; place it in Section 4,
+%% e.g. at the start of \ref{sec:size} or next to \ref{sec:headline}.
+%% Changes vs. the old version:
+%%  - column "Exp." (internal E-numbers) replaced by section references
+%%  - new row: DSpark block drafter (Inkling), EXPERIMENTS I1 + E14
+%%  - head Q8_0 speed: -4.8 % decode (E15, fig_configs) instead of a circle
+%%  - cell circles replaced: "=" no change by construction, "n.m." not measured
+%%  - the bullet in front of each row is dropped: every row here is measured
+%% =====================================================================================
+\begin{table*}[t]
+  \caption{Effect of each technique on one RTX~3090, measured in isolation (Section~\ref{sec:practice}).
+  ``='': no change by construction; ``n.m.'': not measured. KLD is measured against Q8\_0 at 16K--32K tokens depth.}
+  \label{tab:tldr}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}P{3.3cm}P{2.6cm}P{1.7cm}P{2.2cm}P{2.9cm}P{1.4cm}P{1.4cm}l@{}}
+    \toprule
+    Technique & Idea & Size & Speed & Quality & Intervention & Availability & Sec. \\
+    \midrule
+    4--5-bit K-quants, per-layer mix (UD-Q5\_K\_M) & Bit width per layer, chosen by sensitivity & 55.6\,$\rightarrow$\,19.9\,GB & $\uparrow$ (fewer bytes per token) & KLD 0.0021; same top token 98.3\,\% & calibration (imatrix) & mainline & \ref{sec:size} \\
+    Output head Q6\_K\,$\rightarrow$\,Q8\_0 (ours) & Keep the most sensitive tensor at 8\,bit & +0.3\,GB & $-$4.8\,\% decode & KLD $-$8.6\,\%; same top token 98.5\,\% & training-free & mainline & \ref{sec:size} \\
+    KV q8/q8 with Hadamard rotation & Rotate K/V, then quantize them to 8\,bit & KV 64\,$\rightarrow$\,34\,KiB/\allowbreak token & n.m. & = f16 (4-bit V: +34\,\% KLD) & training-free & mainline (PR \#21038) & \ref{sec:size} \\
+    Low-rank error compensation & Low-rank adapter absorbs the quantization error & +830\,MiB & n.m. & $\leq -1.4$\,\% KLD (noise) $\rightarrow$ negative & calibration & research code & \ref{sec:size} \\
+    MTP n-max 5 (vs off / vs published n-max 2) & Built-in MTP head drafts tokens; the model verifies them & + draft KV & 2.32$\times$ / +21\,\% over n-max 2 & lossless & pretraining & mainline & \ref{sec:speed} \\
+    Fused KV dequant kernel (PR \#31802) + CUDA graphs & Dequantize KV inside the attention kernel & $-$374\,MiB & +16\,\% at long context & bit-identical & training-free & fork/PR & \ref{sec:speed} \\
+    MTP with vision & MTP drafting with image input & +710\,MiB & 1.6--3.0$\times$ & lossless & pretraining & our build & \ref{sec:speed} \\
+    Block drafter DSpark (Inkling) & Small drafter proposes a block of tokens; the model verifies them & +0.5\,GB & llama.cpp: 0.50$\times$ / 0.77$\times$ (prob./greedy); Maya, code: 1.68$\times$ & lossless (probabilistic drafts) & drafter training (vendor) & mainline & \ref{sec:speed} \\
+    Static expert top-k 8\,$\rightarrow$\,6 / 4 (Inkling) & Fewer experts per token, fixed for all tokens & = & +5\,\% / +10\,\% & KLD 0.023 / 0.097 & training-free & mainline & \ref{sec:speed} \\
+    Self-consistency vote (3 attempts) & Majority vote over sampled answers & = & 2.5$\times$ time per task (Inkling 2$\times$) & 56\,$\rightarrow$\,59/60 AIME (n.s.); Inkling 57\,$\rightarrow$\,56 & training-free & any server & \ref{sec:quality} \\
+    NoWait (logit ban on 129 tokens) & Ban ``Wait''-like tokens via logit bias & = & $-$11\,\% time per task & 18 vs 17/20 (n.s.) & training-free & any server & \ref{sec:quality} \\
+    Budget forcing (30,720 tokens) & Cap thinking tokens, then force the answer & = & bounds the worst case & about half of the 20 hardest problems reach the cap, most still answered correctly & training-free & gateway & \ref{sec:quality} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+%% [CHECK] DSpark "mainline": EXPERIMENTS.md cites upstream docs/speculative.md for --spec-draft-sampling
+%%         probabilistic; confirm that draft-dspark is merged, else "fork/PR".
+%% [CHECK] DSpark speed ratios: llama.cpp 33.6/66.8 and 51.6/66.8 (I1, 20K prompt);
+%%         Maya 217.6/129.4 (E14, greedy, code). Protocols differ; say so in the text.
+
+
+%% =====================================================================================
+%% Tab. B -- Appendix D: surveyed techniques that are neither core papers (Section 3) nor
+%% measured (Section 4). Replaces the skeleton tab:tldr-full. Numbers are the authors' own.
+%% Every leaf of Fig. 1 then has exactly one place: core block, Tab. A, or this table.
+%% =====================================================================================
+\begin{table*}[t]
+  \caption{Surveyed techniques that are not explained in Section~\ref{sec:survey} ($\circ$ in Fig.~1).
+  All numbers are as reported by the authors, on their models and hardware; they are not comparable
+  with Table~\ref{tab:tldr} or with each other. ``='': no change by construction.}
+  \label{tab:tldr-full}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}P{2.6cm}P{3.3cm}P{1.9cm}P{2.5cm}P{2.3cm}P{1.4cm}P{1.4cm}l@{}}
+    \toprule
+    Technique & Idea & Size & Speed & Quality & Intervention & Availability & Ref. \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{Parameters}} \\
+    LocalAI APEX quants (not MoE-APEX) & Static precision by tensor role and layer depth; edge layers and shared experts higher & 64.6\,$\rightarrow$\,21.3\,GB (Qwen3.5-35B-A3B) & $\uparrow$ (fewer bytes per token) & KLD 0.0102 vs F16 & calibration (imatrix) & mainline & \cite{localai2026apexquant} \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{Inference state}} \\
+    Quest & Per KV page, keep min/max keys; load only the top-$k$ pages for the current query & = (full KV kept) & up to 2.23$\times$ self-attention, 7.03$\times$ latency & negligible loss on long-dependency tasks & training-free & research code & \cite{tang2024quest} \\
+    RetroInfer & KV cache as a vector index: nearest clusters exact, the rest estimated from centroids; KV in CPU RAM & KV offloaded to RAM & 4.4$\times$ decode at 120K vs full attention; 12.2$\times$ vs sparse baselines at 1M & full-attention level & training-free & research code & \cite{chen2025retroinfer} \\
+    MoBA & Each query attends only to the top-$k$ key blocks, chosen by a MoE-style gate & = & faster long-context prefill & close to full attention & pretraining & research code & \cite{lu2025moba} \\
+    DeepSeek-V2 MLA & Cache one low-rank latent per token instead of keys and values & KV $-$93.3\,\% (vs DeepSeek 67B) & 5.76$\times$ max.\ generation throughput & better than GQA/MQA in the authors' ablation & pretraining & mainline & \cite{deepseek2024v2} \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{Computation per step}} \\
+    Harder Tasks Need More Experts (Top-P) & Add experts until their router probability sums to $p$ & = & $<$\,90\,\% of parameters active & +0.7\,\% average vs top-2 & training & research code & \cite{huang2024hardertasks} \\
+    Cache-Aware Joint Router Adaptation & Auxiliary routers decide which experts stay cached; backbone adapted jointly & = & expert traffic $-$4.6 to $-$53.3\,\%; hit rate +1.2 to +18.0\,pp & routers only: unchanged; joint: TODO & fine-tuning & research code & \cite{wu2026cacheaware} \\
+    Cacheable by Design? & Locality loss trains the router to reuse cached experts & = & cache misses $-$60\,\% & perplexity +$>$\,1\,\% $\rightarrow$ negative result & training & research code & \cite{suram2026cacheable} \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{System}} \\
+    Fiddler & Compute missed experts on the CPU instead of copying their weights to the GPU & experts in RAM & 1.26$\times$ single batch; 11.57$\times$ beam search & exact & training-free & research code & \cite{kamahori2024fiddler} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+%% [CHECK] Quest: the abstract (arXiv v2) says "2.23x self-attention speedup, which reduces inference
+%%         latency by 7.03x". A latency gain above the attention gain looks swapped; check the
+%%         paper body before printing.
+%% [CHECK] MoBA: no numbers in the abstract; take the prefill speed-up and the training setup
+%%         (continued training) from the paper, NeurIPS 2025.
+%% [CHECK] Cache-Aware Joint Router: accuracy after joint adaptation is not in the abstract;
+%%         notes give 85.44 % for routers-only and +11.94 pp hit rate with joint adaptation.
+%% [CHECK] Top-P: the routing is learned during training (repo: < 2 experts per token after
+%%         about 60B training tokens); "training" matches the tag in Fig. 1.

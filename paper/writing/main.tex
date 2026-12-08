@@ -1,0 +1,429 @@
+% !TEX program = pdflatex
+% =============================================================================
+%  SEMINAR PAPER SKELETON --- KIT, "Resource Management for Foundation Models"
+%  5--6 pages, IEEE conference format (two columns)
+%
+%  HOW TO USE THIS SKELETON
+%  1. Every `\paragraph{Pn: ...}` + `\blueprint{...}` marks one paragraph to write.
+%     While writing, replace each `\paragraph` + `\blueprint{...}` block with
+%     4--7 sentences of your own prose; keep the exact numbers, \cite{...},
+%     and Fig./Table/Eq. \ref{...} commands!
+%  2. Set `\showblueprintfalse` below at any time to hide remaining blueprint
+%     boxes, or keep `\showblueprinttrue` while drafting so you see all notes,
+%     live citations, and exact page budgets directly in the PDF.
+%  3. Compile with: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% =============================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+
+% Toggle blueprint visibility in the compiled PDF:
+\newif\ifshowblueprint
+\showblueprinttrue
+% \showblueprintfalse
+
+\newcommand{\blueprint}[1]{%
+  \ifshowblueprint
+    \par\smallskip\noindent
+    {\footnotesize\color{black!65}\textbf{[Blueprint]} #1}\par\smallskip
+  \fi
+}
+
+\setlength{\parskip}{1pt}
+
+\begin{document}
+
+\title{Beyond the VRAM Wall: A Memory-Hierarchy Taxonomy and Consumer-Hardware Case Study for Deploying Large Mixture-of-Experts Models}
+
+\author{\IEEEauthorblockN{Benedikt}
+\IEEEauthorblockA{Seminar: Resource Management for Foundation Models \\
+Karlsruhe Institute of Technology (KIT), Germany}}
+
+\maketitle
+
+% =============================================================================
+% ABSTRACT --- target 150--180 words
+% =============================================================================
+\begin{abstract}
+\ifshowblueprint
+\textcolor{black!70}{[Blueprint --- write 150--180 words in four moves:
+(1) \textbf{Shift:} LLM inference on consumer hardware has shifted from compute-bound to memory-bandwidth-bound as autoregressive decoding streams weights and the KV cache across VRAM $\to$ DRAM $\to$ PCIe $\to$ NVMe \cite{jiang2026vlaperf,qin2024empirical}.
+(2) \textbf{Taxonomy:} We organize 2024--2026 resource-management techniques into five complementary tiers (Fig.~\ref{fig:hierarchy}) that all minimize \emph{effective bytes per generated token}: sub-4-bit weight quantization, KV-cache compression, cache-aware expert offloading, inference-time router steering, and heterogeneous CPU/GPU scheduling.
+(3) \textbf{Quantitative Anchor:} At a 13.4\% expert-cache budget, standard LRU serves 65.9\% of requests while Belady's offline oracle reaches 79.1\% --- leaving a 13.2 percentage-point gap \cite{suram2026cacheable} that proactive prefetching and adaptive precision (\cite{tang2026moeapex,kanani2026apex}) aim to close without suffering the perplexity tax of locality-trained routers.
+(4) \textbf{Synthesis on a 24\,GB Consumer Budget:} Using a concrete memory-budget synthesis for an NVIDIA RTX 3090 (24\,GB VRAM, 32--128\,GB RAM), we show how combining 3.5-bit KV compression with adaptive-precision expert caching (1.58--4 bits) expands effective VRAM cache capacity, making 30B--80B MoEs practical on 32\,GB RAM and 235B--284B MoEs viable on 128\,GB RAM (Table~\ref{tab:poc}, Fig.~\ref{fig:offload_curve}).]}
+\fi
+\end{abstract}
+
+\begin{IEEEkeywords}
+mixture-of-experts, memory hierarchy, quantization, KV cache, expert offloading, consumer hardware
+\end{IEEEkeywords}
+
+% =============================================================================
+% SECTION I --- INTRODUCTION --- target 0.55 pages
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\paragraph{P1: The consumer memory wall}
+\blueprint{\textbf{Claim:} Sparse Mixture-of-Experts (MoE) architectures decouple total parameter capacity from per-token FLOPs, yet local deployment on consumer hardware is severely constrained by memory capacity and bandwidth rather than compute \cite{qin2024empirical,suram2026cacheable}.
+\textbf{Numbers:} DeepSeek-V3 scales to 671B total parameters with only 37B active per token \cite{deepseek2024v3}; however, an NVIDIA RTX 3090 provides only 24\,GB of GDDR6X VRAM (936\,GB/s), while spilling into host DRAM drops bandwidth to 32\,GB/s over PCIe 4.0 x16 and $\sim$40--45\,GB/s on dual-channel DDR4 (Fig.~\ref{fig:hierarchy}a).}
+
+\paragraph{P2: From compute-bound to bandwidth-bound decode}
+\blueprint{\textbf{Claim:} While prompt prefill processes tokens in parallel and is compute-bound, autoregressive token generation (decode) exhibits an arithmetic intensity near 1\,FLOP/byte, making throughput strictly governed by the effective bytes transferred per token (Eq.~\eqref{eq:roofline}) \cite{jiang2026vlaperf}.
+\textbf{Numbers:} Streaming Qwen3-235B (\texttt{Q4\_K\_M}, 134\,GB) from NVMe SSD onto an 8\,GB GPU yields just 0.44\,tok/s \cite{suram2026cacheable}, whereas keeping a 30.5B/3.3B MoE inside 24\,GB VRAM exceeds 70\,tok/s (Fig.~\ref{fig:hierarchy}b, Section~\ref{sec:poc}).}
+
+\paragraph{P3: Research question and contributions}
+\blueprint{\textbf{Claim:} We investigate what model scales are achievable on a consumer setup (24\,GB GPU, 32--128\,GB RAM) and how algorithmic and systems optimizations interact across the memory hierarchy.
+\textbf{Contributions:} (i) A five-tier memory-hierarchy taxonomy unifying weight, KV-cache, caching, routing, and scheduling methods (Fig.~\ref{fig:hierarchy}, Section~\ref{sec:taxonomy}); (ii) a critical comparison of 12 representative 2024--2026 systems (Table~\ref{tab:master}, Section~\ref{sec:comparison}) \cite{zandieh2025turboquant,tang2026moeapex,chen2025ktransformers}; and (iii) an analytical synthesis and memory-budget case study for a 24\,GB RTX 3090 demonstrating how sub-4-bit/1.58-bit expert compression, KV-cache quantization, and router steering jointly overcome the VRAM wall (Table~\ref{tab:poc}, Fig.~\ref{fig:offload_curve}, Section~\ref{sec:poc}).}
+
+\paragraph{P4: Paper organization}
+\blueprint{\textbf{Roadmap:} Section~\ref{sec:background} formulates the analytical roofline bottleneck; Section~\ref{sec:taxonomy} analyzes the five optimization tiers; Section~\ref{sec:comparison} compares quantitative literature benchmarks; Section~\ref{sec:poc} synthesizes these tiers in a 24\,GB consumer-GPU case study; and Section~\ref{sec:discussion} discusses limitations and concludes.}
+
+% =============================================================================
+% SECTION II --- BACKGROUND & ROOFLINE --- target 0.55 pages (incl. Fig. 1)
+% =============================================================================
+\section{Background and Roofline Bottleneck}
+\label{sec:background}
+
+\paragraph{P1: MoE architecture anatomy}
+\blueprint{\textbf{Claim:} Sparse MoE layers replace dense feed-forward networks (FFNs) with a gating router and $E$ routed experts, activating only the top-$k$ experts (plus optional shared experts) per token.
+\textbf{Numbers:} DeepSeek-V3/R1 activates 37B of 671B parameters \cite{deepseek2024v3}, Qwen3-235B-A22B activates 22B of 235B \cite{qwen2025qwen3}, and ultra-sparse Qwen3-Next-80B-A3B activates only 11 of 512 experts (3B of 81.3B parameters) per token \cite{qwen2025qwen3next}.}
+
+\paragraph{P2: Analytical roofline and effective bytes per token}
+\blueprint{\textbf{Claim:} Adapting analytical roofline modeling \cite{jiang2026vlaperf}, batch-1 decode throughput $T_{\mathrm{dec}}$ is upper-bounded by the ratio of effective memory bandwidth $B_{\mathrm{eff}}$ to the active weight and KV-cache bytes read per step (Eq.~\eqref{eq:roofline}--\eqref{eq:bandwidth}).
+\textbf{Numbers:} On our consumer reference platform (Fig.~\ref{fig:hierarchy}a), tier bandwidths span two orders of magnitude: $B_{\mathrm{VRAM}} = 936$\,GB/s, $B_{\mathrm{DRAM}} \approx 40$--$45$\,GB/s (DDR4-3200), $B_{\mathrm{PCIe}} = 32$\,GB/s (PCIe 4.0 x16), and $B_{\mathrm{NVMe}} \approx 7$\,GB/s.}
+
+\begin{equation}
+T_{\mathrm{dec}} \;\approx\; \frac{B_{\mathrm{eff}}}{\displaystyle \frac{b_w}{8}N_{\mathrm{act}} \;+\; \frac{b_{kv}}{8}\,2\,n_{\mathrm{kv}}d_h L_{\mathrm{ctx}}},
+\label{eq:roofline}
+\end{equation}
+\begin{equation}
+\frac{1}{B_{\mathrm{eff}}} \;=\; \sum_{i \in \mathcal{T}} \frac{\phi_i}{B_i},
+\qquad \sum_{i \in \mathcal{T}} \phi_i = 1,
+\label{eq:bandwidth}
+\end{equation}
+where $\mathcal{T}=\{\mathrm{VRAM},\mathrm{DRAM},\mathrm{PCIe},\mathrm{NVMe}\}$ and $\phi_i$ denotes the fraction of per-token bytes served from tier $i$.
+
+\paragraph{P3: Four distinct throughput regimes}
+\blueprint{\textbf{Claim:} Equations~\eqref{eq:roofline}--\eqref{eq:bandwidth} explain the four empirical decode regimes illustrated in Fig.~\ref{fig:hierarchy}b.
+\textbf{Numbers:} Pure VRAM execution reaches 72.9\,tok/s (30B MoE on RTX 3090); dual-Xeon AMX + 24\,GB GPU hybrid execution achieves 13.69\,tok/s on 671B \cite{chen2025ktransformers}; consumer GPU + DRAM offloading yields 5--10\,tok/s on 80B (Section~\ref{sec:poc}) and 1--3\,tok/s on 1.58-bit 671B \cite{unsloth2026deepseekv4}; and NVMe SSD paging collapses to 0.44\,tok/s \cite{suram2026cacheable}.}
+
+% =============================================================================
+% FIGURE 1 --- memory hierarchy + throughput regimes (spans both columns)
+% =============================================================================
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+    tier/.style={draw, rounded corners=2pt, fill=blue!6, minimum width=5.2cm,
+                 minimum height=0.55cm, align=center}]
+  \node[tier] (vram) {VRAM: 24\,GB, 936\,GB/s {\itshape\textcolor{black!55}{(T1/T2)}}};
+  \node[tier, below=1.6mm of vram] (pcie) {PCIe 4.0 x16: 32\,GB/s {\itshape\textcolor{black!55}{(T3/T4)}}};
+  \node[tier, below=1.6mm of pcie] (dram) {DDR4-3200 (2ch): 32\,GB, $\sim$40--45\,GB/s {\itshape\textcolor{black!55}{(T3/T5)}}};
+  \node[tier, below=1.6mm of dram] (nvme) {NVMe Gen4 SSD: $\sim$7\,GB/s {\itshape\textcolor{black!55}{(T3)}}};
+  \draw[-{Latex[length=1.4mm]}] ($(vram.south)+(-1.4,0)$) -- ($(pcie.north)+(-1.4,0)$);
+  \draw[-{Latex[length=1.4mm]}] ($(pcie.south)+(-1.4,0)$) -- ($(dram.north)+(-1.4,0)$);
+  \draw[-{Latex[length=1.4mm]}] ($(dram.south)+(-1.4,0)$) -- ($(nvme.north)+(-1.4,0)$);
+\end{tikzpicture}\\[1mm]
+{\scriptsize (a) Consumer memory hierarchy and the five optimization tiers (T1--T5).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=7.4cm, height=4.8cm,
+  xbar, bar width=4.5pt,
+  xlabel={Decode throughput (tok/s)},
+  symbolic y coords={{SSD (235B)},{24+128\,GB (671B)},{24+32\,GB (80B)},{Xeon+24\,GB (671B)},{3090 VRAM (30B)}},
+  ytick=data,
+  xmin=0, xmax=90,
+  tick label style={font=\scriptsize},
+  label style={font=\scriptsize},
+  nodes near coords, nodes near coords style={font=\tiny},
+  enlarge y limits=0.14,
+]
+\addplot coordinates {(0.44,{SSD (235B)}) (2,{24+128\,GB (671B)}) (7.7,{24+32\,GB (80B)}) (13.69,{Xeon+24\,GB (671B)}) (72.9,{3090 VRAM (30B)})};
+\end{axis}
+\end{tikzpicture}\\[1mm]
+{\scriptsize (b) Empirical decode regimes across memory tiers \cite{suram2026cacheable,chen2025ktransformers}.}
+\end{minipage}
+\caption{The consumer memory hierarchy (a) and the resulting decode throughput regimes (b). Every optimization tier in Section~\ref{sec:taxonomy} reduces the effective bytes moved per generated token (Eq.~\eqref{eq:roofline}), shifting execution upward in the bandwidth hierarchy.}
+\label{fig:hierarchy}
+\end{figure*}
+
+% =============================================================================
+% SECTION III --- TAXONOMY --- target 1.60 pages (5 x ~0.32)
+% =============================================================================
+\section{Taxonomy of Resource Management Across the Memory Hierarchy}
+\label{sec:taxonomy}
+
+\subsection{Tier 1: Sub-4-Bit Weight Quantization and Serialization}
+\label{sec:tier1}
+
+\paragraph{P1: Super-block arithmetic of K-Quants}
+\blueprint{\textbf{Claim:} In \texttt{llama.cpp}/GGUF \cite{ggml2026llamacpp}, K-Quants partition weights into super-blocks of $QK_K = 256$ elements subdivided into 16- or 32-weight sub-blocks with 4--6 bit quantized scales anchored by an FP16 super-scale (Eq.~\eqref{eq:bpw}).
+\textbf{Numbers:} Exact byte layouts yield 2.625\,bpw for \texttt{Q2\_K} (84\,B/256 weights), 3.4375\,bpw for \texttt{Q3\_K} (110\,B), 4.5\,bpw for \texttt{Q4\_K} (144\,B), and 6.5625\,bpw for \texttt{Q6\_K} (210\,B) \cite{ggml2026llamacpp}.}
+
+\begin{equation}
+\mathrm{bpw} \;=\; \frac{8\,\lvert\mathrm{block}\rvert}{QK_K},
+\qquad QK_K = 256.
+\label{eq:bpw}
+\end{equation}
+
+\paragraph{P2: Importance matrices, E8 lattices, and ternary 1.58-bit weights}
+\blueprint{\textbf{Claim:} Below 3\,bpw, uniform scalar rounding collapses; I-Quants combine a calibration-derived importance matrix (\texttt{imatrix}) with non-linear vector quantization over $E_8$-lattice codebooks, while ternary formats restrict weights to $\{-1,0,+1\}$ ($\log_2 3 \approx 1.58$\,bits).
+\textbf{Numbers:} \texttt{IQ2\_XXS} achieves 2.0625\,bpw and \texttt{IQ1\_S}/\texttt{IQ1\_M} reach 1.5625/1.75\,bpw \cite{ggml2026llamacpp}. Distinguish native ternary training in BitNet b1.58 (2.4B parameters trained on 4T tokens matching FP16 quality \cite{ma2025bitnet}) from post-training ternary codebook approximation (\texttt{IQ1\_M}).}
+
+\paragraph{P3: MXFP4-QAT and dynamic mixed precision}
+\blueprint{\textbf{Claim:} Because MoE models concentrate $>$95\% of parameters in routed experts, dynamic mixed precision keeps sensitive attention and router layers in 4--8 bits while aggressively compressing routed experts.
+\textbf{Numbers:} DeepSeek-V4-Flash (284B/13B) trains routed experts (96\% of weights) natively in MXFP4 \cite{deepseek2026v4}; Unsloth repacks these 1,328 tensors bit-exactly into GGUF ($\mathrm{KLD} \approx 0$, 100\% top-token agreement), shrinking total size to 103\,GB at 3-bit (\texttt{UD-IQ3\_XXS}) and 140.2\,GB for 671B DeepSeek-R1 at 1.58-bit (\texttt{UD-IQ1\_S}) \cite{unsloth2026deepseekv4}.}
+
+\paragraph{P4: Zero-copy GGUF serialization and fused register dequantization}
+\blueprint{\textbf{Claim:} GGUF aligns tensors to OS page boundaries so \texttt{llama.cpp} maps weights directly via \texttt{mmap()} without host-RAM duplication; weights traverse RAM and PCIe in compressed form and are dequantized on-the-fly inside GPU registers during matrix-vector multiplication \cite{ggml2026llamacpp}.
+\textbf{System hook:} Hooking \texttt{madvise(MADV\_WILLNEED)} into router evaluation prefetches expert pages asynchronously before \texttt{ggml\_mul\_mat\_id} executes \cite{waltgrace2026expertsniper}.}
+
+\subsection{Tier 2: KV-Cache Compression --- Theory versus Systems Reality}
+\label{sec:tier2}
+
+\paragraph{P1: Information-theoretic online quantization (TurboQuant)}
+\blueprint{\textbf{Claim:} For long contexts, the KV cache competes directly with expert weights for VRAM ($b_{kv}$ in Eq.~\eqref{eq:roofline}). TurboQuant \cite{zandieh2025turboquant} preconditions KV vectors with a random orthogonal rotation (inducing a concentrated Beta distribution) and applies a two-stage quantizer: $(b-1)$-bit MSE-optimal Lloyd--Max scalar quantization followed by a 1-bit Quantized Johnson--Lindenstrauss (QJL) transform on the residual to eliminate inner-product bias.
+\textbf{Numbers:} Achieves distortion within $\approx 2.7\times$ of Shannon's lower bound, yielding quality neutrality at 3.5\,bits/channel ($\sim 4.6\times$ compression vs.\ FP16) and marginal loss at 2.5\,bits \cite{zandieh2025turboquant}.}
+
+\paragraph{P2: Competing KV-cache compression paradigms}
+\blueprint{\textbf{Claim:} Alternative compressors trade theoretical optimality for simpler hardware execution.
+\textbf{Numbers:} PolarQuant transforms preconditioned vectors into polar angles without scale overhead ($>4.2\times$ compression) \cite{han2025polarquant}; KIVI applies tuning-free 2-bit asymmetric per-channel Key / per-token Value quantization ($2.6\times$ memory reduction, $2.35$--$3.47\times$ throughput) \cite{liu2024kivi}; KVQuant reaches $<$0.1 perplexity degradation at 3 bits for 1M context \cite{hooper2024kvquant}; and GEAR combines 4-bit quantization with low-rank + sparse error correction ($2.38\times$ throughput) \cite{kang2024gear}.}
+
+\paragraph{P3: Critical analysis --- why GGUF and production engines omit full TurboQuant}
+\blueprint{\textbf{Claim:} Despite TurboQuant's theoretical elegance, production engines (\texttt{llama.cpp}, Unsloth, vLLM) do not use its full rotation+QJL pipeline for static weights or default KV caches due to four systems bottlenecks:
+(i) \emph{Offline vs.\ Online:} Static model weights permit offline calibration (\texttt{imatrix} + $E_8$ lattices \cite{ggml2026llamacpp}), outperforming data-oblivious random rotation without runtime overhead.
+(ii) \emph{Hadamard Transform Overhead:} Fast Walsh--Hadamard transforms require $\mathcal{O}(d \log d)$ butterfly steps and cross-thread warp shuffles during attention decoding.
+(iii) \emph{Softmax Variance Amplification:} While 1-bit QJL is an unbiased estimator of inner products ($\mathbb{E}[\hat{z}] = z$), the convex exponential in $\mathrm{Softmax}(z)$ amplifies variance via Jensen's inequality ($\mathbb{E}[e^{\hat{z}}] > e^{\mathbb{E}[\hat{z}]}$).
+(iv) \emph{Tensor-Core Mismatch:} Non-contiguous Lloyd--Max lookup indices plus 1-bit QJL sketches require software unpacking before FlashAttention Tensor-Core execution.}
+
+\subsection{Tier 3: Expert Caching and Offloading Beyond LRU}
+\label{sec:tier3}
+
+\paragraph{P1: Natural routing locality and the LRU--Belady gap}
+\blueprint{\textbf{Claim:} When total expert weights exceed VRAM, VRAM acts as a cache over DRAM/SSD. Telemetry in \emph{Cacheable by Design} \cite{suram2026cacheable} shows natural temporal locality in MoE routing, yet reactive LRU eviction leaves a substantial gap to Belady's offline optimal algorithm (MIN).
+\textbf{Numbers:} Adjacent tokens reuse experts at $2.0\times$ random chance and 52.5\% of experts serve 95\% of traffic; at a 13.4\% VRAM budget on Qwen3, static pinning achieves 59.2\% hits, LRU reaches 65.9\%, and Belady's oracle achieves 79.1\% --- a 13.2\,pp gap (Eq.~\eqref{eq:beladygap}) \cite{suram2026cacheable}.}
+
+\begin{equation}
+\Delta_{\mathrm{Belady}} = H_{\mathrm{Belady}} - H_{\mathrm{LRU}}
+= 79.1\% - 65.9\% = 13.2\,\mathrm{pp}.
+\label{eq:beladygap}
+\end{equation}
+
+\paragraph{P2: The perplexity tax of locality-trained routers}
+\blueprint{\textbf{Claim:} Forcing routers to become ``cache-friendly'' during training via auxiliary temporal-locality losses is counterproductive \cite{suram2026cacheable}.
+\textbf{Numbers:} In pre-registered experiments on 137M and 340M MoEs, locality losses cut cache misses by up to 60\% but every hyperparameter configuration failed the $\le 1\%$ perplexity degradation gate (\emph{Perplexity Tax}), whereas combining mild locality with training-free cache-aware rerouting achieved $\sim$80\% miss reduction within $\le 3.4\%$ perplexity \cite{suram2026cacheable}.}
+
+\paragraph{P3: Closing the Belady gap via proactive lookahead prefetching}
+\blueprint{\textbf{Claim:} To approach Belady's future-aware bound without retraining, systems predict upcoming experts ahead of execution to overlap PCIe transfers with compute.
+\textbf{Numbers:} Early shortlist prefetching enabled desktop Mixtral-8x7B execution \cite{eliseev2023offloading}; ProMoE predicts experts from intermediate hidden states for $2.07$--$5.02\times$ decode speedups \cite{song2024promoe}; APEX places a confidence-based prefetch router before the attention block ($>$99\% overlap accuracy, $-26\%$ latency, $-41\%$ EDP) \cite{kanani2026apex}; Specter uses a quantized speculative draft model for multi-step expert lookahead ($1.50$--$1.88\times$ TPOT) \cite{wang2025specter}; FineMoE leverages prompt semantics ($-47\%$ latency, $+39\%$ hit rate) \cite{yu2025finemoe}; and MoE-Infinity exploits batch-1 activation sparsity for $3.1$--$16.7\times$ lower latency \cite{xue2024moeinfinity}.}
+
+\paragraph{P4: Adaptive-precision expert offloading}
+\blueprint{\textbf{Claim:} Rather than stalling on full-precision PCIe transfers during a cache miss, adaptive-precision systems store and stream less critical or cold experts at reduced bit-widths.
+\textbf{Numbers:} HOBBIT replaces secondary cache-miss experts with low-precision copies for up to $9.93\times$ decode speedup \cite{tang2024hobbit}, while MoE-APEX coordinates token-level dynamic loading, layer-level prefetching, and sequence-level cache policies on \texttt{llama.cpp} to achieve $1.34$--$9.75\times$ decode speedups on edge GPUs \cite{tang2026moeapex}.}
+
+\subsection{Tier 4: Router Mechanics --- Training versus Inference}
+\label{sec:tier4}
+
+\paragraph{P1: The training router is a load-balancing artifact}
+\blueprint{\textbf{Claim:} Why can inference engines drop or downgrade secondary experts without ruining accuracy? Game-theoretic analysis in \cite{mouzouni2026threephases} models MoE training as a mean-field congestion game, proving that the pretrained router is heavily shaped by load-balancing auxiliary losses rather than pure quality optimization.
+\textbf{Numbers:} Tracking effective congestion $\gamma_{\mathrm{eff}}$ across 20 checkpoints of OLMoE-1B-7B and OpenMoE-8B reveals three phases: Surge ($\gamma_{\mathrm{eff}}: 14 \to 39$ at 30K--40K steps), Stabilization (100K--400K), and Relaxation ($\gamma_{\mathrm{eff}}: 27 \to 9$ at 400K--1.2M) \cite{mouzouni2026threephases}.}
+
+\paragraph{P2: Context-faithful expert specialization}
+\blueprint{\textbf{Claim:} Load balancing masks true functional specialization among experts \cite{bai2025context}.
+\textbf{Evidence:} Using diagnostic \emph{Router Lens} probing, Bai et al.\ \cite{bai2025context} show that only a small subset of experts specializes in context faithfulness and grounding in deeper layers, whereas remaining top-$k$ selections contribute generic representations.}
+
+\paragraph{P3: Inference-time router steering and adaptation}
+\blueprint{\textbf{Claim:} Exploiting this training-vs.-inference mismatch enables runtime router steering that improves cache locality without full pretraining.
+\textbf{Numbers:} Training-free cache-conditional routing yields $2\times$ mobile speedups \cite{skliar2024cacheconditional}; CECAR \cite{cecar2026} and TollRoute \cite{tollroute2026} substitute missing experts with VRAM-resident experts whenever router logit margins fall within a safe threshold; AdapMoE prunes 25\% of activated experts via sensitivity gating for a $1.35\times$ speedup \cite{zhong2024adapmoe}; and post-training Cache-Aware Joint Router Adaptation boosts hit rates by $1.15$--$18.03$\,pp and cuts weight traffic by $4.6$--$53.3\%$ on Qwen3 \cite{wu2026cacheaware}.}
+
+\subsection{Tier 5: Heterogeneous CPU/GPU/NPU Co-Execution}
+\label{sec:tier5}
+
+\paragraph{P1: Hybrid CPU/GPU execution and Expert Deferral (KTransformers)}
+\blueprint{\textbf{Claim:} Instead of copying cold experts over PCIe for a single token, hybrid engines execute attention and shared layers on the GPU while computing cold MoE experts directly on the host CPU in DRAM \cite{chen2025ktransformers}.
+\textbf{Numbers:} KTransformers combines Intel AMX CPU kernels with asynchronous scheduling and \emph{Expert Deferral} (lifting CPU utilization from $<$75\% to $\sim$100\% for $+1.45\times$ throughput at $\le 0.5\%$ accuracy loss), achieving 286.55\,tok/s prefill and 13.69\,tok/s decode on DeepSeek-V3 (671B/37B, \texttt{Q4\_K\_M}) with a single 24\,GB GPU and dual-socket Xeon DDR5 \cite{chen2025ktransformers}.}
+
+\paragraph{P2: Neuron-cluster sparsity on consumer GPUs and NPUs}
+\blueprint{\textbf{Claim:} Fine-grained activation sparsity extends co-execution below the expert level to individual neuron clusters \cite{song2024powerinfer,xue2024powerinfer2}.
+\textbf{Numbers:} PowerInfer pins hot neurons in VRAM and computes cold neurons on the CPU for an $11.69\times$ speedup on an RTX 4090 \cite{song2024powerinfer}; PowerInfer-2 introduces a polymorphic neuron engine and I/O pipelining across smartphone NPU, CPU, and UFS flash to run a 47B MoE at 11.68\,tok/s ($27.8\times$ speedup) \cite{xue2024powerinfer2}.}
+
+\paragraph{P3: GPU-graph-resident expert caching in \texttt{llama.cpp}}
+\blueprint{\textbf{Claim:} Eliminating CPU-side synchronization overhead during dynamic expert paging is critical on consumer desktops \cite{ggml2026issue29949}.
+\textbf{Numbers:} Embedding a persistent GPU-resident LRU expert slot pool directly inside the \texttt{llama.cpp} compute graph (\texttt{\#29949}) accelerates host-offloaded MoE decoding on a 24\,GB GPU from 9.7\,tok/s to 37--50\,tok/s ($3.5$--$4\times$ speedup) \cite{ggml2026issue29949}.}
+
+% =============================================================================
+% SECTION IV --- QUANTITATIVE COMPARISON --- target 0.90 pages (incl. Table 1)
+% =============================================================================
+\section{Quantitative Literature Comparison}
+\label{sec:comparison}
+
+\paragraph{P1: Synthesizing Table~\ref{tab:master}}
+\blueprint{\textbf{Claim:} Table~\ref{tab:master} contrasts 12 representative frameworks across Tiers T1--T5, demonstrating that every reported speedup directly reflects a reduction in $\phi_{\mathrm{DRAM}} / \phi_{\mathrm{NVMe}}$ or $b_w / b_{kv}$ in Eq.~\eqref{eq:roofline}.
+\textbf{Highlights:} Cross-reference the complementary roles of T2 KV compression (\cite{zandieh2025turboquant,liu2024kivi,hooper2024kvquant}), T3 proactive/adaptive expert caching (\cite{suram2026cacheable,song2024promoe,tang2024hobbit,tang2026moeapex,xue2024moeinfinity}), and T1/T5 hybrid runtimes (\cite{chen2025ktransformers,xue2024powerinfer2,unsloth2026deepseekv4,ggml2026issue29949}).}
+
+\paragraph{P2: Feasibility boundaries across consumer memory budgets}
+\blueprint{\textbf{Claim:} Combining the GGUF weight footprints from Tier 1 with the caching dynamics of Tier 3 yields three concrete deployment regimes for a 24\,GB consumer GPU:
+(i) \emph{24\,GB VRAM + 32\,GB DDR4 (56\,GB total):} Practical ceiling at 30B--80B MoEs (\texttt{Qwen3-30B-A3B} \texttt{Q4\_K\_M} at 18.6\,GB in VRAM; \texttt{Qwen3-Next-80B-A3B} \texttt{Q2\_K} at 29.2\,GB with CPU-offloaded experts).
+(ii) \emph{24\,GB VRAM + 128\,GB RAM:} Sweet spot for 235B--284B MoEs at 3--4 bits (\texttt{Qwen3-235B} \texttt{Q3\_K\_M} at 112.4\,GB; \texttt{DeepSeek-V4-Flash} \texttt{UD-IQ3\_XXS} at 103\,GB \cite{unsloth2026deepseekv4}).
+(iii) \emph{671B Flagship Limit:} \texttt{DeepSeek-R1} (671B/37B) fits into 24\,GB + 128\,GB RAM only via 1.58-bit dynamic quantization (\texttt{UD-IQ1\_S}, 140.2\,GB) at 1--3\,tok/s, requiring server-grade AMX + DDR5 (KTransformers, 13.69\,tok/s \cite{chen2025ktransformers}) for interactive speeds.}
+
+\paragraph{P3: Resolving apparent contradictions in the literature}
+\blueprint{\textbf{Claim:} Critical evaluation requires resolving three apparent discrepancies across published studies in Table~\ref{tab:master}:
+(i) \emph{1.58-bit viability vs.\ Router Perplexity Tax:} Post-training weight quantization (\texttt{UD-IQ1\_S} \cite{unsloth2026deepseekv4}) preserves pre-learned routing topology and degrades gracefully via rounding noise, whereas locality-loss router training \cite{suram2026cacheable} alters token-to-expert assignment and triggers task degradation.
+(ii) \emph{Cache Hit-Rate Variance:} The 65.9\% LRU hit rate in \cite{suram2026cacheable} (at 13.4\% capacity on 235B) versus $\sim$85\% in \texttt{llama.cpp \#29949} \cite{ggml2026issue29949} (128 slots) reflects differing ratios of active-to-total experts.
+(iii) \emph{Hardware Baselines:} The 0.44\,tok/s worst case in \cite{suram2026cacheable} uses an 8\,GB GPU paging from NVMe SSD, validating Eq.~\eqref{eq:bandwidth} when $\phi_{\mathrm{NVMe}}$ dominates.}
+
+% =============================================================================
+% TABLE 1 --- master comparison (spans both columns; caption ABOVE per IEEE)
+% =============================================================================
+\begin{table*}[t]
+\caption{Quantitative Comparison of Representative Resource-Management Systems Across the Five Memory-Hierarchy Tiers (T1--T5).}
+\label{tab:master}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.10cm}
+  >{\raggedright\arraybackslash}p{2.95cm}
+  >{\raggedright\arraybackslash}p{2.65cm}
+  >{\raggedright\arraybackslash}p{2.85cm}
+  >{\raggedright\arraybackslash}p{3.25cm}
+  >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System / Paper} & \textbf{Tier \& Mechanism} & \textbf{Target Hardware} & \textbf{Max Model (Tot./Act.)} & \textbf{Throughput / Hit Rate} & \textbf{Quality Trade-Off} \\
+\midrule
+TurboQuant \cite{zandieh2025turboquant} & T2: KV vector quant.\ (rotation + Lloyd--Max + 1-bit QJL) & Hardware-agnostic & Model-agnostic (KV cache) & $4.6\times$ KV compression; $\approx 2.7\times$ Shannon bound & Quality-neutral at 3.5\,b/ch; marginal at 2.5\,b \\
+KIVI \cite{liu2024kivi} & T2: Asymmetric 2-bit KV (per-ch.\ K, per-token V) & Single GPU (batch 1--4) & LLaMA / Mistral (7B--13B) & $2.6\times$ memory reduction; $2.35$--$3.47\times$ throughput & Negligible degradation at 2\,bits \\
+KVQuant \cite{hooper2024kvquant} & T2: 3-bit KV (pre-RoPE, non-uniform, dense+sparse) & A100-80GB & LLaMA-7B (1M context) & $\sim 1.7\times$ speedup vs.\ FP16 & $<$0.1 PPL degradation at 3\,bits \\
+Cacheable by Design \cite{suram2026cacheable} & T3: Router telemetry; LRU vs.\ Belady; locality loss & 8\,GB GPU + NVMe SSD & Qwen3-235B (\texttt{Q4\_K\_M}, 134\,GB) & 0.44\,tok/s; LRU 65.9\% vs.\ Belady 79.1\% (13.4\% budget) & Locality loss fails $\le 1\%$ PPL gate; rerouting $\le 3.4\%$ \\
+ProMoE \cite{song2024promoe} & T3: Proactive lookahead prefetching from hidden states & Edge GPU + host DRAM & Mixtral-8x7B class & $2.20\times$ ($3.21\times$) prefill; $2.07\times$ ($5.02\times$) decode & Lossless (exact routing) \\
+HOBBIT \cite{tang2024hobbit} & T3: Mixed-precision cold expert offloading & Edge GPU + DRAM & Mixtral / DeepSeek class & Up to $9.93\times$ decode speedup & Accuracy preserved via logit threshold \\
+MoE-APEX \cite{tang2026moeapex} & T3: Adaptive precision (token/layer/sequence policy) & Single Consumer/Edge GPU & Mixtral / DeepSeek class & $1.34$--$9.75\times$ decode speedup & Accuracy preserved \\
+MoE-Infinity \cite{xue2024moeinfinity} & T3: Sparsity-aware expert cache \& activation tracing & Personal machines (1 GPU) & DeepSeek / Mixtral class & $3.1$--$16.7\times$ lower per-token latency & Lossless \\
+KTransformers \cite{chen2025ktransformers} & T5: AMX CPU MoE kernels, async sched., Expert Deferral & Dual Xeon 8452Y + 24\,GB GPU (382\,GB DDR5) & DeepSeek-V3/R1 671B/37B (\texttt{Q4\_K\_M}) & 286.55\,tok/s prefill; 13.69\,tok/s decode ($1.25$--$4.09\times$) & $\le 0.5\%$ avg.\ accuracy drop \\
+PowerInfer-2 \cite{xue2024powerinfer2} & T5: Neuron-cluster NPU/CPU hybrid + UFS I/O pipeline & Smartphone SoC (16\,GB RAM) & TurboSparse-Mixtral 47B/13B & 11.68\,tok/s decode ($27.8\times$ vs.\ SOTA) & Negligible degradation \\
+Unsloth GGUF + \texttt{llama.cpp} \cite{unsloth2026deepseekv4,ggml2026llamacpp} & T1: Dynamic mixed-precision; bit-exact MXFP4; \texttt{IQ1}--\texttt{Q8} & RTX 3090/4090 24\,GB + 64--128\,GB RAM & DeepSeek-R1 671B (140\,GB); V4-Flash 284B (103\,GB) & 1--3\,tok/s (R1 1.58b, 24\,GB); V4-Flash fits 128\,GB RAM & V4 \texttt{UD-Q8} $\mathrm{KLD}\approx 0$; R1 \texttt{IQ1\_S} degraded \\
+\texttt{llama.cpp} GPU-LRU \cite{ggml2026issue29949} & T3/T5: GPU-resident LRU slot pool in compute graph & 24\,GB Consumer GPU & Host-offloaded MoEs & $9.7 \to 37$--$50$\,tok/s decode ($3.5$--$4\times$) & Lossless \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% =============================================================================
+% SECTION V --- SYNTHESIS & 24 GB CASE STUDY --- target 1.15 pages
+% =============================================================================
+\section{Synthesis Case Study: Co-Designing for a 24\,GB Consumer GPU}
+\label{sec:poc}
+
+\paragraph{P1: How the five tiers connect --- why 1.58--2 bit quantization unlocks MoE caching}
+\blueprint{\textbf{Claim:} Sections~\ref{sec:tier1}--\ref{sec:tier5} are not isolated techniques; they form a tightly coupled co-design loop on a 24\,GB consumer GPU (e.g., NVIDIA RTX 3090, 936\,GB/s VRAM, 32\,GB/s PCIe 4.0, 32--128\,GB host RAM).
+\textbf{Core connection:} Because the training router selects secondary experts largely due to load-balancing congestion constraints (\cite{mouzouni2026threephases,bai2025context}, Tier 4) and retraining the router for locality incurs a prohibitive perplexity tax (\cite{suram2026cacheable}, Tier 3), inference systems must instead compress the byte footprint of secondary and cold experts down to 1.58--2 bits (\texttt{IQ1\_S}/\texttt{IQ2\_XXS}, Tier 1) via adaptive-precision offloading (\cite{tang2024hobbit,tang2026moeapex}, Tier 3). This simultaneously triples the number of experts that fit into the VRAM cache and slashes PCIe transfer latency on cache misses.}
+
+\paragraph{P2: The VRAM competition between KV cache and MoE expert cache}
+\blueprint{\textbf{Claim:} Within a fixed 24\,GB VRAM budget, shared attention weights, the growing KV cache (Tier 2), and the dynamic MoE expert cache (Tier 3) compete directly for capacity (Fig.~\ref{fig:offload_curve}).
+\textbf{Numbers:} At long contexts (32K--64K tokens), an uncompressed FP16 KV cache consumes 4--8\,GB of VRAM, crowding out cached MoE experts and forcing frequent PCIe/DRAM stalls ($\phi_{\mathrm{DRAM}}$ in Eq.~\eqref{eq:bandwidth}). Compressing the KV cache by $4.6\times$ to 3.5\,bits/channel via TurboQuant \cite{zandieh2025turboquant} or PolarQuant \cite{han2025polarquant} reclaims 3--6\,GB of VRAM directly for the GPU-resident expert slot pool \cite{ggml2026issue29949}, shifting the operating point upward toward Belady's 79.1\% hit-rate bound \cite{suram2026cacheable}.}
+
+\paragraph{P3: Practical model regimes on a 24\,GB RTX 3090 (Table~\ref{tab:poc})}
+\blueprint{\textbf{Claim:} Synthesizing verified GGUF footprints and system benchmarks yields four deployment regimes across consumer memory configurations (Table~\ref{tab:poc}):
+(i) \emph{In-VRAM Regime (30B MoE):} \texttt{Qwen3-30B-A3B} (30.5B/3.3B) in \texttt{Q4\_K\_M} (18.6\,GB) fits entirely in 24\,GB VRAM alongside a quantized KV cache, running at $>$70\,tok/s \cite{qwen2025qwen3,ggml2026llamacpp}.
+(ii) \emph{32\,GB DDR4 Offload Regime (47B--80B MoE):} On a standard 32\,GB DDR4 desktop (i9-12900K, AVX2), \texttt{Mixtral-8x7B} (\texttt{Q4\_K\_M}, 26.4\,GB) and \texttt{Qwen3-Next-80B-A3B} (\texttt{Q2\_K}, 29.2\,GB \cite{qwen2025qwen3next}) execute at 7--50\,tok/s by combining GPU-resident expert caching (\cite{ggml2026issue29949,tang2026moeapex}) with host DRAM offloading.
+(iii) \emph{128\,GB RAM Prosumer Sweet Spot (235B--284B MoE):} \texttt{DeepSeek-V4-Flash} (284B/13B, bit-exact MXFP4 + \texttt{UD-IQ3\_XXS} at 103\,GB \cite{deepseek2026v4,unsloth2026deepseekv4}) and \texttt{Qwen3-235B} (\texttt{Q3\_K\_M}, 112.4\,GB) run without SSD paging.
+(iv) \emph{671B Extreme Limit:} \texttt{DeepSeek-R1} (671B/37B) requires 1.58-bit dynamic quantization (\texttt{UD-IQ1\_S}, 140.2\,GB, 1--3\,tok/s \cite{unsloth2026deepseekv4}) or server-grade AMX co-execution (KTransformers, 13.69\,tok/s \cite{chen2025ktransformers}).}
+
+% =============================================================================
+% TABLE 2 --- Synthesized Deployment Regimes for a 24 GB Consumer GPU
+% =============================================================================
+\begin{table}[t]
+\caption{Synthesized Deployment Regimes for a 24\,GB Consumer GPU (RTX 3090/4090) Across Host Memory Tiers \cite{unsloth2026deepseekv4,suram2026cacheable,chen2025ktransformers,ggml2026issue29949}.}
+\label{tab:poc}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}Xrrrr@{}}
+\toprule
+\textbf{Model \& Quantization Tier} & \textbf{Weights} & \textbf{Min.\ Host} & \textbf{Active} & \textbf{Decode} \\
+ & (GB) & \textbf{RAM} & \textbf{Tiers} & (tok/s) \\
+\midrule
+Qwen3-30B-A3B (30.5B/3.3B, \texttt{Q4\_K\_M}) & 18.6 & 16\,GB & T1+T2 (VRAM) & $\sim$70--90 \\
+Mixtral-8x7B (46.7B/12.9B, \texttt{Q4\_K\_M}) & 26.4 & 32\,GB & T1+T3 (GPU-LRU) & 37--50 \\
+Qwen3-Next-80B (81.3B/3B, \texttt{Q2\_K}) & 29.2 & 32\,GB & T1+T3+T5 (CPU) & $\sim$7--10 \\
+Llama-4-Scout (109B/17B, \texttt{UD-IQ2\_XXS}) & 38.6 & 32--64\,GB & T1+T3 ($E_8$ VQ) & $\sim$8--15 \\
+DeepSeek-V4-Flash (284B/13B, \texttt{IQ3\_XXS}) & 103.0 & 128\,GB & T1 (MXFP4)+T3 & $\sim$10--18 \\
+Qwen3-235B-A22B (235B/22B, \texttt{Q3\_K\_M}) & 112.4 & 128\,GB & T1+T3+T4 & $\sim$5--12 \\
+DeepSeek-R1 (671B/37B, 1.58b \texttt{UD-IQ1\_S}) & 140.2 & 128\,GB & T1 (1.58b)+T5 & 1--3 \\
+DeepSeek-V3/R1 (671B/37B, \texttt{Q4\_K\_M}+AMX) & 404.4 & 382\,GB & T5 (KTransf.) & 13.69 \\
+Qwen3-235B (235B/22B, \texttt{Q4\_K\_M} on SSD) & 134.0 & 16\,GB & T3 (NVMe Page) & 0.44 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+% FIGURE 2 --- Analytical Roofline / Expert Cache vs. Throughput Synthesis
+% =============================================================================
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\columnwidth, height=5.0cm,
+  xlabel={Fraction of active MoE bytes served from VRAM ($\phi_{\mathrm{VRAM}}$)},
+  ylabel={Effective decode throughput (tok/s)},
+  xmin=0, xmax=1.0, ymin=0, ymax=95,
+  xtick={0,0.2,0.4,0.659,0.791,1.0},
+  xticklabels={0\%,20\%,40\%,{\textbf{66\%}},{\textbf{79\%}},100\%},
+  tick label style={font=\tiny},
+  label style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.03,0.96)}, anchor=north west, draw=black!30},
+  grid=major,
+  grid style={dashed, gray!30},
+]
+% Analytical roofline curves from Eq. (1)-(2) for a 30B-A3B / 80B-A3B class model (3.3B active)
+\addplot[thick, blue!80!black, domain=0:1, samples=50] {1000 / ( (1-x)*(1.86/0.042) + x*(1.86/0.936) + 11.5 )};
+\addlegendentry{4-bit weights (\texttt{Q4\_K\_M}, PCIe/DDR4)}
+\addplot[thick, red!80!black, dashed, domain=0:1, samples=50] {1000 / ( (1-x)*(0.93/0.042) + x*(0.93/0.936) + 11.5 )};
+\addlegendentry{Adaptive 2-bit cold experts (\cite{tang2026moeapex})}
+\draw[dotted, thick, black!70] (axis cs:0.659,0) -- (axis cs:0.659,95);
+\draw[dotted, thick, green!50!black] (axis cs:0.791,0) -- (axis cs:0.791,95);
+\end{axis}
+\end{tikzpicture}
+\caption{Analytical decode throughput from Eqs.~\eqref{eq:roofline}--\eqref{eq:bandwidth} on an RTX 3090 (936\,GB/s VRAM, 42\,GB/s DDR4) as a function of the VRAM cache hit rate $\phi_{\mathrm{VRAM}}$. Closing the 13.2\,pp gap between LRU (65.9\%) and Belady's oracle (79.1\%) \cite{suram2026cacheable} while compressing cold cache-miss experts to 2 bits (\cite{tang2026moeapex}) yields a super-linear speedup.}
+\label{fig:offload_curve}
+\end{figure}
+
+% =============================================================================
+% SECTION VI --- DISCUSSION, LIMITATIONS, CONCLUSION --- target 0.35 pages
+% =============================================================================
+\section{Discussion, Limitations, and Conclusion}
+\label{sec:discussion}
+
+\paragraph{P1: Multiplicative interaction of the five tiers}
+\blueprint{\textbf{Claim:} Our analysis shows that weight quantization (T1), KV-cache compression (T2), expert caching (T3), router steering (T4), and hybrid scheduling (T5) act multiplicatively on Eq.~\eqref{eq:roofline}: shrinking the KV cache by $4.6\times$ \cite{zandieh2025turboquant} frees VRAM to expand the expert cache, while adaptive precision \cite{tang2026moeapex} and cache-aware router adaptation \cite{wu2026cacheaware} compress the remaining 13.2\,pp Belady gap \cite{suram2026cacheable}.}
+
+\paragraph{P2: Hardware boundaries and threats to validity}
+\blueprint{\textbf{Claim:} Our case study highlights two hard consumer bottlenecks: (i) the 32\,GB host DRAM ceiling excludes 100B--235B models that require 64--128\,GB RAM, and (ii) consumer CPUs lacking Intel AMX (e.g., i9-12900K AVX2) cannot match the 13.69\,tok/s hybrid CPU throughput of dual-Xeon servers in KTransformers \cite{chen2025ktransformers}.}
+
+\paragraph{P3: Conclusion and future outlook}
+\blueprint{\textbf{Claim:} In 2026, local MoE deployment is governed by effective bytes moved per token rather than parameter count: 30B--80B MoEs run interactively on 24\,GB VRAM + 32\,GB DDR4, and 235B--284B MoEs on 128\,GB RAM \cite{unsloth2026deepseekv4}. Future work should integrate fused Hadamard KV-cache kernels with GPU-resident adaptive-precision expert caches (\cite{zandieh2025turboquant,tang2026moeapex,ggml2026issue29949}).}
+
+% =============================================================================
+% REFERENCES
+% =============================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

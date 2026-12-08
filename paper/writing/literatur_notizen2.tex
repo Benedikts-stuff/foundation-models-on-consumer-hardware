@@ -1,0 +1,388 @@
+% !TEX program = pdflatex
+% =============================================================================
+%  LITERATUR-NOTIZEN -- Arbeitsdokument zur Seminararbeit
+%  EML-Seminar (KIT): Resource Management for Foundation Models
+%
+%  AUTOMATISCHES LAYOUT (keine manuellen Nummern, keine manuelle Tabelle!):
+%    1. Neue Gruppe: \gruppe{<Hebel-Kurzname>}{<Überschrift>}
+%    2. Neues Paper:
+%         \paper{<Titel>}{<Venue · Link>}{<Typ>}{<Status>}
+%         Kurzfassung (Fließtext und/oder itemize-Liste)
+%         \notefeld   (oder \notelabel + itemize für getippte Notizen)
+%
+%  Typ-Symbole:  \symKern | \symPraxis | \symKontext
+%  Status:       \gelesen | \offen
+%  Links:        \arxiv{2504.12285} · \doi{10.xxxx/...} · \gh{org/repo} · \hf{user/repo}
+%  (Hinweis: Übersichtstabelle baut sich über .aux auf -> 2x kompilieren!)
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---- Kodierung (pdflatex) bzw. Unicode-Engines (XeLaTeX/Tectonic) ----------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[ngerman]{babel}
+
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}   % Times-artige Schrift (pdflatex + XeTeX)
+
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{needspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[normalem]{ulem}
+
+% ---- Farb- und Layout-System (sparsam: drei Grautöne + ein Akzent) ----------
+\definecolor{accent}{RGB}{0,63,92}     % tiefes Petrol: Nummern, Links, Regeln
+\definecolor{muted}{RGB}{100,100,100} % Meta-Zeilen, Marken
+\definecolor{hair}{RGB}{178,178,178}  % Schreiblinien, feine Trenner
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt}
+\setlength{\emergencystretch}{2em}   % verhindert Overfull-Zeilen bei langen Formel-/URL-Blöcken
+\setlength{\headheight}{14pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
+
+% ---- Kopfzeile: links Dokument, rechts Seitenzahl, haarfeine Linie ---------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Literatur-Notizen \textperiodcentered\ EML-Seminar}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\makeatletter
+\renewcommand{\headrule}{{\color{hair}\hrule width\headwidth height 0.3pt}}
+\makeatother
+
+% ---- Gruppen-Überschriften: schlicht, mit haarfeiner Linie darunter --------
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[{\vspace{2pt}\color{hair}\titlerule[0.5pt]}]
+\titlespacing*{\section}{0pt}{22pt}{8pt}
+
+% ---- Kompakte, klickbare Quellen-IDs (robust für .aux-Übersichtstabelle) ---
+\DeclareRobustCommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\DeclareRobustCommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\DeclareRobustCommand{\gh}[1]{\href{https://github.com/#1}{github.com/#1}}
+\DeclareRobustCommand{\hf}[1]{\href{https://huggingface.co/#1}{hf.co/#1}}
+\DeclareRobustCommand{\msep}{\textperiodcentered\ }
+
+% ---- Typ-Symbole & Status-Häkchen (robust für .aux) ------------------------
+\DeclareRobustCommand{\symKern}{\ensuremath{\bigstar}}
+\DeclareRobustCommand{\symPraxis}{\ensuremath{\langle\mkern-2mu/\mkern-2mu\rangle}}
+\DeclareRobustCommand{\symKontext}{\ensuremath{\circ}}
+\DeclareRobustCommand{\gelesen}{$\boxtimes$}
+\DeclareRobustCommand{\offen}{$\square$}
+
+% ---- Automatische Nummerierung & automatische Übersichtstabelle ------------
+\newcounter{papernr}
+\newcounter{litgruppe}
+\newcommand{\currenthebel}{}
+
+\makeatletter
+\gdef\@litrows{}
+\newcommand{\@addlitrow}[6]{%
+  \g@addto@macro\@litrows{#1 & \hyperref[paper:#1]{#2} & \leavevmode{\color{muted}#3} & #4 & #5 & #6 \\}%
+}
+\newcommand{\@addlitgap}{%
+  \g@addto@macro\@litrows{\addlinespace[5pt]}%
+}
+\newcommand{\printlitrows}{\@litrows}
+
+\newcommand{\gruppe}[2]{%
+  \gdef\currenthebel{#1}%
+  \stepcounter{litgruppe}%
+  \ifnum\value{litgruppe}>1
+    \protected@write\@auxout{}{\string\@addlitgap}%
+  \fi
+  \needspace{0.22\textheight}%
+  \section*{#2}%
+}
+
+\newcommand{\paper}[4]{%
+  % #1: Titel, #2: Meta/Quelle, #3: Typ-Symbol, #4: Status (\gelesen / \offen)
+  \stepcounter{papernr}%
+  \needspace{15\baselineskip}%
+  \vspace{16pt}%
+  \phantomsection
+  \label{paper:\thepapernr}%
+  \protected@write\@auxout{}{\string\@addlitrow{\thepapernr}{\unexpanded{#1}}{\unexpanded{#2}}{\currenthebel}{\unexpanded{#3}}{\unexpanded{#4}}}%
+  \begingroup
+    \parskip0pt
+    \noindent{\large\bfseries\color{accent}\thepapernr.\hspace{0.5em}}{\large\bfseries #1}\hfill{\small\color{muted}#4}\hspace{0.6em}{#3}\par
+    \vspace{1pt}%
+    \noindent{\small\color{muted}#2}\par
+  \endgroup
+  \vspace{3pt}%
+}
+\makeatother
+
+% ---- Notizfeld: dezente Marke + vier Schreiblinien (bleibt als Block zusammen) ----
+\newcommand{\notefeld}{%
+  \par
+  \needspace{100pt}%
+  \vspace{5pt}%
+  {\parskip0pt
+   \noindent{\footnotesize\color{muted}\scshape Notizen}\par
+   \vspace{4pt}%
+   \noteline\noteline\noteline\noteline
+   \par}%
+}
+\newcommand{\noteline}{\vspace{19pt}\noindent{\color{hair}\hrule height 0.4pt}\par}
+
+% ---- Nur die Marke, falls Notizen schon getippt sind -------------------------
+\newcommand{\notelabel}{%
+  \par
+  \vspace{6pt}%
+  {\parskip0pt\noindent{\footnotesize\color{muted}\scshape Notizen}\par}%
+  \vspace{2pt}%
+}
+
+% ---- Bullets: schlanke Halbgeviertstriche -----------------------------------
+\setlist[itemize]{label=\textendash,noitemsep,topsep=3pt,parsep=0pt,leftmargin=1.1em}
+
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent,citecolor=accent,unicode=true]{hyperref}
+\hypersetup{
+  pdftitle={Literatur-Notizen - Resource Management for Foundation Models},
+  pdfauthor={Benedikt},
+  pdfsubject={EML-Seminar (KIT): Literatur-Recherche},
+  pdfcreator={pdflatex},
+  pdfkeywords={LLM, Ressourcenmanagement, Quantisierung, KV-Cache, MoE, Speculative Decoding}
+}
+
+\begin{document}
+\thispagestyle{plain}
+
+% =============================================================================
+%  TITELBLOCK
+% =============================================================================
+\noindent{\fontsize{23}{27}\selectfont\bfseries Literatur-Notizen}\par
+\vspace{5pt}
+\noindent{\large EML-Seminar: Resource Management for Foundation Models}\par
+\vspace{6pt}
+\noindent{\color{black}\hrule height 1.1pt}
+\vspace{2pt}
+\noindent{\color{hair}\hrule height 0.4pt}
+\vspace{14pt}
+
+
+{\parskip0pt\noindent{\footnotesize\color{muted}\scshape Übersicht}\par}
+\vspace{6pt}
+{\footnotesize
+\renewcommand{\arraystretch}{1.15}%
+\noindent\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.6cm}lcc@{}}
+\toprule
+\textsc{Nr} & \textsc{Quelle} & \textsc{Venue \msep Link} & \textsc{Hebel} & \textsc{Typ} & \textsc{Gelesen} \\
+\midrule
+\printlitrows
+\bottomrule
+\end{tabularx}\par}
+\newpage
+
+
+% =============================================================================
+\gruppe{Hintergrund}{Hintergrund \& Roofline-Modell}
+% =============================================================================
+
+\paper{VLA-Perf}{Start-Paper \msep \arxiv{2602.18397}}{\symKontext}{\gelesen}
+Analytisches Roofline-Modell (Peak Compute vs.\ Memory Bandwidth, ca.\ 15--20\,\% Abweichung zu echten Messungen). Liefert uns die Formel für Section II, warum LLM-Decoding auf einer RTX 3090 komplett durch die Speicherbandbreite (936\,GB/s VRAM vs.\ 32\,GB/s PCIe / 42\,GB/s DDR4) limitiert ist.
+\notefeld
+
+\paper{Empirical Guidelines for Edge LLMs}{ACM TODAES 2025 \msep \arxiv{2406.03777}}{\symKontext}{\offen}
+Untersucht die grundlegenden Trade-offs beim Deployment von LLMs auf speicherbeschränkter Hardware (Kompression, Modellgröße vs.\ Quantisierung). Gut für die Einleitung (Section I).
+\notefeld
+
+\paper{MoE Inference Optimization Survey}{ACM CSUR 2026 \msep \doi{10.1145/3794845}}{\symKontext}{\offen}
+Umfassender Full-Stack-Survey (\arxiv{2412.14219}) derselben Gruppe wie MoE-APEX/HOBBIT (Liu, Tang et al.) über MoE-Inferenzoptimierung auf Model-, System- und Hardware-Ebene. Ideal als Related-Work-Abgrenzung in Section I, da wir gezielt auf Consumer-GPUs (24\,GB) und die 2026er Router-Forschung fokussieren.
+\notefeld
+
+
+% =============================================================================
+\gruppe{Quantisierung}{Hebel 1: Quantisierung von Gewichten (4, 3, 2, 1.58 Bit) \& KV-Cache}
+% =============================================================================
+
+\paper{llama.cpp \& GGUF Quantisierungsformate}{Empfohlen \msep \gh{ggml-org/llama.cpp}}{\symPraxis}{\gelesen}
+\begin{itemize}
+  \item \textbf{4-Bit \& 3-Bit (\texttt{K-Quants}):} Super-Blöcke à 256 Gewichte mit 6-Bit quantisierten Unterblock-Skalen (\texttt{Q4\_K} = 4,5\,bpw, \texttt{Q3\_K} = 3,44\,bpw, \texttt{Q2\_K} = 2,63\,bpw).
+  \item \textbf{2-Bit \& 1.58-Bit (\texttt{I-Quants}):} Nutzen Kalibrierungsdaten (\emph{Importance Matrix}, \texttt{imatrix}) + nichtlineare Vektor-Quantisierung über $E_8$-Gitter-Codebooks (\texttt{IQ2\_XXS} = 2,06\,bpw, \texttt{IQ1\_S} = 1,56\,bpw, \texttt{IQ1\_M} = 1,75\,bpw).
+  \item \textbf{Serialisierung \& Deserialisierung:} Seitenausgerichtete Tensoren (4\,KB Page Alignment) werden per \texttt{mmap()} ohne Kopieren eingeblendet und erst zur Laufzeit direkt in den GPU-Registern während der Matrix-Multiplikation entpackt (\emph{Fused Dequantization}).
+\end{itemize}
+\notelabel
+\begin{itemize}
+    \item Documentation for K-Quants: \url{https://github.com/iuliaturc/gguf-docs/blob/main/k-quants.md} $\rightarrow$ basically double quantization
+    \item Documentation for I-Quants: \url{https://github.com/iuliaturc/gguf-docs/blob/main/i-quants.md}
+    \item 1 Super block besteht aus 8 Blöcken. Der Scale des Superblocks quantisiert die scales der unterblöcke.
+    \item not all weights get quantized to the advertised bit width. Critical components receive higher precision
+    \item The size modifiers (S/M/L) control this precision allocation strategy
+    \item I-Quants: While previous methods used uniform scalar quantization, I-quants introduce vector quantization and the option to take weight importance into account when quantizing, uses vector quantization via codebook.
+\end{itemize}
+
+\paper{BitNet b1.58}{Empfohlen (1.58-Bit) \msep \arxiv{2504.12285}}{\symKontext}{\gelesen}
+Erklärt die Mathematik hinter 1,58 Bit: Ternäre Gewichte $\{-1, 0, +1\}$ haben genau $\log_2(3) \approx 1{,}585$\,Bit Entropie und ersetzen teure Gleitkomma-Multiplikationen durch reine Additionen/Subtraktionen. Wichtig: BitNet trainiert von Grund auf ternär (QAT), während GGUF (\texttt{IQ1\_S}/\texttt{IQ1\_M}) bestehende Modelle nachträglich (Post-Training) approximiert.
+\notelabel
+\begin{itemize}
+    \item Nicht interessant da GPU kein nativ support für 1,58 bit operationen $\rightarrow$ Sie sagen selber in Secktion \textit{5.1 GPU Inference} das auf GPU kein performance gain erreicht wird.
+    \item Ist ganze architektur, model muss also von grund auf so trainiert werden $\rightarrow$ nicht realistisch
+\end{itemize}
+
+\paper{TurboQuant}{ICLR 2026 \msep \arxiv{2504.19874}}{\symKern}{\gelesen}
+Online-Vektorquantisierung (insb.\ für den KV-Cache): (1) Zufällige orthogonale/Hadamard-Rotation verschmiert Ausreißer und zwingt Koordinaten in eine bekannte \textbf{Beta-Verteilung}; (2) Stufe 1 quantisiert mit $(b-1)$ Bits per MSE-optimalem Lloyd-Max-Quantisierer; (3) Stufe 2 wendet eine 1-Bit \textbf{QJL}-Transformation auf das Residual an, um den Skalarprodukt-Bias ($\langle q, k \rangle$) zu korrigieren ($\approx 2{,}7\times$ am Shannon-Limit, 3,5\,Bit/Kanal qualitätsneutral).
+\begin{itemize}
+  \item \textbf{Warum nutzt \texttt{llama.cpp}/GGUF das nicht standardmäßig?} (1) Bei statischen Gewichten ist Offline-Kalibrierung (\texttt{imatrix}) besser als blinde Online-Rotation; (2) $\mathcal{O}(d\log d)$ Hadamard-Overhead bremst GPU-Kernels um 8--15\,\%; (3) die 1-Bit-QJL-Varianz wird durch $\exp(z)$ im Softmax verstärkt (Jensensche Ungleichung); (4) kein nativer Tensor-Core-Support auf Ampere (RTX 3090).
+\end{itemize}
+\notelabel
+\begin{itemize}
+    \item Ist sehr gut da man Datenagnostisch unterwegs ist. Muss keine Kalibirerungsdaten sammeln.
+    \item Ampere-Architektur der RTX 3090 unterstützt kein natives FP8 oder NVFP4 in Hardware $\rightarrow$ hier lohnt sich der zusätzliche platz im RAM der durch Turboquant erzeugt wird. 
+    \item Sehr interssant gerade für rtx 3090 siehe \url{https://note.com/zephel01/n/nba6a9d000ab5?hl=en}: Llama.cpp turboquant forks: TheTom/turboquant\_plus: Metal/CUDA support, detailed documentation available oder spiritbuun/llama-cpp-turboquant-cuda: CUDA-optimized, high speed $\rightarrow$ bis zu 128K kontext möglich mit Qwen3.5-27B (Q4\_K\_M) und kaum geschwindigkeitsverlust.
+\end{itemize}
+
+\paper{KIVI (oder PolarQuant)}{Vergleichspunkt \msep \arxiv{2402.02750}}{\symKontext}{\offen}
+Zeigt den pragmatischen Gegenentwurf zu TurboQuant: Statt aufwendiger Zufallsrotation + QJL quantisiert KIVI den KV-Cache asymmetrisch auf 2 Bit (\emph{Keys per-channel}, \emph{Values per-token}), während PolarQuant Polarkoordinaten nutzt.
+\notefeld
+
+
+% =============================================================================
+\gruppe{MoE-Caching}{Hebel 2: Cacheable MoE, Router-Theorie \& Adaptive Precision}
+% =============================================================================
+
+\paper{Cacheable by Design?}{Start-Paper 2026 \msep \arxiv{2608.18261}}{\symKern}{\gelesen}
+\begin{itemize}
+  \item \textbf{Bandwidth Wall \& Lokalität:} Natürliche Sprache erzeugt zeitliche Lokalität im Router ($2\times$ höhere Wiederverwendung zwischen Nachbar-Tokens; 52,5\,\% der Experten decken 95\,\% der Anfragen ab).
+  \item \textbf{LRU vs.\ Belady's Oracle:} Bei 13,4\,\% Experten-Budget im VRAM schafft statisches Pinning 59,2\,\%, ein \textbf{LRU-Cache 65,9\,\%} und das theoretische Optimum (\textbf{Beladys Orakel}) \textbf{79,1\,\%} $\to$ es gibt eine Lücke von \textbf{13,2 Prozentpunkten}.
+  \item \textbf{Negative Result beim Router-Training:} Zwingt man den Router im Training per \emph{Locality Loss} zu weniger Expertenwechseln (Misses $-60\,\%$), bricht die Sprachqualität ein (\emph{Perplexity Tax} $>1\,\%$).
+\end{itemize}
+\notelabel
+\begin{itemize}
+    \item Baldy's Oracle kennt die kommenden token und kann daher die Experten perfekt im cache anordnen und pre-loaden.
+    \item Perplexity loss: Sprachqualität nimmt durch locality Loss massiv ab da der exerte im cache immer dem wirklich optimalen Experten vorgezogen wird.
+\end{itemize}
+
+\paper{Three Phases of Expert Routing}{Empfehlung \msep \arxiv{2604.04230}}{\symKern}{\gelesen}
+\emph{„Ist der Trainings-Router überhaupt der optimale Inferenz-Router?“} Modelliert MoE-Training als Congestion-Game (Parameter $\gamma_{\mathrm{eff}}$ ist congestion coefficient) über 3 Phasen (Surge $\to$ Stabilization $\to$ Relaxation). Weil der Router im Training durch den Load-Balancing-Loss gezwungen wird, alle Experten gleichmäßig auszulasten, wählt er oft Experten nur zur Lastverteilung statt zur Qualitätsmaximierung.
+\notelabel
+\begin{itemize}
+    \item Beobachtung: Traing teilt sich in 3 Stufen ein: Am Anfang eher load balancing, danach spezialisieren sich die Experten und zum schluss eine balance phase wo der router Qualität gehen balance eintauscht.
+    \item Trainierter Router ist gleich gut äquaivalent zu einer teperature scaled softmax.
+    \item Das Paper zeig eher was diese Temperatur bedeutet und nicht, was eine bessere routing strategie wäre.
+    \item Temperature ähnlich zu Congestion coefficient: Beide steuern die Gleichmäßigkeit der Verteilung.
+    \item Hoher Congestion Coefficient: Model Spezialisiert sich, nur die besten experten werden gewählt. Kleiner Congestion Coefficient: Das Modell ist ausbalanciert, jeder bekommen etwas ab.
+    \item \textbf{Central finding:} Änderung der MoE Router im Training in 3 Stufen: Surge, Stabilization, Relaxation.
+\end{itemize}
+
+\paper{Context Faithfulness \& Router Lens}{EMNLP 2025 \msep \href{https://aclanthology.org/2025.emnlp-main.1114}{ACL Anthology}}{\symKern}{\offen}
+Zeigt mit der Diagnosemethode \textbf{Router Lens}, dass nur ganz bestimmte Experten wirklich für die inhaltliche Kontexttreue (\emph{Context Faithfulness}) zuständig sind, während zweitrangige mitgewählte Experten (z.\,B.\ Platz 5--8 bei Top-8-Routing) ein Nebenprodukt des Load-Balancings sind.
+\notefeld
+
+\paper{MoE-APEX (HOBBIT)}{ASPLOS 2026 \msep \doi{10.1145/3779212.3790187}}{\symKern}{\gelesen}
+Verbindet unsere Quantisierungs-Kapitel (4/2/1.58 Bit) und die Router-Theorie direkt mit MoE-Caching auf \texttt{llama.cpp}: Da zweitrangige/kalte Experten weniger kritisch sind, speichert und überträgt \textbf{MoE-APEX} Experten in \textbf{adaptiver Präzision} (heiße/wichtige Experten in hoher Bitbreite im VRAM, kalte Cache-Miss-Experten in niedriger Bitbreite über PCIe), gesteuert über eine kostenbewusste Cache-Policy ($1{,}34$--$9{,}75\times$ Decode-Speedup).
+\notelabel
+\begin{itemize}
+    \item core innovation is to replace less critical cache-miss experts withlow-precision variants
+    \item \url{https://github.com/localai-org/apex-quant} oder \url{https://huggingface.co/mudler/Carnice-MoE-35B-A3B-APEX-GGUF}
+    \item replacing unimpor-tant experts with low-precision versions ist in dem fall besser als LRU caching
+    \item 1. Wählt den Experten mit der dazu passenden precision aus und lädt ihn aus dem RAM oder der SSD basierend auf dem token.
+    \item 2. Experten werden Effizient prefetched für nachfolgende Layer
+    \item 3. A sequence-level cost-aware expertcaching policy that explores the locality characteristics of MoE models along with the unique features of the mixed pre-cision experts
+    \item Wichtig: Trade off zwischen qualität und latenz bei Cache misses. Man lädt nur einen low precision expert wenn dieser unwichtig ist. Wichtige Experten werden immer in hoher präzision geladen. Sonst verliert man zu viel accuracy.
+    \item Gating output und Expert output sind stark positiv korreliert. Daher muss man für die expert importance computation nicht die experten gewichte laden, sondern einfach das Gating netz fragen.
+    \item Der input der aktuellen layer ist sehr ähnlich zu den inputs/outputes der folgenden layer. Daher nutzt man einfach den aktuelle gating input um die nächsten experten/layer zu predicten und zu prefetchen.
+    \item Die haben auch einen CPU-GPU cooperative computing mode to en-hance system flexibility and maximize hardware resourceutilization.
+\end{itemize}
+
+\paper{LRU-Cache in llama.cpp (Issue \#29949)}{Empfohlen \msep \href{https://github.com/ggml-org/llama.cpp/issues/29949}{Issue \#29949}}{\symPraxis}{\gelesen}
+Implementiert einen persistenten LRU-Experten-Slot-Pool direkt im GPU-Compute-Graph von \texttt{llama.cpp}, sodass einzelne aktive Experten ohne CPU-Synchronisations-Overhead dynamisch in den VRAM gecacht werden ($9{,}7 \to 37$--$50$\,tok/s Decode auf einer 24-GB-GPU).
+\notelabel
+\begin{itemize}
+    \item Nutzt LRU cache strategie
+    \item Anstatt das die CPU den cache verwaltet hat er Operationen zum Conpute Graph der GPU hinzugefügt mit der die GPU selber den cache verwaltet was deutlich schneller ist. 
+    \item The benefit only appears with \textbf{MTP} (\textbf{Multi token prediction} - nicht das gleiche wie Speculative decoding) multi-token verification batches (65.3 vs 59.6, \~10\%)
+    \item --moe-lru-slots N
+\end{itemize}
+
+\paper{llama-cpp-expert-sniper}{Empfohlen \msep \hf{waltgrace/llama-cpp-expert-sniper}}{\symPraxis}{\gelesen}
+Leichtgewichtiger Patch für \texttt{llama.cpp}: Sobald der Router die Experten-IDs ausgewählt hat, wird vor \texttt{ggml\_mul\_mat\_id} per \texttt{madvise(MADV\_WILLNEED)} das Betriebssystem angewiesen, die entsprechenden \texttt{mmap}-Speicherseiten asynchron vorzuladen.
+\notelabel
+\begin{itemize}
+    \item On GPU machines with abundant RAM (A100 251GB, RTX 3090 31GB), stock llama.cpp is faster — the OS page cache handles it. madvise helps specifically when system RAM < model size and layers are on CPU (ngl 0).
+\end{itemize}
+
+\paper{Auxiliary-Loss-Free Load Balancing}{DeepSeek-AI 2024 \msep \arxiv{2408.15664}}{\symKontext}{\offen}
+Ersetzt den klassischen Load-Balancing-Auxiliary-Loss durch einen dynamischen Bias pro Experte vor der Top-$K$-Wahl, der anhand der jüngsten Auslastung angepasst wird. Vermeidet interference gradients, schlägt sowohl Aux-Loss-Top-$K$ als auch Expert Choice (das unter kausalem Future-Token-Leakage leidet) und wird u.\,a.\ in DeepSeek-V3 genutzt.
+\notefeld
+
+\paper{Harder Tasks Need More Experts (Top-P)}{ACL/arXiv 2024 \msep \arxiv{2403.07652}}{\symKern}{\gelesen}
+Ersetzt starres Top-$K$-Routing durch ein konfidenzbasiertes Top-$P$-Schwellwert-Verfahren. Einfache Tokens laden weniger Experten (im Schnitt $\sim 1{,}76$ statt $2$), schwierige Tokens erhalten mehr Experten $\to$ leicht höhere Genauigkeit ($\approx +0{,}7\,\%$) bei unter $90\,\%$ der aktivierten Parameter. GitHub: \url{https://github.com/ZhenweiAn/Dynamic_MoE}
+\notelabel
+\begin{itemize}
+    \item conventional Top-2 routing across various benchmarks, achieving an average improvement of 0.7\% with less than 90\% activated parameters.
+    \item  findings also highlight a variation in the number of experts needed across different layers of the transformer model $\rightarrow$ siehe: \url{https://arxiv.org/abs/2608.15299}
+    \item Anzahl an aktivierten Experten nimmt mit vorran schreitendem training ab. Stimmt das mit den Beobachtungen aus dem "Three Phases of Expert Routing" paper überein?
+    \item Compute a probability distribution for selecting experts: Lineares Gating netzwerk wird darauf trianiert. Gegeben threshold $p$ wähle so die experten mit höchster wkeit so die Summe ihrer Wahrscheinlichkeiten den threshold exceeded.
+    \item Wollen die entropy dieser Verteilung minimieren damit das Modell nicht cheated und einfach ganz viele Experten aktiviert. Jeder token soll auf so wenig experten wie möglich fokussieren.
+    \item \textbf{Frage: } Lässt sich das im nachhinein anwenden? $\rightarrow$ Theoretisch ja. Wir müssen Model trianieren das Wahrscheinlichkeit ausgibt das Experte $e_i$ bei token $x$ ausgewählt wird. Hat dann halt aber starks Bias des gating netzwerks. -> \textbf{Cooles experiment} $\rightarrow$ Wurde bereits als ACL paper veröffentlicht und nennt sich expert pruning. Siehe \url{arXiv:2402.14800} aka "Not All Experts are Equal"
+    \item Nur Gating netzwerk Neu trainiern und Experten Freezen? -> \url{arXiv:2609.04895}
+\end{itemize}
+
+ \paper{Not All Experts are Equal (Dynamic Skipping)}{ACL 2024 \msep \arxiv{2402.14800}}{\symKern}{\offen}
+Post-Training Expert Pruning \& Dynamic Skipping ohne Nachtraining: Loggt auf einem kleinen Kalibrierungs-Datenset die Gating-Gewichte $w_0,
+w_1$ und setzt $\beta = \mathrm{Median}(w_1/w_0)$. Gilt zur Inferenzzeit $w_1 < \beta \cdot w_0$, wird der zweitrangige Experte komplettübersprungen.
+\notefeld
+    
+\paper{MAPLE}{2026 \arxiv{2608.15299}}{\symKern}{\gelesen}
+\begin{itemize}
+    \item 1. Pro Token (Harder Tasks / Top-P): Nicht jedes Token braucht gleich viele Experten.
+    \item 2. Pro Experte (Router Lens + MoE-APEX): Nicht jeder der Top-K Experten im selben Layer ist gleich kritisch (unwichtige in 2-Bit laden).
+    \item 3. Pro Layer (MAPLE): Nicht jeder Layer im Modell ist gleich empfindlich! Statt überall starr K Experten zu aktivieren, misst MAPLE die Layer-Sensitivität und verschiebt das Experten-Budget via geschlossener Formel + genetischer Verfeinerung weg von redundanten Layern hin zu empfindlichen Layern. Auf DeepSeek-MoE-16B schlägt MAPLE mit nur 75 \% Experten-Budget die originale 100 \%- Baseline – und weniger aktivierte Experten bedeuten direkt weniger Bytes pro Token aus RAM/SSD.
+\end{itemize}
+\notelabel
+\begin{itemize}
+    \item Im ähnlich zu "Harder Tasks Need More Experts": Anstatt die anzahl an experten basierend auf dem Token zu bestimmen, wir die anzahl anhand der sensitivity der Layer berechnet.
+    \item plug-andplay framework that reallocates the routed-expert budget heterogeneously across layers of any pretrained MoE LLM, without modifying weights or requiring retraining
+    \item Wie sensitivität finden: Experten der anderen layer ausser $l_i$ fix, expert count von $l_i$ variieren und validation accuracy, + 3 andere loss terms betrachten um sensitivität zu erfassen.
+    \item Optimierung über Genetic algorithm, wobei die kandidaten von sensitiven layern weniger starke mutationen bekommen.
+    \item Explizit gut performance für DeepSeek-MoE16B -> Warum?
+    \item Nutzen \textbf{SGLang}: \url{https://github.com/sgl-project/sglang}
+    \item 
+\end{itemize}
+
+\paper{CECAR: Cache \& Expert Co-Aware Routing}{NeurIPS 2026 \msep \arxiv{2611.20119}}{\symKern}{\offen}
+Koppelt Router und Experten-Cache auf Consumer-GPUs: Kombiniert einen ML-Cache-Predictor (Recency/Frequency) mit kleinen, schrankenbegrenzten Logit-Anpassungen (\emph{margin-bounded perturbations}) hin zu bereits im VRAM liegenden Experten und überspringt unwichtige uncached Experten. Erreicht auf \texttt{Qwen3-30B-A3B} (16\,GB GPU + SSD) bis zu $12{,}5$\,tok/s ($\sim 4{,}5\times$ vs.\ klassisches Offloading; schlägt reines Belady-Caching bei $\sim 5$\,tok/s).
+\notefeld
+
+
+% =============================================================================
+\gruppe{Spec-Exec}{Hebel 3: Speculative Execution \& Hybrid-Pipelines gegen die PCIe-Wall}
+% =============================================================================
+
+\paper{SpecExec}{NeurIPS 2024 \msep \arxiv{2406.02532}}{\symKern}{\gelesen}
+Nutzt das Roofline-Modell auf einer \textbf{RTX 3090} beim RAM-Offloading aus: Wenn Gewichte ohnehin langsam über PCIe geladen werden müssen, kostet es auf der GPU fast null Extrazeit, statt 1 Token direkt einen \textbf{Draft-Baum aus 256--2048 Kandidaten-Tokens parallel} zu prüfen. Ein kleines Draft-Modell im VRAM baut den Baum auf, das große Modell wird nur einmal pro Baum aus dem RAM gestreamt und akzeptiert 10--20 Tokens auf einen Schlag (\textbf{$10{,}6\times$ Speedup auf RTX 3090}, 100\,\% verlustfrei).
+\notelabel
+\begin{itemize}
+  \item Bei Normalen Speculative decoding stagnieren akzeptierte Tokens bei 10, egal wie viel mehr des Draft Model predicted
+  \item Außerdem macht es bei großen Modellen kaum einen unterschied ob jetzt 10 oder 1000 token paralell auf der GPU berechnet werden im verhältnis zur übertragungszeit der Gewichte vom RAM in den VRAM
+  \item Autoren nutzen Baumstruktur aus, ist aber schlecht für wechselnde kontexte
+  \item Nutzen zusätzlich noch parameter offloading. Geht weil die Parameter in fester reihenfolge gebraucht werden, man also zeitweise Parameter in den RAM abschieben kann
+  \item \textbf{Wenige Heavy hitter}: We also observe that sampling from modern LLMs often results in a few high-probability tokens that add up nearly to a probability of 1
+  \item Vorteil von SpecExec: Draft Tree muss keiner bestimmten verteilung folgen. Dafür gibt es aber niedrigere acceptance rates für predicted tokens.
+  \item For a small number of draft tokens (for instance, just one token), SpecExec is less effective than traditional speculative decoding
+  \item Medusa paper anschauen, self speculative decoding -> was ist das?
+  \item 
+\end{itemize}
+
+\paper{PowerInfer-2 (und PowerInfer)}{Kickoff-Folie \msep \arxiv{2406.06282}}{\symKern}{\offen}
+Zerlegt Berechnungen in feinkörnige \emph{Neuron-Cluster}: Häufig genutzte (\emph{hot}) Neuronen liegen fest im schnellen Speicher (VRAM/NPU), während selten genutzte (\emph{cold}) Neuronen direkt vor Ort von der CPU im RAM berechnet werden, kombiniert mit asynchronem I/O-Pipelining ($11{,}68$\,tok/s für ein 47B-MoE auf einem Smartphone; $11{,}69\times$ Speedup auf einer Desktop-GPU).
+\notefeld
+
+%\paper{Titel des neuen Papers}{Venue Jahr \msep \arxiv{xxxx.xxxxx}}{\symKontext}{\offen}
+%Kurzfassung: zwei bis vier Sätze, was das Paper macht und warum es für die
+%Seminararbeit relevant ist.
+%\notefeld
+
+\end{document}

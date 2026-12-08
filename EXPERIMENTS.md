@@ -981,7 +981,7 @@ Prefill: llama.cpp 1,792–1,859 tok/s, Maya 2,276–2,454 tok/s. Maya's peak VR
 
 **Conclusions**
 - **v3, as shipped, decodes at 92.3 tok/s** on the short prompts (mean of B1/B2), against 97.0 for v2 in the same session (−4.8 %). The repeats agree within 0.5 tok/s, and v2 reproduces E8's 97.4.
-- **Final against C0 (E6, 80.2 tok/s, KLD 0.00387):** +15 % decode and −51 % KLD (0.001882, E9), instead of the +21 % / −47 % reported for v2. The configuration still Pareto-dominates C0.
+- **Final against C0 (E6, 80.2 tok/s, KLD 0.00387):** +15 % decode and −51 % KLD (0.001882, E9), instead of the +21 % / −47 % reported for v2. ~~The configuration still Pareto-dominates C0.~~ **Correction (2026-12-08):** under the paper's definition (size and context capacity are axes) this is a trade, not dominance: the final file is 2.5 GB larger and holds 106K instead of 131K tokens (WRITING_MAP 0.2 item 2).
 - The head adds 1.5 % to the file but costs 4.8 % speed. A likely reason, not checked: the MTP drafter shares the output head, so the head is read for every draft step as well as for verification.
 - The 59K numbers vary by ±8 % between repeats of the same weights (88.1 vs 81.1), so they show no difference between v2 and v3.
 - Not repeated: C0 (E6) ran on another day on the pinned build. Its comparison with E15 crosses sessions.

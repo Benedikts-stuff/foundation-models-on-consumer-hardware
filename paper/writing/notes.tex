@@ -1,0 +1,99 @@
+    \documentclass[11pt,a4paper]{article}
+    \usepackage[utf8]{inputenc}
+    \usepackage[T1]{fontenc}
+    \usepackage[ngerman]{babel}
+    \usepackage{geometry}
+    \geometry{left=2.2cm, right=2.2cm, top=2.2cm, bottom=2.2cm}
+    \usepackage{enumitem}
+    \usepackage{booktabs}
+    \usepackage{tabularx}
+    \usepackage{microtype}
+    \usepackage{amsmath,amssymb}
+    \usepackage{hyperref}
+    \usepackage{parskip}
+
+    \title{\vspace{-1.5cm}\textbf{Themenvorschlag}\\
+    \large Resource Management for Foundation Models on Consumer Hardware}
+    \author{Benedikt Engel}
+    \date{\today}
+
+    \begin{document}
+    \maketitle
+    \vspace{-0.5cm}
+
+    \section{Zusammenfassung paper}
+
+    \begin{enumerate}[leftmargin=*]
+        \item \textbf{TurboQuant \url{https://arxiv.org/pdf/2504.19874} (\textit{Online Vector Quantization with Near-optimal Distortion Rate}, ICLR 2026) }
+        \begin{itemize}[noitemsep,topsep=2pt]
+            \item \textbf{Ziel:} Datenunabhängige Online-Quantisierung hochdimensionaler Vektoren (insb.\ LLM KV-Cache
+  und Gewichte) auf 2,5--3,5 Bit nahezu am theoretischen Shannon-Limit. Dadurch brauchen wir keinen Kalibirierungsdatensatz mehr.
+            \item \textbf{Zufallsrotation \& Beta-Verteilung:} Durch Multiplikation mit einer zufälligen orthogonalen Rotationsmatrix werden
+  Ausreißer gleichmäßig über alle Dimensionen verteilt. Die Koordinaten folgen dann einer bekannten \textbf{Beta-Verteilung}, sodass ohne Kalibrierungsdaten ein MSE-optimaler Skalar-Quantisierer (Lloyd-Max) genutzt werden kann (\texttt{TurboQuant\_mse}).
+            \item In hochdiemnsionalen räumen ist diese beta verteilung ähnlich zu Normalverteilung -> Werte sind nicht im Itervall [-1, 1] Gleichverteilt sondern in einem kleineren Intervall nahe 0 konzentriert. Da wir diese Verteilung kennen $\mathcal{N}(1, 1/d)$ brauchen wir keine Kalibirerung für zeropoint und scale mehr.
+            \item \textbf{Asymmetrische 2-Stufen-Quantisierung (\texttt{TurboQuant\_prod}):} Ein reiner MSE-Quantisierer ist \textit{biased} für Skalarprodukte $\langle q, k \rangle$ (Attention), während direkte \textit{unbiased} Quantisierer einer schlechteren theoretischen Fehlerschranke unterliegen. TurboQuant löst dies zweistufig:
+            \begin{enumerate}[noitemsep]
+                \item \textbf{Stufe 1 ($b-1$ Bits):} MSE-Quantisierung drückt die Norm des Restfehlers ( $r = k - \hat{k}_{\text{MSE}}$) exponentiell klein ($\propto 4^{-b}$).
+                \item \textbf{Stufe 2 ($1$ Bit):} Eine 1-Bit \textit{Quantized Johnson-Lindenstrauss (QJL)} Transformation auf dem Residual $r$
+  korrigiert den Bias und liefert einen \textbf{unbiased} Schätzer für das Attention-Skalarprodukt.
+            \end{enumerate}
+        \end{itemize}
+
+        \item \textbf{VLA-Perf \url{https://arxiv.org/pdf/2602.18397} (\textit{Analytical Performance Modeling for Vision-Language-Action Models})}
+        \begin{itemize}[noitemsep,topsep=2pt]
+            \item \textbf{Inhalt:} Analytisches, \textbf{Roofline-basiertes} Performance-Modell für robotische VLA-Modelle über verschiedene
+  Hardware-Plattformen (Edge bis Cloud), Netzwerk-Anbindungen und Pipeline-Designs (z.\,B.\ Autoregressiv vs.\ Diffusion Action Heads).
+            \item \textbf{Einordnung:} Bestimmt anhand von Peak Compute (FLOP/s) und Speicherbandbreite (GB/s) theoretische Performance-Schranken
+  (Abweichung zu realen Messungen ca.\ 15--20\,\%).
+            \item \textbf{Nutzen für mein Thema:} Die Methodik der \textbf{Roofline-Analyse} eignet sich ideal für die Einleitung, um rechnerisch
+  zu zeigen, warum LLM-Inferenz auf Consumer-Hardware komplett \textit{Memory-Bandwidth-Bound} ist.
+        \end{itemize}
+
+        \item \textbf{Cacheable by Design? \url{https://arxiv.org/pdf/2608.18261} (\textit{Training MoE Routers for Locality Against the Edge Memory-Bandwidth Wall}, 2026)}
+        \begin{itemize}[noitemsep,topsep=2pt]
+            \item \textbf{System-Messung \& Memory Wall:} Große Mixture-of-Experts (MoE) Modelle passen auf Consumer-Hardware nicht in den VRAM;
+  inaktive Experten liegen im System-RAM oder auf der NVMe-SSD. Das Nachladen über PCIe/SSD bildet den Hauptengpass (\textit{Memory-Bandwidth
+  Wall}).
+            \item \textbf{Warum LRU-Caching funktioniert:} Messungen mit \texttt{llama-moe-trace} zeigen, dass natürliche Sprache eine inhärente
+  zeitliche Routing-Lokalität aufweist ($2\times$ höhere Wiederverwendung zwischen benachbarten Tokens als Zufall). Ein einfacher \textbf{LRU-
+  Cache} im VRAM mit nur 13,4\,\% der Experten fängt bereits \textbf{66\,\% aller Zugriffe} ab.
+            \item \textbf{Router-Training (\textit{Pre-Registered Negative Result}):} Der Versuch, den Router über einen zusätzlichen
+  \textit{Locality Loss} explizit auf noch höhere Cache-Trefferraten zu trainieren, reduziert zwar die Cache-Misses um bis zu 60\,\%, scheitert
+  aber in allen Konfigurationen am Qualitätskriterium (\textbf{Perplexity Tax $>1\,\%$}). Man kann den Router nicht künstlich auf wenige gecachte
+  Experten zwingen, ohne die Modellqualität zu beschädigen.
+        \end{itemize}
+    \end{enumerate}
+
+    \section{Konkrete Vorschläge}
+
+    \textbf{Titel:}
+    \begin{itemize}[noitemsep,topsep=2pt]
+        \item \textit{Deploying Large Foundation Models on Consumer Hardware: Overcoming the Memory Wall via MoE Expert Caching and Near-Optimal Quantization} [Wahlweise auch andere Optimierungstechniken]
+    \end{itemize}
+
+    Auf Consumer-GPUs konkurrieren die gecachten MoE-Experten und der bei langen Kontexten stark
+    wachsende KV-Cache direkt um denselben knappen VRAM. Da \textit{Cacheable by Design} beweist, dass wir die Anzahl der genutzten Experten nicht
+    durch Router-Training reduzieren können (\textit{Perplexity Tax}), müssen wir stattdessen das Speichervolumen des KV-Caches und der Gewichte
+    mittels \textbf{TurboQuant} drastisch komprimieren. Dadurch wird im VRAM Platz frei, der \textbf{LRU-Cache für MoE-Experten} kann deutlich mehr
+    Experten halten, und die Cache-Hit-Rate steigt ohne Qualitätsverlust.
+
+    \section{Umfang}
+
+    \begin{itemize}[leftmargin=*]
+        \item \textbf{Option A: Fokus auf ein systematisches Literatur-Review}
+        \begin{itemize}[noitemsep]
+            \item Strukturierter Vergleich der Optimierungsmethoden (Quantisierung, Expert-Caching, I/O-Pipelining, CPU/GPU-Scheduling) anhand
+  von Papern (\textit{TurboQuant}, \textit{Cacheable by Design}, \textit{PowerInfer-2}, \textit{Qin et al.\ 2025}, ggf.\ \textit{LLM in a
+  flash}).
+            \item Erstellung einer Taxonomie und Vergleichstabelle: Welche Modellgrößen (z.\,B.\ 30B bis 235B+) werden durch welche Technik auf Consumer-/Edge-Hardware erreichbar?
+            \item Was ist das beste/größte/umfangreichste was wir aktuell auf Consumer Hardware erreichen können?
+        \end{itemize}
+        \item \textbf{Option B: Fokussiertes Review + kleine Fallstudie auf einer RTX 3090}
+        \begin{itemize}[noitemsep]
+            \item Literatur-Fokus eng auf \textit{Cacheable by Design} und \textit{TurboQuant} (mit \textit{VLA-Perf}/Roofline als theoretischer Rahmen). Also Fokussierung auf KV cache compression und Optimization von MoEs.
+            \item Ergänzt durch einen kleinen, praktischen Nachmess-Abschnitt (1--2 Plots) auf einer eigenen \textbf{RTX 3090 (24\,GB VRAM)} mittels \texttt{llama.cpp} / \texttt{llama-moe-trace} (z.\,B.\ Durchsatz und VRAM-Trade-off zwischen KV-Cache-Größe und gecachten MoE-Experten).
+            \item Optionale Implementierung eines Weiteren Optimierungsparadigmas zum vergleich oder einer Kombination der beiden.
+        \end{itemize}
+    \end{itemize}
+
+    \end{document}

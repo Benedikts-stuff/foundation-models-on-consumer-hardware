@@ -1,0 +1,319 @@
+% !TEX program = pdflatex
+% =============================================================================
+%  LITERATUR-NOTIZEN (Simples Layout: einfach \subsection + Stichpunkte)
+%  Neues Paper hinzufügen? Einfach irgendeinen \subsection-Block kopieren!
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{geometry}
+\geometry{left=2.2cm, right=2.2cm, top=2.0cm, bottom=2.0cm}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!70!black, urlcolor=blue!70!black, citecolor=red!70!black}
+\usepackage{parskip}
+
+% Kompakte Listen überall
+\setlist[itemize]{noitemsep, topsep=2pt, leftmargin=*}
+
+% Kurze Tags für die Priorität (optional hinter \subsection)
+\newcommand{\anker}{\textcolor{red!75!black}{\textbf{[Anker]}}}
+\newcommand{\skim}{\textcolor{blue!70!black}{\textbf{[Skim]}}}
+\newcommand{\refonly}{\textcolor{gray}{\textbf{[Ref]}}}
+
+\title{\vspace{-1.5cm}\textbf{Literatur-Notizen --- EML-Seminar (KIT)}}
+\author{Benedikt}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+% =============================================================================
+% VORLAGE ZUM KOPIEREN FÜR NEUE PAPER:
+%
+% \subsection{Kurztitel \cite{bib_key}}
+% \textbf{Link:} \url{https://...}\\
+% \textbf{Kurzfassung:} ...
+% \begin{itemize}
+%   \item Notiz 1...
+% \end{itemize}
+% =============================================================================
+
+
+% =============================================================================
+\section{Hintergrund \& Roofline-Modell (Section I \& II)}
+% =============================================================================
+
+\subsection{VLA-Perf \cite{jiang2026vlaperf} \skim}
+\textbf{Info:} Jiang et al. (2026) -- \url{https://arxiv.org/abs/2602.18397}\\
+\textbf{Kurzfassung:} Analytisches Roofline-Modell (Peak Compute vs.\ Memory Bandwidth, ca.\ 15--20\,\% Abweichung zu Messungen). Vorlage für unsere Gleichung (1)--(2), warum Decoding \emph{memory-bandwidth-bound} ist.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Empirical Guidelines for Edge LLMs \cite{qin2024empirical} \skim}
+\textbf{Info:} Qin et al. (ACM TODAES 2025, Kickoff-Folie) -- \url{https://arxiv.org/abs/2406.03777}\\
+\textbf{Kurzfassung:} Untersucht Trade-offs beim LLM-Deployment auf ressourcenbeschränkten Edge-Geräten (Kompression, Architekturwahl, RAG vs.\ Fine-Tuning).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Tier 1: Gewichts-Quantisierung \& GGUF-Serialisierung (Section III-A)}
+% =============================================================================
+
+\subsection{llama.cpp \& GGUF Quantisierung \cite{ggml2026llamacpp} \anker}
+\textbf{Info:} ggml-org (\texttt{ggml-common.h}, 2026) -- \url{https://github.com/ggml-org/llama.cpp}\\
+\textbf{Kurzfassung:}
+(1) \textbf{K-Quants:} Super-Blöcke à 256 Gewichte (\texttt{Q2\_K}=2,625\,bpw, \texttt{Q3\_K}=3,4375\,bpw, \texttt{Q4\_K}=4,5\,bpw, \texttt{Q6\_K}=6,5625\,bpw).
+(2) \textbf{I-Quants:} Importance Matrix (\texttt{imatrix}) + $E_8$-Lattice Vektor-Codebooks (\texttt{IQ2\_XXS}=2,0625\,bpw, \texttt{IQ1\_S}=1,5625\,bpw, \texttt{IQ1\_M}=1,75\,bpw).
+(3) \textbf{Laden \& Entpacken:} Seitenausgerichtetes Zero-Copy \texttt{mmap()} + Fused Register Dequantization im GPU-Kernel.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{BitNet b1.58 2B4T \cite{ma2025bitnet} \skim}
+\textbf{Info:} Ma et al. (2025) -- \url{https://arxiv.org/abs/2504.12285}\\
+\textbf{Kurzfassung:} Nativ ternär auf $\{-1, 0, +1\}$ ($\log_2(3) \approx 1{,}58$\,Bit) trainiertes 2,4B-Modell hält mit FP16 mit; ersetzt Multiplikationen durch Additionen. Kontrast zu Post-Training \texttt{IQ1\_M}.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{DeepSeek-V4 Technical Report \cite{deepseek2026v4} \refonly}
+\textbf{Info:} DeepSeek-AI (2026) -- \url{https://arxiv.org/abs/2606.19348}\\
+\textbf{Kurzfassung:} V4-Flash hat 284B gesamt / 13B aktiv. 96\,\% der Parameter stecken in den MoE-Experten, die nativ in MXFP4 trainiert wurden.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Unsloth DeepSeek-V4 Dynamic Quants \cite{unsloth2026deepseekv4} \refonly}
+\textbf{Info:} Unsloth AI (2026) -- \url{https://unsloth.ai/docs/models/deepseek-v4}\\
+\textbf{Kurzfassung:} Packt die nativen MXFP4-Experten (96\,\% des Modells) bit-exakt in GGUF um ($\mathrm{KLD}\approx 0$) und komprimiert Attention/Router flexibel (\texttt{UD-IQ3\_XXS}: 103\,GB; DeepSeek-R1 \texttt{UD-IQ1\_S}: 140,2\,GB).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{llama-cpp-expert-sniper \cite{waltgrace2026expertsniper} \refonly}
+\textbf{Info:} waltgrace (2026, vom Betreuer) -- \url{https://huggingface.co/waltgrace/llama-cpp-expert-sniper}\\
+\textbf{Kurzfassung:} Feuert direkt nach der Router-Auswahl vor \texttt{ggml\_mul\_mat\_id} den OS-Syscall \texttt{madvise(MADV\_WILLNEED)} auf die \texttt{mmap}-Seiten der gewählten Experten ab (OS-Prefetching).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Tier 2: KV-Cache-Kompression (Section III-B)}
+% =============================================================================
+
+\subsection{TurboQuant \cite{zandieh2025turboquant} \anker}
+\textbf{Info:} Zandieh et al. (ICLR 2026) -- \url{https://arxiv.org/abs/2504.19874}\\
+\textbf{Kurzfassung:} Zufällige orthogonale/Hadamard-Rotation $\to$ Koordinaten folgen einer bekannten Beta-Verteilung $\to$ Stufe 1: $(b-1)$-Bit Lloyd-Max (MSE) + Stufe 2: 1-Bit QJL auf dem Residual für erwartungstreue (unbiased) Skalarprodukte. $\approx 2{,}7\times$ am Shannon-Limit; qualitätsneutral bei 3,5\,Bit/Kanal ($4{,}6\times$ Kompression).
+\begin{itemize}
+  \item Praxis-Haken: $\mathcal{O}(d\log d)$ Hadamard-Overhead, Softmax-Varianz-Verstärkung durch $e^x$ (Jensen), kein direkter Tensor-Core-Support.
+  \item Notizen: 
+\end{itemize}
+
+\subsection{PolarQuant \cite{han2025polarquant} \skim}
+\textbf{Info:} Han et al. (2025) -- \url{https://arxiv.org/abs/2502.02617}\\
+\textbf{Kurzfassung:} Zufallsrotation + Transformation in Polarkoordinaten (quantisiert Winkel statt kartesischer Koordinaten, spart Skalen-Metadaten, $>4{,}2\times$ KV-Kompression).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{KIVI \cite{liu2024kivi} \skim}
+\textbf{Info:} Liu et al. (ICML 2024) -- \url{https://arxiv.org/abs/2402.02750}\\
+\textbf{Kurzfassung:} Rotationsfreie 2-Bit-KV-Quantisierung: Keys \emph{per-channel}, Values \emph{per-token} ($2{,}6\times$ weniger Speicher, $2{,}35$--$3{,}47\times$ Durchsatz).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{KVQuant \cite{hooper2024kvquant} \skim}
+\textbf{Info:} Hooper et al. (NeurIPS 2024) -- \url{https://arxiv.org/abs/2401.18079}\\
+\textbf{Kurzfassung:} 3-Bit-KV durch Per-Channel Keys \emph{Pre-RoPE} + nicht-uniforme Quantile + Dense-and-Sparse Ausreißer ($<0{,}1$ PPL-Verlust, 1M Kontext auf A100).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{GEAR \cite{kang2024gear} \skim}
+\textbf{Info:} Kang et al. (2024) -- \url{https://arxiv.org/abs/2403.05527}\\
+\textbf{Kurzfassung:} 4-Bit-KV + Low-Rank-Matrix + Sparse-Korrektur für den Quantisierungsfehler ($2{,}38\times$ Durchsatz).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Tier 3: Expert Caching, Offloading \& Speculative Execution (Section III-C)}
+% =============================================================================
+
+\subsection{Cacheable by Design? \cite{suram2026cacheable} \anker}
+\textbf{Info:} Suram (2026) -- \url{https://arxiv.org/abs/2608.18261}\\
+\textbf{Kurzfassung:} Qwen3-235B (134\,GB) auf 8\,GB GPU + SSD schafft nur 0,44\,tok/s. Natürliche Lokalität auf Qwen3-30B: $2\times$ Nachbar-Token-Reuse; bei 13,4\,\% Cache-Budget schafft statisches Pinning 59,2\,\%, \textbf{LRU 65,9\,\%} und \textbf{Belady's Oracle 79,1\,\%} (13,2\,pp Lücke). \emph{Negative Result:} Locality-Loss im Training senkt Misses um 60\,\%, scheitert aber immer am $\le 1\,\%$ Perplexity-Gate (\emph{Perplexity Tax}).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{MoE-APEX \cite{tang2026moeapex} \anker}
+\textbf{Info:} Tang et al. (ASPLOS 2026, vom Betreuer) -- \url{https://doi.org/10.1145/3779212.3790187}\\
+\textbf{Kurzfassung:} Adaptive Precision Expert Offloading auf \texttt{llama.cpp}: (1) Token-level dynamisches Laden (weniger wichtige Cache-Miss-Experten in niedriger Bitbreite über PCIe laden), (2) Layer-level Prefetching, (3) Sequence-level kostenbewusste Cache-Policy ($1{,}34$--$9{,}75\times$ Decode-Speedup).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{HOBBIT \cite{tang2024hobbit} \skim}
+\textbf{Info:} Tang et al. (2024, Vorläufer von MoE-APEX) -- \url{https://arxiv.org/abs/2411.01433}\\
+\textbf{Kurzfassung:} Ersetzt kalte Cache-Miss-Experten durch Niedrigpräzisions-Kopien + \emph{Least High-Precision Frequently Used} Cache-Policy (bis zu $9{,}93\times$ Decode-Speedup).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{SpecExec \cite{svirschevski2024specexec} \anker}
+\textbf{Info:} Svirschevski et al. (NeurIPS 2024, eigener Fund!) -- \url{https://arxiv.org/abs/2406.02532}\\
+\textbf{Kurzfassung:} Da beim RAM-Offloading über PCIe die Übertragungszeit dominiert und die RTX 3090 sich langweilt, baut ein kleines Draft-Modell im VRAM einen Baum aus 256--2048 Kandidaten-Tokens auf. Das große Modell wird nur einmal pro Baum aus dem RAM gestreamt, prüft alle Zweige parallel und akzeptiert 10--20 Tokens auf einen Schlag (\textbf{$10{,}6\times$ Speedup auf RTX 3090}, verlustfrei).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Specter \cite{wang2025specter} \skim}
+\textbf{Info:} Wang et al. (2025) -- \url{https://arxiv.org/abs/2511.14102}\\
+\textbf{Kurzfassung:} Kombiniert ein quantisiertes spekulatives Draft-Modell direkt mit MoE-Offloading als Multi-Step-Lookahead für zukünftige Experten ($1{,}50$--$1{,}88\times$ TPOT).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{ProMoE \cite{song2024promoe} \skim}
+\textbf{Info:} Song et al. (2024) -- \url{https://arxiv.org/abs/2410.22134}\\
+\textbf{Kurzfassung:} Sagt benötigte Experten der nächsten Schicht aus den aktuellen Hidden States voraus und lädt sie proaktiv über PCIe vor ($2{,}07$--$5{,}02\times$ Decode-Speedup).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{APEX (Prefetching) \cite{kanani2026apex} \skim}
+\textbf{Info:} Kanani et al. (2026) -- \url{https://arxiv.org/abs/2608.11688}\\
+\textbf{Kurzfassung:} Konfidenzbasierter Prefetch-Router bereits \emph{vor} dem Attention-Block ($>99\,\%$ Overlap-Genauigkeit, $-26\,\%$ Latenz).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{FineMoE \cite{yu2025finemoe} \skim}
+\textbf{Info:} Yu et al. (2025) -- \url{https://arxiv.org/abs/2502.05370}\\
+\textbf{Kurzfassung:} Nutzt Prompt-Semantik und feinkörnige Aktivierungsmuster für Experten-Prefetching ($-47\,\%$ Latenz, $+39\,\%$ Hit-Rate).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{MoE-Infinity \cite{xue2024moeinfinity} \skim}
+\textbf{Info:} Xue et al. (2024) -- \url{https://arxiv.org/abs/2401.14361}\\
+\textbf{Kurzfassung:} Sequenz-Level Activation Tracing + Sparsity-Aware Expert Cache für Batch-Size 1 auf PCs ($3{,}1$--$16{,}7\times$ geringere Latenz).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Mixtral-Offloading \cite{eliseev2023offloading} \skim}
+\textbf{Info:} Eliseev \& Mazur (2023) -- \url{https://arxiv.org/abs/2312.17238}\\
+\textbf{Kurzfassung:} Mixed-Precision Quantisierung + LRU-Cache + spekulatives Shortlist-Prefetching für Mixtral-8x7B auf Consumer-GPUs.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Tier 4: Router-Mechanik --- Training vs.\ Inference (Section III-D)}
+% =============================================================================
+
+\subsection{Three Phases of Expert Routing \cite{mouzouni2026threephases} \anker}
+\textbf{Info:} Mouzouni (2026, vom Betreuer) -- \url{https://arxiv.org/abs/2604.04230}\\
+\textbf{Kurzfassung:} Modelliert MoE-Routing im Training als \emph{Congestion Game} (Stau-Parameter $\gamma_{\mathrm{eff}}$) über 3 Phasen: Surge ($\gamma_{\mathrm{eff}}: 14 \to 39$), Stabilization, Relaxation ($\gamma_{\mathrm{eff}}: 27 \to 9$). Zeigt, dass der Trainings-Router auf gleichmäßige GPU-Auslastung (Load Balance) statt auf reine Qualität optimiert ist.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Context Faithfulness \& Router Lens \cite{bai2025context} \anker}
+\textbf{Info:} Bai et al. (EMNLP 2025, vom Betreuer) -- \url{https://aclanthology.org/2025.emnlp-main.1114}\\
+\textbf{Kurzfassung:} Identifiziert mittels \emph{Router Lens}, dass nur wenige Experten für Kontexttreue (\emph{Context Faithfulness}) verantwortlich sind, während andere wegen Load-Balancing mitgewählt werden.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Cache-Aware Joint Router Adaptation \cite{wu2026cacheaware} \skim}
+\textbf{Info:} Wu et al. (2026) -- \url{https://arxiv.org/abs/2609.04895}\\
+\textbf{Kurzfassung:} Post-Training Adaptation eines \emph{Temporal Routers} auf Qwen3/GPT-OSS: Steigert die Hit-Rate um $+1{,}15$ bis $+18{,}03$\,pp und senkt den Gewichts-Traffic um $-4{,}6\,\%$ bis $-53{,}3\,\%$ ohne Genauigkeitsverlust.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Mixture of Cache-Conditional Experts \cite{skliar2024cacheconditional} \skim}
+\textbf{Info:} Skliar et al. (Qualcomm, 2024) -- \url{https://arxiv.org/abs/2412.00099}\\
+\textbf{Kurzfassung:} Konditioniert das Routing zur Laufzeit direkt auf den aktuellen Cache-Zustand ($2\times$ Speedup auf Mobile).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{AdapMoE \cite{zhong2024adapmoe} \skim}
+\textbf{Info:} Zhong et al. (2024) -- \url{https://arxiv.org/abs/2408.10284}\\
+\textbf{Kurzfassung:} Aktiviert adaptiv weniger Experten pro Token je nach Sensitivität ($-25\,\%$ aktivierte Experten, $1{,}35\times$ Speedup).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{CECAR \cite{cecar2026} \& TollRoute \cite{tollroute2026} \refonly}
+\textbf{Info:} NeurIPS 2026 / OpenReview 2026\\
+\textbf{Kurzfassung:} Training-free Cache-Aware Rerouting: Ersetzen einen fehlenden Experten zur Laufzeit durch einen im VRAM-Cache liegenden Experten, solange die Router-Logit-Differenz klein ist.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Tier 5: Heterogenes CPU/GPU/NPU-Scheduling \& Modelle (Section III-E)}
+% =============================================================================
+
+\subsection{KTransformers \cite{chen2025ktransformers} \anker}
+\textbf{Info:} Chen et al. (SOSP 2025) -- \url{https://doi.org/10.1145/3731569.3764843}\\
+\textbf{Kurzfassung:} Attention/MLA auf der GPU, kalte MoE-Experten auf der CPU (Intel AMX Kernels) + \emph{Expert Deferral} ($+1{,}45\times$ Durchsatz bei $\le 0{,}5\,\%$ Verlust). Schafft 13,69\,tok/s Decode und 286,55\,tok/s Prefill auf DeepSeek-V3 (671B) mit 24\,GB GPU + Dual-Xeon DDR5.
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{PowerInfer-2 \cite{xue2024powerinfer2} \& PowerInfer \cite{song2024powerinfer} \anker}
+\textbf{Info:} Xue et al. (2024, Kickoff-Folie) / Song et al. (SOSP 2024) -- \url{https://arxiv.org/abs/2406.06282}\\
+\textbf{Kurzfassung:} Hot/Cold Neuron-Cluster Split zwischen GPU/NPU und CPU + Flash-I/O-Pipelining (47B-MoE mit 11,68\,tok/s auf Smartphone, $27{,}8\times$ Speedup; $11{,}69\times$ auf RTX 4090).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{llama.cpp GPU-Resident LRU Cache (Issue \#29949) \cite{ggml2026issue29949} \refonly}
+\textbf{Info:} ggml-org (2026, vom Betreuer) -- \url{https://github.com/ggml-org/llama.cpp/issues/29949}\\
+\textbf{Kurzfassung:} Baut einen persistenten LRU-Experten-Slot-Pool direkt in den GPU-Compute-Graph von \texttt{llama.cpp} ($9{,}7 \to 37$--$50$\,tok/s Decode auf 24-GB-GPU).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+\subsection{Modell-Referenzen: DeepSeek-V3 \cite{deepseek2024v3}, Qwen3 \cite{qwen2025qwen3,qwen2025qwen3next} \refonly}
+\textbf{Kurzfassung:} DeepSeek-V3/R1 (671B/37B), Qwen3-235B-A22B (235B/22B), Qwen3-30B-A3B (30,5B/3,3B), Qwen3-Next-80B-A3B (81,3B/3B, 512 Experten, 11 aktiv).
+\begin{itemize}
+  \item Notizen: 
+\end{itemize}
+
+
+% =============================================================================
+\section{Neue Paper (Einfach per Copy-Paste erweitern)}
+% =============================================================================
+
+\subsection{Beispiel-Vorlage für neues Paper}
+\textbf{Link:} \url{https://...}\\
+\textbf{Kurzfassung:} Worum geht es?
+\begin{itemize}
+  \item Notiz 1...
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

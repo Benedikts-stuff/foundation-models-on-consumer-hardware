@@ -32,3 +32,21 @@ __pycache__/
 
 # Latex build stuff
 paper/build/
+
+# LaTeX build files of the paper drafts (paper/writing/, built with latexmk / LaTeX Workshop)
+/paper/writing/**/*.aux
+/paper/writing/**/*.bbl
+/paper/writing/**/*.blg
+/paper/writing/**/*.fdb_latexmk
+/paper/writing/**/*.fls
+/paper/writing/**/*.log
+/paper/writing/**/*.out
+/paper/writing/**/*.toc
+/paper/writing/**/*.synctex.gz
+/paper/writing/**/*.synctex(busy)
+/paper/writing/**/comment.cut
+/paper/writing/**/build/
+# compiled drafts; the figure PDFs in acm/figures/ stay tracked
+/paper/writing/*.pdf
+/paper/writing/acm/paper.pdf
+/paper/writing/knuth_mathematical_writing_guide.pdf

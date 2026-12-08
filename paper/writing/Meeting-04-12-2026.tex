@@ -1,0 +1,722 @@
+\documentclass[a4paper,11pt]{article}
+% Seitenränder (DIN A4, optimiert für Mitschriften)
+\usepackage[a4paper, top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm]{geometry}
+
+% Schriftart, Umlaute & Sprache (pdfLaTeX-kompatibel)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+
+% Gängige Mathematik-Pakete
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+
+\usepackage{cite}
+
+% Farben & Tabellen
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[edges]{forest}
+
+% Listen & Verlinkungen
+\usepackage{enumitem}
+\setlist[itemize]{label=-, topsep=4pt, itemsep=2pt}
+\usepackage[colorlinks=true, linkcolor=accentblue, urlcolor=accentblue]{hyperref}
+
+% Farbpalette für Notizen
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slategray}{HTML}{475569}
+\definecolor{tableheader}{HTML}{E2E8F0}
+\definecolor{rowtint}{HTML}{F8FAFC}
+\definecolor{notegreen}{HTML}{15803D}
+\definecolor{warnred}{HTML}{B91C1C}
+
+% Theorem- & Definitions-Umgebungen für Vorlesungen
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{satz}{Satz}[section]
+\newtheorem{beispiel}{Beispiel}[section]
+
+% Absätze ohne Einzug mit sauberem Abstand
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newtheorem{theorem}{Theorem}
+
+\forestset{
+  taxonomy/.style={
+    for tree={
+      folder,
+      grow'=0,
+      fit=band,
+      font=\small,
+      inner sep=1.5pt,
+      l sep=0.9em,
+      s sep=1.2pt,
+      edge={black!45},
+    },
+    where level=0{font=\small\bfseries}{},
+    where level=1{font=\small\bfseries}{},
+    where level=2{font=\small\itshape}{},
+  }
+}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\tagnote}[1]{\textcolor{black!55}{\footnotesize[#1]}}
+
+\begin{document}
+
+\section{What ``best'' means}
+\label{sec:best}
+
+We fix a consumer hardware target $H = (M_{\mathrm{VRAM}}, M_{\mathrm{RAM}}, M_{\mathrm{disk}})$, batch size $B=1$ and a context length $L_{\mathrm{ctx}}$. A \emph{configuration} $c$ is a model together with its compression settings and runtime. We first define the three quantities we optimize, then \emph{usability} as a set of constraints, and finally ``best'' as Pareto optimality among usable configurations.
+
+\begin{definition}[Model Size]
+Model size is characterized by the total parameter count $N_{\mathrm{total}}$, the parameters active per forward pass $N_{\mathrm{act}}$ (with $N_{\mathrm{act}} < N_{\mathrm{total}}$ for mixture-of-experts models), and two footprints. The static footprint is
+\[
+  S_{\mathrm{weights}} \approx \tfrac{b_w}{8}\, N_{\mathrm{total}} \quad \text{bytes}
+\]
+at effective bit-width $b_w$. The total footprint at context length $L_{\mathrm{ctx}}$ is
+\[
+  S_{\mathrm{total}}(L_{\mathrm{ctx}}) = S_{\mathrm{weights}} + S_{\mathrm{KV}}(L_{\mathrm{ctx}}) + S_{\mathrm{buf}},
+\]
+
+% runtime Buffers fliegen aus dokumentationsgründen wahrscheinlich wieder raus. 
+where $S_{\mathrm{KV}}$ is the inference state (KV cache and recurrent state) and $S_{\mathrm{buf}}$ the \textcolor{red}{runtime buffers}. The \emph{context capacity} $L_{\max}$ is the largest $L_{\mathrm{ctx}}$ for which $S_{\mathrm{total}}$ fits on $H$.
+\end{definition}
+
+\begin{definition}[Inference Speed]
+For a prompt of length $L_{\mathrm{ctx}}$, inference speed is measured by the prefill throughput $T_{\mathrm{pref}}$ (equivalently the time to first token, $\mathrm{TTFT}$) and the steady-state decode throughput $T_{\mathrm{dec}}$ in $\mathrm{tok/s}$ (equivalently $\mathrm{TPOT} = 1/T_{\mathrm{dec}}$). \textcolor{red}{Maybe we have to consider answer speed as well because of the experiment inkling 2 mini vs qwen3.8-27b. Maybe in the usability part. }
+\end{definition}
+
+\begin{definition}[Quality]
+Quality has two parts. \emph{Fidelity} is the mean KL divergence $D = \mathrm{KL}(P_{\mathrm{ref}} \,\|\, P_c)$ between the next-token distributions of a reference configuration and of $c$, measured at a stated context length. The reference is the highest-precision configuration of the same model that can be run for evaluation (FP16/BF16 where possible, otherwise 8-bit). \emph{Task capability} $Q$ is the score on downstream benchmarks (reasoning, coding, tool calling).
+\end{definition}
+
+\begin{definition}[Usability]
+A configuration $c$ is \emph{usable} on $H$ at context length $L_{\mathrm{ctx}}$ iff three constraints hold simultaneously:
+\begin{enumerate}
+  \item \textbf{Feasibility:} every part of $S_{\mathrm{total}}(L_{\mathrm{ctx}})$ is placed in a memory tier of $H$ without exceeding its capacity, and all required operators are supported by the runtime on $H$.
+  \item \textbf{Interactivity:} $\mathrm{TTFT} \le \mathrm{TTFT}_{\max}$ and $T_{\mathrm{dec}} \ge T_{\min}$.
+  \item \textbf{Bounded degradation:} $D \le \tau_D$ for a stated threshold $\tau_D$.
+\end{enumerate}
+We write $\mathcal{U}$ for the set of usable configurations.
+\end{definition}
+
+Quality thus enters twice: the bound $\tau_D$ decides whether a configuration is admitted, and $Q$ ranks the admitted ones.
+
+\begin{definition}[Pareto Optimality and ``Best'']
+A configuration $c \in \mathcal{U}$ is \emph{Pareto-optimal} if there is no $c' \in \mathcal{U}$ with
+\[
+  Q(c') \ge Q(c), \qquad T_{\mathrm{dec}}(c') \ge T_{\mathrm{dec}}(c), \qquad S_{\mathrm{total}}(c') \le S_{\mathrm{total}}(c),
+\]
+and at least one of the three inequalities strict. For a fixed hardware target and fixed thresholds, the \emph{best} configuration is the one in $\mathcal{U}$ that maximizes $Q$.
+\end{definition}
+
+Table~\ref{tab:criteria} lists how each quantity is measured. \emph{Deployability} is not an optimization axis; it is reported as a tag for every technique.
+
+\begin{table}[h]
+\centering
+\caption{Measured quantities and reported tags.}
+\label{tab:criteria}
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+\toprule
+Criterion & Sub-criterion & Measured as \\
+\midrule
+\multirow{3}{*}{\textbf{Size}}
+  & Static footprint & $S_{\mathrm{weights}}$ (GB) \\
+  & Total footprint & $S_{\mathrm{total}}$: peak VRAM and RAM at $L_{\mathrm{ctx}}$ \\
+  & Context capacity & $L_{\max}$ on $H$ \\
+\midrule
+\multirow{3}{*}{\textbf{Speed}}
+  & Prefill & $T_{\mathrm{pref}}$, $\mathrm{TTFT}$ \\
+  & Decode & $T_{\mathrm{dec}}$ \\
+  & Time to solution & Wall-clock time per task \\
+\midrule
+\multirow{2}{*}{\textbf{Quality}}
+  & Fidelity & $D$ at short and long context \\
+  & Task capability & $Q$: coding, reasoning and tool-calling scores \\
+\midrule
+\multirow{3}{*}{\textbf{Deployability} (tag)}
+  & Intervention cost & Training-free, calibration-only, fine-tuning, or pretraining \\
+  & Availability & Mainline runtime, fork, or research code only \\
+  & Setup and stability & Steps needed to run; failures in a long session \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each technique is graded by its effect on Size, Speed and Quality (better, neutral, worse) together with its Deployability tags, which gives one comparable row per paper.
+
+\section{Taxonomy of optimization techniques}
+\label{sec:taxonomy}
+
+Figure~\ref{fig:taxonomy} sorts the techniques by a single principle. Level~1 names
+\emph{what is acted on}; Level~2 names \emph{how}. Each entry appears once, under its
+primary object. A second aspect or a training requirement is given as a tag in brackets.
+Filled bullets ($\bullet$) mark techniques exercised on our RTX~3090 in
+Section~\ref{sec:practice}, either measured in isolation or as part of an evaluated
+model; open circles ($\circ$) mark surveyed-only methods. Results are reported in
+Section~\ref{sec:practice}, not in the figure. Branch~6 collects work that is not a
+technique.
+
+\begin{figure}[p]
+\centering
+\begin{forest}
+  taxonomy, for tree={s sep=0pt, inner sep=1pt}
+  [Inference optimization of foundation models on consumer hardware
+    [1 \ Parameters (weights)
+      [1.1 \ Quantization
+        [$\bullet$ GGUF K-quants{,} mixed precision{,} head Q8 (llama.cpp)]
+        [$\bullet$ Native NVFP4 experts (Inkling-2-Mini) \tagnote{pretraining}]
+        [$\bullet$ Low-rank error compensation: LQER / QERA]
+        [$\circ$ GGUF I-quants (llama.cpp)]
+        [$\circ$ LocalAI APEX static mixed-precision MoE quants]
+      ]
+      [1.2 \ Pruning
+        [$\circ$ Not All Experts Are Equal \tagnote{+ expert skipping $\rightarrow$ 3.1}]
+        [$\circ$ DiEP]
+        % [$\circ$ Task-specific expert pruning: Qwen3.8-Flash-Next Coder (ISTA-DASLab)]
+      ]
+      [1.3 \ Parameter reuse
+        [$\bullet$ Looped layers (Inkling-2-Mini) \tagnote{pretraining}]
+      ]
+    ]
+    [2 \ Inference state (KV cache)
+      [2.1 \ Cache compression
+        [$\bullet$ Rotated KV quantization (llama.cpp)]
+        [$\circ$ TurboQuant]
+      ]
+      [2.2 \ Selective attention
+        [$\circ$ Quest]
+        [$\circ$ RetroInfer \tagnote{+ offloading $\rightarrow$ 5.1}]
+        [$\circ$ MoBA \tagnote{pretraining}]
+      ]
+      [2.3 \ Compact attention design
+  [$\bullet$ Hybrid linear attention: Gated DeltaNet{,} 3:1 with attention (Qwen3.8) \tagnote{pretraining}]
+  [$\bullet$ Grouped-query attention (Qwen3.8{,} Inkling-2-Mini) \tagnote{pretraining}]
+  [$\bullet$ Sliding-window attention + sinks (Inkling-2-Mini) \tagnote{pretraining}]
+  [$\circ$ DeepSeek-V2 MLA \tagnote{pretraining}]
+]
+    ]
+    [3 \ Computation per step
+      [3.1 \ Expert routing and budgets
+        [$\bullet$ Static expert top-$k$ reduction (Inkling-2-Mini)]
+        [$\circ$ Harder Tasks Need More Experts (Top-P) \tagnote{training}]
+        [$\circ$ MAPLE]
+      ]
+      [3.2 \ Cache-aware routing
+        [$\circ$ Mixture of Cache-Conditional Experts]
+        [$\circ$ Cache-Aware Joint Router Adaptation \tagnote{training}]
+        [$\circ$ Cacheable by Design? \tagnote{negative result}]
+      ]
+    ]
+    [4 \ Decoding process
+      [4.1 \ Speculative decoding
+        [$\bullet$ MTP head as self-drafter (Qwen3.8) \tagnote{pretraining}]
+        [$\bullet$ Block drafter: DSpark / DFlash (Inkling-2-Mini)]
+        [$\circ$ SpecExec]
+      ]
+      [4.2 \ Test-time compute
+        [$\bullet$ Self-consistency voting{,} batched{,} with early stop]
+        [$\bullet$ Budget forcing (s1)]
+        [$\bullet$ NoWait]
+      ]
+    ]
+    [5 \ System and memory hierarchy
+      [5.1 \ Offloading and expert caching
+        [$\circ$ MoE-APEX / HOBBIT \tagnote{+ precision swap $\rightarrow$ 1.1}]
+        [$\circ$ llama.cpp expert LRU cache]
+        % [$\circ$ Strata low-RAM mode]
+      ]
+      [5.2 \ CPU--GPU scheduling
+        [$\circ$ MoE-Balance]
+        [$\circ$ Fiddler]
+      ]
+      [5.3 \ Kernel-level execution
+        [$\bullet$ Fused quantized-KV attention kernel{,} CUDA graphs (llama.cpp)]
+      ]
+    ]
+    [6 \ Foundations and analysis (not techniques)
+      [VLA-Perf (inference performance model for VLA models), font=\small\upshape]
+      [Three Phases of Expert Routing, font=\small\upshape]
+      [Survey on MoE Inference Optimization, font=\small\upshape]
+    ]
+  ]
+\end{forest}
+\caption{Taxonomy of the techniques discussed. Level~1: object acted on. Level~2:
+mechanism. Leaves: papers and tools covered in this work ($\bullet$: exercised in
+Section~\ref{sec:practice}; $\circ$: surveyed only).}
+\label{fig:taxonomy}
+\end{figure}
+
+
+\section{Foundation}
+\textbf{Title: } \href{https://arxiv.org/abs/2108.07258}{On the Opportunities and Risks of Foundation Models}
+
+\textbf{Content: }Very influential paper defining what a Foundation Model is. We will use this definition i.e. "A foundation model is any model that is trained on broad data (generally using self-supervision at scale) that can be adapted (e.g., fine-tuned) to a wide range of downstream tasks". 
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/abs/1701.06538}{Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer}, 2017
+
+\textbf{Content: }This paper introduces the Mixture of Experts Architecture in Large Language Models and will be used as reference in the seminar paper. 
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/html/2608.30320v1}{On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability}
+
+\textbf{Content: }As a baseline model we will use Qwen/Qwen3.8-27B with llama.cpp with MTP on. \textit{Reason: }The only large mixture-of-experts model that fits this rig's 24 GB plus 32 GB was Qwen3-Coder-Next 80B, at about 3-bit. Its published SWE-bench Verified score (71.3) was below the 35B-A3B that fits fully in VRAM (73.4), and Qwen3.8-27B led on the reasoning and agentic-coding scores we compared. Community runs on a similar machine measured it at about 29–36 tok/s, against 66 tok/s for the 27B with MTP. The binding limit is the 32 GB of DDR4. With 64 GB or more, a bigger model at 4-bit would fit, the comparison could flip, and expert caching would become relevant again. The small feasible mixture of experts models dont need caching either. 
+
+Qwen3.8-27B has a KV cache in only 16 of 64 layers $\rightarrow$ We dont really need KV cache compression additionally. 
+
+Clear bottlenck: 32GB RAM. With 128GB we could deploy very large MoEs.
+
+\textit{Does speculative decoding speed up Qwen3.8-27B on one RTX 3090?} \textbf{Yes}. MTP at n-max 2 reached 66.39 tok/s, versus 41.55 tok/s without speculation: +59.8\%. \url{https://hackmd.io/@thc1006/qwen3-8-27b-speculative-decoding-rtx-3090}
+
+Qwen3.8-27B has a KV cache in only 16 of 64 layers so the KV compression methods presented are not really worth it. 
+
+\section{How can we improve Usability, Model Size, Inference Speed and Quality?}
+
+
+\begin{itemize}
+    \item \textbf{Model Size: } Quantization, KV Cache Compression
+    \item \textbf{Inference Speed: } Expert Caching, Dynamic precision, Active parameter reduction, Skipping experts, Speculative Execution, Multi Token Prediction, Hardware-Software Co-Design
+    \item \textbf{Quality: } Harder Tasks need more experts, Routing
+\end{itemize}
+
+\subsection{Meeting Questions}
+\textbf{Question:} Why do Attention weights and Router have/need higher precision than regular expert weights?
+
+\textbf{Answer: } "\dots MoE quantization principles: attention layers require higher precision than FFNNs, shared experts need more bits than token-conditioned experts (4-bit v.s. 2-bit), and earlier MoE layers demand higher precision compared to later ones" \cite{li2025quantmoebenchexaminingposttrainingquantization} according to Li et al. 
+
+Especially in MoE with unbalanced routing networks, giving less frequently called experts a lower precision yield performance benefits. With more balanced ones, the improvement is marginal.
+
+Also Attention weights are less Bit efficient than FFNN weights. According to Li et al. "This greater efficiency likely stems from the fact that attention weights are activated for every token, while FFNN weights only engage with a subset of the input tokens" \cite{li2025quantmoebenchexaminingposttrainingquantization}. 
+\textit{Thought: Attention computes softmax of a dot product. Through exponentiating small rounding error in $W_q$ can already distort $W_k$, leading the model to look at the wrong tokens in the given context. This error adds up over following layers because wrong experts are selected. The FFNN experts transform each token separatley and their results are added up in the end. Also experts are usually specialized, so an error in an expert does only affect a small subset of tokens.}
+This also motivates why we should allocate higher bit width for shared experts: "shared experts being activated for every input token, unlike non-shared experts, which only engage with specific
+subsets of the tokens. Allocating more quantization bits to shared
+experts thus proves to be both more efficient and effective" \cite{li2025quantmoebenchexaminingposttrainingquantization}.
+
+Using different bit widths in different expert layers is beneficial according to Li et al.: "The results consistently indicate that higher bit quantization of the first few blocks yields better performance, suggesting that we can allocate more bits to the quantization of the first blocks of the model" \cite{li2025quantmoebenchexaminingposttrainingquantization}. 
+\\
+
+
+\textbf{Question: } How does computation work with e.g. 3-Bit quantized weights in llama.cpp and GGUF?
+
+\textbf{Answer: } Since classic GPUs cannot compute nativley in 3 Bit they apply a trick also shown here \url{https://github.com/ggml-org/llama.cpp/pull/1684} because multiple 3 Bit weights do not fill a byte perfectly. 
+Looking at block\_q3\_K as an example: 
+\textbf{Packing: }
+A Superblock contains 256 weights and splits every 3 Bit weight into TWO arrays \url{https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h}. 
+The lower 2 Bits of every weight in the Superblock are taken i.e. $4 \text{ weights } \times 2 bit  = 8 bit = 1 Byte \Rightarrow  \frac{256}{4} = 64 Bytes $. qs
+The thrid bit of every weight is again put into such a structure: 
+$8 \text{ weights } \times 1 bit  = 8 bit = 1 Byte \Rightarrow  \frac{256}{8} = 32 Bytes $. hmask
+
+The resulting quantization constants are again quantized in 6 bit precision using the same logic.
+
+\textbf{Computing: } load the packed bytes from qs and hmask into 32 bit register by shifting and masking the bits so that 4 times the lower 2 bits are put into their own byte withing that register. The the corresponding third bit from hmask are put into the register in the same manner. Now their are 4 int8\_t weights in this register which we can multiply in a single cycle with another register containing the activations. 
+The quantization constants are dequantized in a similar manner.
+
+Depending on the Format (S / M / L) the bit width is different between layers at different hierarchy levels. Read \url{https://dwarez.dev/blog/gguf-quantization-bit-by-bit}
+\\
+
+
+\textbf{Question:} What are the differences and motivations behind K-Quants and I-Quants?
+
+\textbf{Answer:}
+\textbf{K-Quants} address the limitation that uniform per-tensor precision and flat
+block structures are suboptimal: sensitive tensors (e.g., attention projections and
+output layers) require higher precision than standard feed-forward layers, while
+storing full-precision scales for small blocks creates high metadata overhead. K-Quants
+solve this without calibration data by assigning mixed bit-widths across tensor types
+and grouping weights into hierarchical super-blocks (256 weights) whose sub-block scales
+are themselves quantized (4--6 bits). The $\alpha_i,\beta_i$ in the documentation stands for the sub-block maximum and minimum use to compute quantization constants. 
+
+\textbf{I-Quants} target the sub-3-bit regime (e.g., $\le 2\text{ bits}$), where
+independent scalar quantization leaves only $\le 4$ discrete levels and causes severe
+rounding errors. They combine two techniques: (1)~instead of rounding weights
+independently, small groups of weights (e.g., 8-element vectors) are mapped jointly
+via \emph{vector quantization} onto precomputed lattice-inspired codebooks; and
+(2)~using a small calibration corpus, an \emph{importance matrix} (\texttt{imatrix})
+measures squared input activations to weight the rounding objective. This down-weights
+low-impact channels and concentrates codebook fidelity on weights that cause the
+largest output distortion. \url{https://github.com/ggml-org/llama.cpp/pull/4773} and \url{https://github.com/ggml-org/llama.cpp/pull/4861}.
+
+I-Quant is not really used above 3 bit because of deminishing returns. Kawrakow said \begin{quote}
+I have experimented with 6-bit non-linear quantization in the past, but Q6\_K quantization error was so low that it was basically not possible to see a benefit from the non-linearity.
+\end{quote}
+\url{https://github.com/ikawrakow/ik_llama.cpp/discussions/8}. 
+\\
+
+
+\textbf{Question: }What is the difference between Speculative Decoding and Multi Token Prediction (MTP) that can be used via llama.cpp?
+
+\textbf{Answer: }Speculative Decoding uses 2 Models, a small Draft Model and a large model for verification. It is an inference technique and can be applied post training. 
+MTP~\cite{gloeckle2024betterfasterlarge} is a training objective and architectural extension where, during pretraining, the model receives additional prediction heads on top of the shared backbone to predict multiple future tokens ($t+1, t+2, \dots$)
+simultaneously. At inference time, these built-in heads can be repurposed for
+self-speculative decoding without requiring a separate draft model. 
+\\
+
+\textbf{Question: } How can Hardware metadata be leveraged?
+
+\textbf{Answer: }Instead of strictly top-down execution (model routes $\to$ hardware fetches),
+closed-loop hardware feedback feeds live memory/cache state back into routing
+or precision decisions:
+\begin{itemize}
+  \item \textbf{Cache-to-Router Feedback -- Qualcomm
+  (\href{https://arxiv.org/abs/2412.00099}{arXiv:2412.00099}):}
+  Adds the live binary cache-residency vector $\mathbf{1}_C$ directly to router logits
+  (\emph{training-free}):
+  $z' = z + \lambda \cdot \Delta_{\mathrm{avg}} \cdot \mathbf{1}_C$.
+  Cuts cache misses by $>50\%$ ($<0.1\%$ accuracy drop, up to $2\times$ speedup).
+
+  \item \textbf{Reuse-Aware Rerouting -- CECAR
+  (\href{https://arxiv.org/abs/2611.20119}{arXiv:2611.20119}):}
+  Combines cache prediction with margin-bounded logit adjustments toward VRAM-resident experts. This was the paper that uses bounded pertubation on the ML-Cache-Predictor to slighlty prefer Hot experts, without suffering perplexity loss. 
+
+  \item \textbf{Latency-to-Precision -- MoE-APEX
+  (\href{https://doi.org/10.1145/3779212.3790187}{ASPLOS '26}):}
+  Adapts expert bit-width (e.g., 4-bit vs.\ 2-bit) dynamically to cache-miss and PCIe costs.
+
+  \item \textbf{Execution-Path Integration:}
+  \href{https://github.com/ggml-org/llama.cpp/issues/29949}{\texttt{llama.cpp} \#29949}
+  (GPU compute-graph LRU) and
+  \href{https://huggingface.co/waltgrace/llama-cpp-expert-sniper}{\texttt{expert-sniper}}
+  (OS page-cache \texttt{madvise} prefetching).
+\end{itemize}
+
+
+\textbf{Question: }How do the Gated DeltaNet and gated attention layers of
+Qwen3.8-27B work?
+
+\textbf{Answer: }Qwen3.8-27B is a hybrid: it stacks 16 blocks of three
+\href{https://arxiv.org/abs/2412.06464}{\textbf{Gated DeltaNet}} layers followed by one
+\href{https://arxiv.org/abs/2505.06708}{\textbf{gated attention}} layer (48 + 16 layers).
+The two layer types are separate mechanisms.
+
+\emph{Gated DeltaNet} replaces softmax attention with a recurrent, linear-attention
+update. Instead of storing one key and value per past token, each head keeps a single
+fixed-size matrix $S$ that maps keys to values. For every token the layer computes a
+query $q_t$, key $k_t$, value $v_t$ and two gates $\alpha_t,\beta_t\in(0,1)$ (linear
+projections with a short convolution and normalization), then updates the state and
+reads from it:
+\[
+  S_t = S_{t-1}\,\alpha_t\bigl(I-\beta_t k_t k_t^{\top}\bigr) + \beta_t v_t k_t^{\top},
+  \qquad o_t = S_t\,q_t .
+\]
+The term $(I-\beta_t k_t k_t^{\top})$ is the \emph{delta rule}: before the new value is
+written, the value currently stored under key $k_t$ is erased. Plain linear attention
+only adds $v_t k_t^{\top}$, so stored associations interfere; the delta rule removes that
+interference. $\beta_t$ sets how strongly a token writes, and the gate $\alpha_t$ lets the
+whole state decay, so the model can forget quickly. The design comes from the same family
+as Mamba2 and was introduced as an improvement over it.
+
+\emph{Gated attention} is ordinary softmax attention with grouped queries (GQA: 24 query
+heads share 4 key/value heads of dimension 256), rotary position embeddings on 64 of the
+256 dimensions, and one addition: the attention output is multiplied by a sigmoid gate
+computed from the layer input before it is added to the residual stream.
+
+\emph{Why it matters on a 24\,GB GPU.} The DeltaNet state has a fixed size, independent
+of the context length, so 48 of the 64 layers need no KV cache. Only the 16 attention
+layers store keys and values, which gives 64\,KiB per token at 16-bit precision, a quarter
+of an all-attention stack of the same shape. The price is that a fixed-size state cannot
+recall arbitrary earlier tokens exactly, which is why full attention layers are kept, and
+that a recurrent state cannot be rolled back to an earlier position: reusing a cached
+prompt requires saved checkpoints of the state.
+
+For an illustrated overview see
+
+\url{https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison}.
+\\
+
+
+\textbf{Question: } Can we combine I- and K-quants?
+
+\textbf{Answer: } This is not possible in \texttt{llama.cpp} \textit{within a single tensor}, since K-quants perform scalar quantization (quantizing individual weights), whereas I-quants rely on vector quantization (mapping a group of weights to an entry in a codebook). Because each tensor in GGUF is stored as a contiguous block in memory with a single quantization type, the format cannot be switched mid-tensor. However, it is possible to mix K- and I-quants across different tensors or layers. In modern architectures that split an FFN layer into three separate matrices (such as SwiGLU with \texttt{gate}, \texttt{up}, and \texttt{down} projections), \texttt{llama.cpp} allows assigning different quantization formats to each individual matrix.
+\\
+
+
+\textbf{Question: } How do we combine quantized weights with non-quantized activations?
+
+\textbf{Answer: } The simple answer is, that we dequantise the weighton the fly during multiplication using a very smart kernel fusion that does not require us to compute the dequantized weights explicitly. This is called \textbf{W4A16} and its implementation is much more complex than that, see \href{https://arxiv.org/pdf/2601.16536}{W4A16 MIXED-PRECISION MATRIX MULTIPLICATION ON DECOUPLED ARCHITECTURE}.
+\\
+
+
+\textbf{Question: } Can we use the same rules of thumb for quantizing activations as we do for regular weights?
+
+\textbf{Answer: }Yes. Its called Mixed-Precision Activation Quantization where attention activations requires greater bit width, then shared experts FFNs get more bits than conditional experts, and eralier activation get less bits than later ones. Very similar to the weights. However, quantizing them is much harder due to outliers, which is why in general acitvations get more bits than weights on the same layer and we use different quantization techniques such as \href{https://arxiv.org/abs/2211.10438}{SmoothQuant}. 
+\\
+
+
+
+
+\subsection{Model Size}
+
+
+\textbf{Title: } \href{https://github.com/ggml-org/llama.cpp}{llama.cpp \& GGUF Quantization Formats}, 2023--2026
+
+\textbf{Content: } Reduces static weight footprint via hierarchical \textbf{K-Quants}
+(256-weight super-blocks with quantized sub-block scales; \texttt{Q4\_K}: 4.5\,bpw,
+\texttt{Q3\_K}: 3.44\,bpw, \texttt{Q2\_K}: 2.63\,bpw; S/M/L mixed-precision profiles
+protecting critical layers) and sub-3-bit \textbf{I-Quants} (\texttt{imatrix}-weighted
+vector quantization via $E_8$-lattice codebooks; \texttt{IQ2\_XXS}: 2.06\,bpw,
+\texttt{IQ1\_S}: 1.56\,bpw). Uses 4\,KB page-aligned \texttt{mmap()} serialization and
+fused register-level dequantization.
+
+\textbf{Notes: }Documentation for K-Quants \url{https://github.com/iuliaturc/gguf-docs/blob/main/k-quants.md} $\rightarrow$ basically double quantization. Documentation for I-Quants: \url{https://github.com/iuliaturc/gguf-docs/blob/main/i-quants.md}.
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2504.19874}{TurboQuant}, ICLR 2026
+
+\textbf{Content: } Data-agnostic online KV-cache vector quantization (no calibration
+corpus required): random Hadamard rotation forces coordinates into a Beta distribution,
+followed by $(b-1)$-bit Lloyd--Max quantization and a 1-bit QJL residual to eliminate
+inner-product bias (quality-neutral at 3.5\,bits/channel, $\approx 2.7\times$ of the
+Shannon bound). Especially valuable on Ampere GPUs (RTX~3090, lacking native FP8/NVFP4):
+community \texttt{llama.cpp} CUDA forks enable up to 128K context on Qwen3.5-27B
+(\texttt{Q4\_K\_M}) with minimal speed loss, despite $\mathcal{O}(d\log d)$ rotation
+overhead (8--15\%) and QJL Softmax variance.
+
+\textbf{Note: } Implementation for RTX 3090 can be found on \url{https://note.com/zephel01/n/nba6a9d000ab5?hl=en}. 
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/pdf/2402.14800}{Not All Experts are Equal: Efficient Expert Pruning and Skipping for Mixture-of-Experts Large Language Models}, ACL 2024
+
+\textbf{Content: } Post training pruning technique with heuristic search method and dynamic expert skipping. "The expert pruning method evaluates the contributions of experts via a small calibration dataset and then permanently discards those with low contributions" using a calibration dataset. Computes Frobenius norm to quantify discrpancy in output before and after expert pruning. Skipping is done by not routing token $x$ to expert $e_1$ if $w_1$ ($e_1$ weight) is smaller than a fraction $\beta$ of $w_0$ ($e_0$ weight, expert with largest weight) i.e. $w_1 < \beta w_0$. 
+
+\textbf{Notes: }Code is available at \url{https://github.com/Lucky-Lance/
+Expert_Sparsity}. 
+
+
+\medskip
+\textbf{Title: } \href{https://proceedings.neurips.cc/paper_files/paper/2025/file/511c7fd69db9f1ce7492a57285975849-Paper-Conference.pdf}{DiEP: Adaptive Mixture-of-Experts Compression
+through Differentiable Expert Pruning}, NeurIPS 2026
+
+\textbf{Content: } Post training method that instead of only using Top-P experts or quantizing lower priority experts, permanentley deletes experts (non-uniform pruning). Formulate the problem as architecture search where each Expert layer is seen as a DAG with one input and one output layer. The discrete expert selection is non-differentiable, hence they split the problem into \textit{intra-layer importance scores} that determine the relative significance of experts within each layer and \textit{inter-layer importance scores that regulate the contribution of different layers in the selection process}, therby deriving a differentiable solution. This can then be optimized with a gradient based method on a calibration dataset by alternating between optimizing inter and intra layer importance. It is followed by structured pruning of the least significant expert, where signficance is computes across all layers. Combined with expert skipping from \textcolor{red}{Not All Experts are Equal}. 
+
+Retains $\sim 92\%$ oforiginal performance on Mixtral 8$\times$7B with 50\% fewer experts (up to $+7.1\%$ on MMLU over competing pruning baselines), making it a complementary extreme compression lever (e.g., domain-specific pruning on top of 4-bit quantization).
+
+\subsection{Inference Speed}
+
+
+\textbf{Title: } \href{https://arxiv.org/abs/2602.18397}{How Fast Can I Run My VLA? Demystifying VLA Inference Performance with VLA-Perf}, 2026
+
+\textbf{Content: } Provides the analytical Roofline framework (15--20\% deviation from
+real measurements) showing that single-user LLM decoding on consumer hardware (RTX~3090)
+is strictly memory-bandwidth-bound (936\,GB/s VRAM vs.\ 32\,GB/s PCIe and 42\,GB/s DDR4).
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2406.02532}{SpecExec}, NeurIPS 2024
+
+\textbf{Content: } Exploits the Roofline bottleneck under RAM offloading on an RTX~3090:
+since streaming weights over PCIe dominates latency, verifying a parallel speculative
+draft tree of 256--2048 candidate tokens adds negligible GPU compute overhead. Accepts
+10--20 tokens per weight transfer (\textbf{$10.6\times$ lossless speedup} on RTX~3090),
+leveraging heavy-hitter token probabilities, though less effective for small draft sizes
+or rapidly shifting contexts.
+
+\medskip
+\textbf{Title: } \href{https://www.alphaxiv.org/abs/2404.19737}{Better \& Faster Large Language Models via Multi-token Prediction}, 2024
+
+\textbf{Content: } MTP is a training technique and model architecture where during pretrianing the model recieves additional prediction heads to predict $t+1, t+2,\dots$ simultaneusley. 
+
+
+\medskip
+\textbf{Title: } \href{https://github.com/ggml-org/llama.cpp/issues/29949}{LRU-Cache in llama.cpp (Issue \#29949)}, 2026
+
+\textbf{Content: } Adds a persistent LRU expert slot pool (\texttt{--moe-lru-slots N})
+directly inside the GPU compute graph of \texttt{llama.cpp}, removing CPU cache-management
+synchronization overhead. Boosts 24\,GB GPU decode throughput from $9.7$ to
+$37\text{--}50$\,tok/s, with an additional $\sim 10\%$ gain when paired with Multi-Token
+Prediction (MTP) verification batches (65.3 vs.\ 59.6\,tok/s).
+
+\textbf{Notes: }Implemtation with llama.cpp support at \url{https://github.com/localai-org/apex-quant} + ready to go model on Huggingface \url{https://huggingface.co/mudler/Carnice-MoE-35B-A3B-APEX-GGUF}. 
+
+\medskip
+\textbf{Title: } \href{https://doi.org/10.1145/3779212.3790187}{MoE-APEX (HOBBIT)}, ASPLOS 2026
+
+\textbf{Content: } Improves the quality--latency Pareto frontier by replacing
+less-critical cache-miss experts with low-precision variants while keeping critical
+experts in high precision. Uses gating outputs as an importance proxy (no prior weight
+loading), cross-layer input similarity for prefetching, sequence-level cost-aware
+caching, and CPU--GPU cooperative execution ($1.34\text{--}9.75\times$ decode speedup).
+
+\textbf{Notes: }Implementation Details can be found at \url{https://github.com/ZhenweiAn/Dynamic_MoE}. 
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2403.07652}{Harder Tasks Need More Experts (Top-P Routing)}, ACL 2024
+
+\textbf{Content: } Replaces fixed Top-$K$ routing with confidence-based Top-$P$
+thresholding and entropy minimization per token. Allocates fewer experts to easy tokens
+and more to hard tokens (averaging $\sim 1.76$ vs.\ 2 experts), improving accuracy by
+$+0.7\%$ while activating $<90\%$ of parameters.
+
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2608.15299}{MAPLE}, 2026
+
+\textbf{Content: } Plug-and-play framework reallocating routed-expert budgets
+heterogeneously across layers without retraining. Measures per-layer sensitivity and
+optimizes layer-wise expert counts via closed-form initialization plus genetic search;
+outperforms the 100\% DeepSeek-MoE-16B baseline using only 75\% of the expert budget
+(directly reducing active bytes/token).
+
+\textbf{Notes: } They are using SGLang \url{https://github.com/sgl-project/sglang}
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2609.04895}{CACHE-AWARE JOINT ROUTER ADAPTATION FOR
+MEMORY-EFFICIENT MOE INFERENCE}, Preprint 2026
+
+\textbf{Content: } Uses Temporal and Spatio router to score retention on experts. Temporal router scores which experts to retain after a layer access, Spatio router predicts for the next layer which experts should be in cache. 
+One experimental setup keeps the LLM backbone frozen and trains only the added auxiliary routers. The results show that this auxiliary-only baseline preserves the exact model accuracy at 85.44\%, but yields only a modest gain in cache hit rate--improving the Temporal Router by just +1.82 percentage points (compared to +11.94 points with joint adaptation).
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2412.00099}{Mixture of Cache-Conditional Experts for Efficient Mobile Device Inference}, TMLR 2024
+
+\textbf{Content: } Adds the live binary cache-residency vector $\mathbf{1}_C$ directly to router logits. \emph{Training-free}): $z' = z + \lambda \cdot \Delta_{\mathrm{avg}} \cdot \mathbf{1}_C$. Cuts cache misses by $>50\%$ ($<0.1\%$ accuracy drop, up to $2\times$ speedup).
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/pdf/2404.19737}{Better \& Faster Large Language Models via Multi-token Prediction}, 2024
+
+\textbf{Content: }MTP is a training technique and model architecture where during pretrianing the model recieves additional prediction heads to predict $t+1, t+2,\dots$ simultaneusley. 
+
+
+\medskip
+\textbf{Title: } \href{https://dl.acm.org/doi/abs/10.1145/3770743.3803978}{MoE-Balance: Unleashing the Full Potential of CPU-GPU Heterogeneity for Efficient MoE Inference}, DAC 2026
+
+\textbf{Content: } CPU often idles. Implement Runtime-Aware dynamic load balancing based on data i.e. a scheduler that distributes tasks based on load. Use cross layer prefetching to prevent scheduler stalls.
+Experiments with Mixtral-8×7B show that MoE-Balanceachieves 1.6× higher throughput and 37.5\% lower end-to-end la-tency compared with state-of-the-art hybrid baselines. Propose the MoE-BalanceSystem to overcome CPU and prefetching bottlenecks. 
+They measure latencys for experts during training (including weight transfer) and use combined with the workload to allocate experts to devices. Start with Hot experts on GPU, then swap to account for execution time discrepancies. If the imbalance of execution time between CPU and GPU exceeds a threshold, the system triggers a rebalance. 
+Also uses layer prefetching, using the gating network to load weights for the next layer into GPU early based on input. 
+
+With this approach they reach a throughput of >5 token/s on rtx 3090 with CPU that has betwen 10 and 20 logical cores with the Mixtral-8×7B that has 46.6B Params and > 8.5 token/s with DeepSeek-V2-Lite-Chat that has 16B Params. With this Model the difference between a 16GB VRAM and 24GB VRAM is only marginal. 
+
+\textbf{Notes: } Better than fiddler \url{https://arxiv.org/abs/2402.07033}. Does not need training, can be applied to any MoE. 
+
+
+\medskip
+\textbf{Title: }\href{https://proceedings.neurips.cc/paper_files/paper/2025/file/19eae75beed66321d62272e794a9c2ac-Paper-Conference.pdf}{MoBA: Mixture of Block Attention for Long-Context LLMs}, NeurIPS 2025
+
+\textbf{Content: }Mixture of Block Attention -> requires training and no opensource models for consumer hardware available. 
+
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/abs/2405.04434}{DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model}, 2024
+
+\textbf{Content: }Introducesd Multihead Leatent Attention (MLA) which significantly compresses the KV cache into a latent vector space. Performs better than MQA and GQA while compressing stronger. It projects a low rank projection of the KV cache into a latent vector. Therefore it does not need to cahce all Keys and Values but just the much smaller latent vector, saving up to 93,3\% compared to a standard KV cache. For computation they have to be projected back up. Since the up-Projection matrices fold into the Query and Output projection matrix, keys and values dont have to be explicitly computed for attention. 
+
+\textbf{Notes: }DeepSeek V2 Lite could be a good baseline model that uses this technique. Standard Deepseek v2 is too large. 
+
+
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/abs/2406.10774}{Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference}, ICML 2024
+
+\textbf{Content: } Training-free, query-aware sparse attention mechanism that reduces
+KV-cache memory traffic during long-context decoding (conceptually analogous to
+Top-$K$ routing for KV blocks). Observing that token importance shifts dynamically
+with each incoming query, Quest stores minimal per-page metadata (minimum and maximum
+Key values) for KV-cache pages. At decode time, it uses the current Query vector to
+estimate each page's criticality and loads only the Top-$K$ most relevant KV pages
+on-the-fly, accelerating self-attention without permanent token eviction or retraining
+
+
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/pdf/2505.02922}{RetroInfer: A Vector Storage Engine for Scalable Long-Context LLM Inference}, PVLDB 2026
+
+\textit{Content: } Training-free evolution of \textit{Quest} that treats the KV cache as
+a vector storage engine. Achieves $4.4\times$ decoding throughput over full attention
+at 120K context and up to $12.2\times$ over sparse baselines at 1M tokens while
+preserving full-attention accuracy.
+
+\textit{Wave Index:} Since high attention scores correspond to large query--key inner
+products, RetroInfer groups KV vectors into similarity clusters (with centroids) via
+segmented clustering while preserving head-level parallelism.
+
+\textit{Tripartite Attention Approximation:} To retain full-attention quality, tokens
+are split into three zones: (1)~the \emph{Steady Zone} (always-critical start/end
+tokens kept exact), (2)~the \emph{Retrieval Zone} (top similar KV clusters fetched
+precisely for the current query), and (3)~the \emph{Estimation Zone} (remaining
+unretrieved clusters approximated via their centroids rather than discarded).
+
+\textit{Wave Buffer:} Heterogeneous GPU--CPU buffer manager that offloads massive KV
+caches to host RAM and overlaps PCIe transfers with GPU compute, bridging the PCIe
+bandwidth gap where sparsity alone ($<98\%$) would stall the GPU.
+
+
+\medskip
+\textbf{Title: }\href{https://arxiv.org/abs/2608.18261}{Cacheable by Design? Training Mixture-of-Experts Routers for Locality Against the Edge Memory-Bandwidth Wall: A Pre-Registered Negative Result with a Systems Measurement Study}, 2026
+
+\textbf{Content: }
+\begin{itemize}
+  \item \textbf{Bandwidth Wall \& Locality:} Natural language induces strong temporal
+  locality in MoE routing ($2\times$ higher expert reuse between adjacent tokens;
+  52.5\% of experts cover 95\% of all accesses).
+  \item \textbf{LRU vs.\ Belady's Oracle:} At a 13.4\% VRAM expert budget, static
+  pinning achieves a 59.2\% hit rate, \textbf{LRU caching 65.9\%}, and the theoretical
+  optimum (\textbf{Belady's oracle}) \textbf{79.1\%}, leaving a \textbf{13.2\,pp gap}.
+  \item \textbf{Negative Result on Locality-Trained Routers:} Penalizing expert switches
+  during training via a \emph{locality loss} reduces cache misses by 60\%, but incurs an
+  unacceptable \emph{perplexity tax} ($>1\%$), as language quality degrades sharply when
+  the router overly favors cached experts over the truly optimal ones.
+\end{itemize}
+
+
+
+\subsection{Quality \& Pareto Optimality}
+
+\textbf{Title: } \href{https://arxiv.org/abs/2608.18261}{Cacheable by Design?}, 2026
+
+\textbf{Content: } Quantifies temporal locality in MoE routing ($2\times$ reuse between
+adjacent tokens; 52.5\% of experts cover 95\% of accesses). At a 13.4\% VRAM expert
+budget, static pinning hits 59.2\%, LRU 65.9\%, and Belady's oracle 79.1\% (a 13.2\,pp
+gap). Crucially establishes a negative result: training routers with a locality loss
+cuts misses by 60\% but incurs an unacceptable \emph{Perplexity Tax} ($>1\%$).
+
+\medskip
+\textbf{Title: } \href{https://arxiv.org/abs/2604.04230}{Three Phases of Expert Routing}, 2026
+
+\textbf{Content: } Models MoE router training as a congestion game (coefficient
+$\gamma_{\mathrm{eff}}$, analogous to softmax temperature) progressing through three
+phases: Surge $\to$ Stabilization $\to$ Relaxation. Explains why load-balancing forces
+routers to trade quality for uniform utilization, showing that training routers are not
+inherently Pareto-optimal for inference.
+
+\medskip
+\textbf{Title: }\href{https://dl.acm.org/doi/10.1145/3794845}{A Survey on Inference Optimization Techniques for Mixture of Experts Models}, ACM published 2026 but recieved begin of 2025.
+
+\textbf{Content: } Very nice overview o different approach and topology of different field of optimiazation. We can take this as an example of how to do it. 
+
+
+\medskip
+\textbf{Title: }\href{https://dl.acm.org/doi/10.1145/3794845}{Three Phases of Expert Routing: How Load Balance Evolves During Mixture-of-Experts Training}, 2026
+
+\textbf{Content: }Investigates whether a training-time MoE router is actually optimal
+for inference. The authors model MoE training as a congestion game governed by an
+effective congestion coefficient $\gamma_{\mathrm{eff}}$---which acts analogously to a
+softmax temperature, where a high $\gamma_{\mathrm{eff}}$ encourages specialization on
+the strongest experts and a low $\gamma_{\mathrm{eff}}$ enforces uniform load
+distribution. Their central finding is that router dynamics progress through three
+distinct phases: \emph{Surge} (initial load balancing), \emph{Stabilization} (expert
+specialization), and \emph{Relaxation} (where load-balancing losses force the router to
+trade output quality for balanced expert utilization). While the paper shows that a
+trained router behaves equivalently to a temperature-scaled softmax rather than
+proposing a new routing strategy, it explains theoretically why training routers are
+not inherently optimal for inference
+
+
+\section{Open Points}
+\begin{itemize}
+    \item Gliederung review 
+    \item taxanomy review
+    \item Scope cut. 
+\end{itemize}
+
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
