@@ -27,7 +27,7 @@
 __pycache__/
 *.pyc
 
-# Plot environment for the paper figures (paper/figures/README.md)
+# Plot environment for the paper figures (paper/writing/acm/figures/README.md)
 /paper/.venv/
 
 # Latex build stuff
@@ -53,3 +53,6 @@ paper/build/
 
 # Phase-1 model-dev research (outside the seminar scope)
 /model-dev/
+
+# macOS Finder metadata
+.DS_Store

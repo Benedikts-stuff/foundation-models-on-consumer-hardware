@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """All paper figures. ACM sizes: column 3.33 in (fits sigconf and acmtog), text width 7.0 in. Font: Linux Biolinum. No titles, no captions (set in LaTeX).
-Run:  paper/.venv/bin/python paper/figures/make_figures.py [name ...]
+Run:  paper/.venv/bin/python paper/writing/acm/figures/make_figures.py [name ...]
 Writes <name>.pdf (vector, fonts embedded, for \\includegraphics) and <name>.png (300 dpi preview) next to this file.
 Numbers are copied from EXPERIMENTS.md (section named at each figure). Per-problem AIME data is read (read-only)
 from experiments/results logs and checked against the published totals."""
@@ -14,12 +14,18 @@ from matplotlib import font_manager
 from matplotlib.patches import Rectangle
 
 # Linux Biolinum = the sans of acmart's libertine fonts (captions, headings), so figures match the paper.
-FONT = "Linux Biolinum O"
-for style in ("R", "RI", "RB", "RBO"):
-    font_manager.fontManager.addfont(f"/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine/LinBiolinum_{style}.otf")
-
 HERE = Path(__file__).resolve().parent
-RES = HERE.parents[1] / "experiments" / "results"
+FONT = "Linux Biolinum O"
+# TeX Live (Linux), TeX Live (macOS), or a local copy of the OTF files from CTAN's libertine package in figures/fonts/
+FONT_DIRS = [Path("/usr/share/texlive/texmf-dist/fonts/opentype/public/libertine"),
+             *sorted(Path("/usr/local/texlive").glob("*/texmf-dist/fonts/opentype/public/libertine"), reverse=True),
+             HERE / "fonts"]
+for style in ("R", "RI", "RB", "RBO"):
+    f = next((d / f"LinBiolinum_{style}.otf" for d in FONT_DIRS if (d / f"LinBiolinum_{style}.otf").is_file()), None)
+    if f is None:
+        sys.exit(f"LinBiolinum_{style}.otf not found in: " + ", ".join(map(str, FONT_DIRS)))
+    font_manager.fontManager.addfont(str(f))
+RES = HERE.parents[3] / "experiments" / "results"
 COL, TXT = 3.33, 7.0  # inches
 
 # Reference palette (dataviz skill), validated on white paper; aqua/yellow < 3:1 contrast -> always direct-labelled.
@@ -167,6 +173,7 @@ TAXONOMY = [
             (False, "Cacheable by Design?", "negative result")])]),
     ("4", "Decoding process", [
         ("4.1", "Speculative decoding", [
+            (False, "Draft-model speculative decoding", ""),
             (True, "MTP head as self-drafter (Qwen3.8)", "pretraining"),
             (True, "Block drafter: DSpark / DFlash (Inkling-2-Mini)", ""),
             (False, "SpecExec", "")]),
@@ -213,7 +220,7 @@ def _wrap_w(s, width, size, weight):
 
 
 def fig_taxonomy():
-    """Team taxonomy as a left-to-right tree: object -> mechanism -> technique. Filled = exercised on the rig (Sec. 5).
+    """Team taxonomy as a left-to-right tree: object -> mechanism -> technique. Filled = exercised on the rig (Sec. 4, Practice).
     Two trees side by side (branches 1-3, 4-6) to fit the page. Tags from the draft are not drawn: the training
     requirement is a column of Tab. 1, and cross-references cannot be followed in a static image."""
     FS1, FS2, FS3, LH = 7.0, 6.6, 6.2, 7.1          # font sizes (pt) and line height of leaves
@@ -287,7 +294,7 @@ def fig_taxonomy():
                             markeredgecolor=BLUE if lf["ex"] else MUTED, markeredgewidth=0 if lf["ex"] else 0.8)
                     lines_at(ox + x3 + 6.5, cl, lf["lines"], FS3, INK)
     ly, lx = H * 72 - 5.0, TXT * 72 - 1.5
-    for filled, s_ in ((False, "surveyed only"), (True, "exercised on our RTX 3090 (Sec. 5)")):
+    for filled, s_ in ((False, "surveyed only"), (True, "exercised on our RTX 3090, Sec. 4")):
         ax.text(lx, ly, s_, fontsize=6.3, color=INK2, va="center", ha="right")
         lx -= _text_w(s_, 6.3) + 5.5
         ax.plot(lx, ly, "o", ms=3.3, color=BLUE if filled else "white",
@@ -480,16 +487,21 @@ def fig_inkling_engines():
 
 
 def fig_stop_strings():
-    """EXPERIMENTS E4d (exact counterfactual, p = 1.2e-7) and E13 (24/60 Qwen, 3/60 Inkling I2)."""
+    """EXPERIMENTS E4d and E13 (24/60 Qwen, 3/60 Inkling I2). The 32 is computed, not a separate run: the same 60
+    E4d attempts (fix on), each ended at the first stop string in its reasoning, as llama-server does without the fix.
+    Hatched bar + "computed" mark it in the figure itself."""
     fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 1.75))
     for ax, rows, xl in (
-            (a, [("stop strings sent to the server", 32, GRAY), ("stop strings on the answer only", 56, QWEN)],
+            (a, [("stop strings sent to the server", 32, GRAY, " 32, computed"), ("stop strings on the answer only", 56, QWEN, " 56")],
              "Qwen3.8-27B, AIME single attempt, correct of 60"),
-            (b, [("Qwen3.8-27B", 24, QWEN), ("Inkling-2-Mini", 3, INKLING)],
+            (b, [("Qwen3.8-27B", 24, QWEN, " 24"), ("Inkling-2-Mini", 3, INKLING, " 3")],
              "Attempts writing a stop string while thinking, of 60")):
         ax.grid(axis="x")
-        for i, (s_, v, c) in enumerate(rows):
-            ax.barh(i, v, height=0.62, color=c, lw=0); label(ax, v, i, f" {v}", va="center", color=INK)
+        for i, (s_, v, c, t) in enumerate(rows):
+            computed = "computed" in t
+            ax.barh(i, v, height=0.62, color="white" if computed else c, edgecolor=c, lw=0.8 if computed else 0,
+                    hatch="/////" if computed else None)
+            label(ax, v, i, t, va="center", color=INK)
         ax.set_yticks(range(2), [r[0] for r in rows]); ax.invert_yaxis(); ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False); ax.set_xlim(0, 60); ax.set_xlabel(xl, loc="right")
     save(fig, "fig_stop_strings")
