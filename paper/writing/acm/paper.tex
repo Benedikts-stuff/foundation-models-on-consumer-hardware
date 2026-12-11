@@ -180,50 +180,58 @@ Appendix~\ref{app:criteria} lists how each axis is measured.
 %% Budget: ~2.5 p (intro 0.15, taxonomy 0.4 + Fig. 1, seven core blocks ~2,100 words ≈ 2.1 p).
 %% Structure (team, 2026-12-08): 3.1 Taxonomy; 3.2–3.8 one core block per taxonomy branch.
 %% The surveyed-only techniques are in Appendix D (\ref{app:tldr}); measured ones in Tab. 1 (§4).
-%% Intro (0.15 p), the thread through all techniques: why bytes matter.
-% - Why decode speed follows bytes: batch-1 decode is memory-bandwidth-bound, so
-%   tok/s ≈ bandwidth / bytes read per token. RTX 3090: 936 GB/s.
-%   Cite the roofline view of LLM decoding: \cite{yuan2024llminferenceunveiled} (LLM Inference Unveiled:
-%   Survey and Roofline Model Insights). Do NOT cite VLA-Perf here: it models robot (VLA) inference.
-% - Framing: every technique below saves bytes per token (quantization, compact attention, fewer
-%   experts) or tokens per task (speculation, test-time compute), or moves bytes to a slower tier
-%   (offloading, ~45 GB/s DDR4).
+%% Intro (0.15 p): the thread through all techniques is bytes. Draft 1 (2026-12-08).
+%% [CHECK] 936 GB/s = RTX 3090 spec; 32 GB/s = PCIe 4.0 x16, theoretical. Both standard spec values.
 
-\subsection{Taxonomy}\label{sec:taxonomy}
-%% Budget: 0.4 p, Fig. 2
-% - Keep the team's principle: Level 1 = *what is acted on*, Level 2 = *how*, plus training tags.
-% - Suggested edits to the existing tree:
-%   - Add the model-native techniques of our two models, tagged [pretraining]:
-%     - 2.3 Compact attention design: hybrid linear attention (Gated DeltaNet, Qwen),
-%       sliding window + attention sinks (Inkling), next to MLA.
-%     - New 1.3 Parameter reuse: looped layers (Inkling).
-%     - 1.1 Quantization: native NVFP4 (Inkling).
-%     - 4.2 Multi-token prediction: MTP heads (Qwen). 4.1 Speculative decoding: block drafter
-%       DSpark/DFlash (Inkling).
-%   - Restore 4.3 Test-time compute: budget forcing (s1), self-consistency voting, NoWait.
-%     §4.4 measures all three.
-%   - Mark leaves: ● = measured in §4, ○ = discussed only.
-%   - Name clash: "APEX mixed-precision MoE quants" (1.1, localai) and "MoE-APEX (HOBBIT)"
-%     (5.1, ASPLOS '26) are different works. Disambiguate in the figure.
+On a single consumer GPU, generating one token at a time is limited by memory traffic rather than
+by arithmetic. Every generated token reads the active weights and the cache once, so the decode
+throughput is roughly the memory bandwidth divided by the bytes read per
+token~\cite{yuan2024llminferenceunveiled}. With 936\,GB/s of bandwidth and 24\,GB of memory on the
+RTX~3090, bytes become the common currency of every technique in this section. A technique reads
+fewer bytes per token, which raises the decode throughput, stores fewer bytes per token of context,
+which raises the context capacity, or generates fewer tokens per task, which lowers the time per
+task. Offloading takes a fourth route and moves bytes to host memory behind a PCIe link of about
+32\,GB/s, which makes a model usable that would not fit otherwise but slows every byte it moves.
+Most techniques pay for their gain with fidelity.
 
 \begin{figure*}[t]
   \centering
   \includegraphics{figures/fig_taxonomy}
-  % Caption notes (figures/README.md):
-  % - Left-to-right tree: object → mechanism → technique; e.g. "optimize the KV cache" → 2 → 2.1
-  %   → rotated KV quantization. 5 objects, 13 mechanisms, 35 entries (15 ● exercised on the rig,
-  %   20 ○ surveyed only). Tree source: TAXONOMY in make_figures.py.
-  % - The draft's tags are not drawn: cross-references such as "→ 3.1" cannot be followed in a
-  %   static image, and the training requirement is the "intervention" column of Tab. 1.
-  %   Mention both in the caption if needed.
-  % - The root node ("Inference optimization of foundation models on consumer hardware") is left
-  %   out; the caption carries it. The ●/○ legend is inside the figure.
-  % - Branch 6 "Foundations and analysis (not techniques)" is left out of the figure
-  %   (team, 2026-12-03). If the caption mentions it, it has to say so.
-  \caption{TODO}
-  \Description{TODO}
+  \caption{\textbf{Every technique acts on one of five objects.} The first level of the tree names
+  the object a technique changes, the second level the mechanism, and the leaves the techniques we
+  cover. Filled markers denote techniques that we exercise on our RTX~3090 in
+  Section~\ref{sec:practice}; open markers denote techniques that we survey only. Each technique
+  appears once, under the object it changes first.}
+  \Description{A tree diagram in two columns. Five top-level nodes, parameters, inference state,
+  computation per step, decoding process, and system and memory hierarchy, branch into thirteen
+  mechanisms such as quantization, pruning, speculative decoding and offloading. The mechanisms end
+  in 35 technique names. Blue filled dots mark the 15 techniques exercised on the RTX 3090, open
+  circles the 20 techniques that are only surveyed.}
   \label{fig:taxonomy}
 \end{figure*}
+
+\subsection{Taxonomy}\label{sec:taxonomy}
+%% Budget: 0.4 p incl. Fig. 1. Draft 1 (2026-12-08).
+
+Figure~\ref{fig:taxonomy} sorts the techniques by what they act on. The first level names the
+object that a technique changes: the parameters, the inference state, the computation per step, the
+decoding process, or the system around the model. The second level names the mechanism, such as
+quantization or pruning for the parameters. Each technique appears once, under the object it changes
+first, even when it touches a second one. RetroInfer~\cite{chen2025retroinfer}, for example, selects
+which parts of the KV cache to read and also keeps them in host memory, yet it sits under the
+inference state. A filled marker means that we exercise the technique on our RTX~3090, either in isolation or as part of a model we evaluate.
+
+Two choices shape the tree. We leave out distillation and input-side methods such as prompt
+compression, because they produce a different model or a different task rather than a cheaper way to
+run the same one. Most entries in the computation and system branches address mixture-of-experts
+models, whose many experts make routing and expert placement the main levers once the weights exceed
+the memory of the card.
+
+We explain a technique in depth only if a user can apply it to an existing checkpoint, either
+without training or with a small calibration set. Sections~\ref{sec:gguf} to~\ref{sec:sched} follow
+the tree from the parameters to the system and explain one such core technique each. Techniques that require
+fine-tuning or pretraining appear there as motivation or contrast, and the remaining surveyed
+techniques are summarized in Appendix~\ref{app:tldr}.
 
 %% Core blocks (team, 2026-12-08). Selection rule: a core technique can be applied by a user to an
 %% existing checkpoint, training-free or with a small calibration set (Deployability tag

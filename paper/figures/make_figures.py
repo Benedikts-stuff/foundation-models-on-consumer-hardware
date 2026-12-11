@@ -220,7 +220,7 @@ def _wrap_w(s, width, size, weight):
 
 
 def fig_taxonomy():
-    """Team taxonomy as a left-to-right tree: object -> mechanism -> technique. Filled = exercised on the rig (Sec. 5).
+    """Team taxonomy as a left-to-right tree: object -> mechanism -> technique. Filled = exercised on the rig (Sec. 4, Practice).
     Two trees side by side (branches 1-3, 4-6) to fit the page. Tags from the draft are not drawn: the training
     requirement is a column of Tab. 1, and cross-references cannot be followed in a static image."""
     FS1, FS2, FS3, LH = 7.0, 6.6, 6.2, 7.1          # font sizes (pt) and line height of leaves
@@ -294,7 +294,7 @@ def fig_taxonomy():
                             markeredgecolor=BLUE if lf["ex"] else MUTED, markeredgewidth=0 if lf["ex"] else 0.8)
                     lines_at(ox + x3 + 6.5, cl, lf["lines"], FS3, INK)
     ly, lx = H * 72 - 5.0, TXT * 72 - 1.5
-    for filled, s_ in ((False, "surveyed only"), (True, "exercised on our RTX 3090 (Sec. 5)")):
+    for filled, s_ in ((False, "surveyed only"), (True, "exercised on our RTX 3090, Sec. 4")):
         ax.text(lx, ly, s_, fontsize=6.3, color=INK2, va="center", ha="right")
         lx -= _text_w(s_, 6.3) + 5.5
         ax.plot(lx, ly, "o", ms=3.3, color=BLUE if filled else "white",
