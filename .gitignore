@@ -50,3 +50,6 @@ paper/build/
 /paper/writing/*.pdf
 /paper/writing/acm/paper.pdf
 /paper/writing/knuth_mathematical_writing_guide.pdf
+
+# Phase-1 model-dev research (outside the seminar scope)
+/model-dev/

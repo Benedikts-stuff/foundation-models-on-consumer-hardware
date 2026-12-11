@@ -13,6 +13,8 @@
 
 **Goal.** Fill the one open row of the trade-off table (`paper/OUTLINE.md` §5.4, "Coding: not measured"). Does the AIME tie hold on code?
 
+**Addendum 2026-12-05 (user):** Qwen4-35B-A3B joins the comparison as a third system, with the same AIME measurements as Qwen3.8 and Inkling first (1 GPU day budgeted; `IMPLEMENTATION_LOG.md` #120). Its launch is `bundle/start.sh qwen4` in the `qwen4-local-setup` worktree; the gateway does not yet handle its template, see #120.
+
 **Systems.** Both run behind the same gateway, as in E4d_fix and E10 I5, with the same thinking budget (30,720 + 8,192) and the same fixes. Single attempt only: the vote did not pay off for Inkling, and its gain for Qwen was not resolved.
 
 | | Launch | Gateway settings (both models: `GW_NO_ADAPT=1 GW_LADDER_AT=1000000,1000000,1000000`, which turns the time ladder off) |
