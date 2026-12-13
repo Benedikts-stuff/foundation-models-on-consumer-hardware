@@ -3,10 +3,19 @@
 Generates thinking traces for coding (8 languages incl. Dart), maths, puzzles and tool-call turns,
 then renders each conversation with /apply-template so the text is exactly what the model sees.
 Usage: python3 make_calib.py http://127.0.0.1:8081 out_dir   (resumable: skips finished items)"""
-import itertools, json, os, random, sys, urllib.request
+from __future__ import annotations
 
-BASE, OUT = sys.argv[1], sys.argv[2]
-random.seed(38)
+import itertools
+import json
+import os
+import random
+import sys
+import urllib.request
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+Message = Dict[str, Any]
+SEED = 38  # fixes the reasoning-effort draw per item
+EFFORTS = ["xhigh", "xhigh", "medium", "low"]
 
 LANGS = ["Python", "Dart (Flutter)", "TypeScript", "Rust", "Go", "C++", "Java", "SQL (PostgreSQL)"]
 CODE = ["Implement an LRU cache with O(1) get and put, plus unit tests.",
@@ -58,17 +67,19 @@ FAKE = {"read_file": "def parse(s):\n    parts = s.split('-')\n    return int(pa
         "write_file": "ok"}
 
 
-def post(path, body):
-    r = urllib.request.Request(BASE + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+def post(base: str, path: str, body: Dict[str, Any]) -> Dict[str, Any]:
+    """POST JSON to the llama-server at base and return the parsed answer."""
+    r = urllib.request.Request(base + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(r, timeout=3600) as f:
         return json.load(f)
 
 
-def chat(msgs, tools=None, effort="xhigh"):
+def chat(base: str, msgs: List[Message], tools: Optional[List[Dict[str, Any]]] = None, effort: str = "xhigh") -> Message:
+    """One assistant turn (with reasoning and tool calls, if any) for the conversation so far."""
     body = {"messages": msgs, "reasoning_effort": effort, "reasoning_budget_tokens": 2500, "max_tokens": 4000}
     if tools:
         body["tools"] = tools
-    m = post("/v1/chat/completions", body)["choices"][0]["message"]
+    m = post(base, "/v1/chat/completions", body)["choices"][0]["message"]
     a = {"role": "assistant", "content": m.get("content") or ""}
     for k in ("reasoning_content", "tool_calls"):
         if m.get(k):
@@ -76,7 +87,8 @@ def chat(msgs, tools=None, effort="xhigh"):
     return a
 
 
-def items():
+def items() -> Iterator[Tuple[str, List[Message], Optional[List[Dict[str, Any]]]]]:
+    """(name, opening messages, tools) of every calibration conversation, in a fixed order."""
     for i, (l, t) in enumerate(itertools.product(LANGS, CODE)):
         yield f"code{i}", [{"role": "user", "content": f"In {l}: {t}"}], None
     for i, t in enumerate(FLUTTER * 2):
@@ -88,15 +100,19 @@ def items():
                             {"role": "user", "content": t}], TOOLS
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
+def main(argv: Optional[List[str]] = None) -> None:
+    """CLI: BASE_URL OUT_DIR. Renders every unfinished item to OUT_DIR/<name>.txt."""
+    argv = sys.argv if argv is None else argv
+    base, out = argv[1], argv[2]
+    random.seed(SEED)  # before the first draw; only unfinished items draw (a resumed run restarts the sequence)
+    os.makedirs(out, exist_ok=True)
     for name, msgs, tools in items():
-        path = os.path.join(OUT, name + ".txt")
+        path = os.path.join(out, name + ".txt")
         if os.path.exists(path):
             continue
-        effort = random.choice(["xhigh", "xhigh", "medium", "low"])
+        effort = random.choice(EFFORTS)
         for _ in range(4 if tools else 1):  # agent: up to 4 tool rounds with fake results
-            a = chat(msgs, tools, effort)
+            a = chat(base, msgs, tools, effort)
             msgs.append(a)
             if not a.get("tool_calls"):
                 break
@@ -105,8 +121,9 @@ def main():
         body = {"messages": msgs, "reasoning_effort": effort}
         if tools:
             body["tools"] = tools
-        text = post("/apply-template", body)["prompt"]
-        open(path + ".tmp", "w").write(text)
+        text = post(base, "/apply-template", body)["prompt"]
+        with open(path + ".tmp", "w") as f:
+            f.write(text)
         os.replace(path + ".tmp", path)  # atomic: an interrupted write never looks finished
         print(name, effort, len(text), flush=True)
 
