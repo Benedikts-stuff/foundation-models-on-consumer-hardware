@@ -15,16 +15,41 @@ Rules on /v1/chat/completions:
   7 ladder        level 1-4 from the session clock or POST /gateway/level
 Operator endpoints: GET /gateway/status, POST /gateway/level {"level":n|null},
 POST /gateway/suite {"questions":N, "share_min":M}.
+
+Module globals (ports, log paths, switches) are read at call time on purpose: test_gateway.py and the experiment
+runners replace them on the module object.
 """
-import hashlib, http.client, json, os, re, signal, subprocess, sys, threading, time
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+Json = Dict[str, Any]
+
+
+def _read_json(path: str) -> Any:
+    """Load a JSON file (profiles, logit bias)."""
+    with open(path) as f:
+        return json.load(f)
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CFG = json.load(open(os.environ.get("GW_PROFILES") or os.path.join(HERE, "profiles.json")))  # another model: own file
+CFG = _read_json(os.environ.get("GW_PROFILES") or os.path.join(HERE, "profiles.json"))  # another model: own file
 UP_PORT = CFG["port"]
 ENV = os.environ.get
 
+# ---------- configuration from the environment (GW_*) ----------
 SESSION_MIN = float(ENV("GW_SESSION_MIN", "240"))
 # shortcut: placeholder thresholds (minutes since gateway start); set them from rehearsal gate G5.
 LADDER_AT = [float(x) for x in ENV("GW_LADDER_AT", "150,195,220").split(",")]
@@ -40,39 +65,65 @@ VOTE_LOG = ENV("GW_VOTE_LOG", os.path.join(HERE, "logs", "vote.jsonl"))  # per-a
 SINGLE_LOG = ENV("GW_SINGLE_LOG", os.path.join(HERE, "logs", "single.jsonl"))  # one line per non-streamed single answer
 CLOSE_THINKING = ENV("GW_CLOSE_THINKING", "1") == "1"  # see close_thinking()
 EMPTY_LOG = ENV("GW_EMPTY_LOG", os.path.join(HERE, "logs", "empty.jsonl"))
-SAMPLING_KEYS = ("temperature", "top_p", "top_k", "min_p", "do_sample")
-DEEP_AT, FIDELITY_BELOW = int(ENV("GW_DEEP_AT", "85000")), int(ENV("GW_FIDELITY_BELOW", "40000"))
-START = time.time()
-REVIEW_PROMPT = ("Before you finish: review the changes you made in this task for correctness and "
-                 "clean code. If you find a problem, fix it now with the tools. If everything is "
-                 "correct, reply with a short final summary.")
+DEEP_AT = int(ENV("GW_DEEP_AT", "85000"))                # estimated prompt tokens that switch to the Deep profile
+FIDELITY_BELOW = int(ENV("GW_FIDELITY_BELOW", "40000"))  # ... and back to Fidelity (hysteresis)
 ANSWER_CAP = int(ENV("GW_ANSWER_CAP", "8192"))  # answer tokens after thinking, for requests without tools
 ESC = ENV("GW_ESC", "1") == "1"  # stop a vote once two finished attempts agree (see attempts())
 BUDGET_MESSAGE = ENV("GW_BUDGET_MESSAGE", "\n\nThe thinking budget is used up. Stop here and state the final answer now.\n")
 # E12 test only (NoWait, arXiv 2506.08343): JSON file of [token_id, bias] pairs added to every request; unset = off
-LOGIT_BIAS = json.load(open(ENV("GW_LOGIT_BIAS"))) if ENV("GW_LOGIT_BIAS") else None
-_va = CFG["profiles"]["vote"]["args"]
-VOTE_CTX = int(_va[_va.index("-c") + 1])  # one KV pool (-kvu) shared by the 3 vote attempts
+LOGIT_BIAS = _read_json(ENV("GW_LOGIT_BIAS")) if ENV("GW_LOGIT_BIAS") else None
+
+# ---------- fixed values ----------
+SAMPLING_KEYS = ("temperature", "top_p", "top_k", "min_p", "do_sample")  # dropped when FORCE_SAMPLING is on
+START = time.time()
+REVIEW_PROMPT = ("Before you finish: review the changes you made in this task for correctness and "
+                 "clean code. If you find a problem, fix it now with the tools. If everything is "
+                 "correct, reply with a short final summary.")
+_VOTE_ARGS = CFG["profiles"]["vote"]["args"]
+VOTE_CTX = int(_VOTE_ARGS[_VOTE_ARGS.index("-c") + 1])  # one KV pool (-kvu) shared by the 3 vote attempts
 RECONCILE_TAIL = 2000  # characters of each attempt shown to the reconciliation request
 RECONCILE_PROMPT = ("Three independent attempts at the question above gave different final answers:\n\n{c}\n\n"
                     "Work out which one is correct (or give the correct one if none is), then give your "
                     "final answer in exactly the format the question asks for.")
+JSON_HEADERS = {"Content-Type": "application/json"}
 
+# ---------- mutable session state ----------
 state = {"level_forced": None, "suite": None, "done": 0, "secs": 0.0, "tok_s": 40.0,
          "profile": None, "reviewed": set(), "last_prompt_tokens": 0}
 lock = threading.Lock()   # one slot, sequential questions (plan: no concurrency)
-proc = None
+proc: Optional[subprocess.Popen] = None
+
+
+# ---------- small helpers ----------
+def last_user_text(messages: Sequence[Json]) -> str:
+    """Content of the last user message as text (non-string content is JSON-encoded), "" if there is none."""
+    q = next((m.get("content") for m in reversed(messages) if m.get("role") == "user"), "")
+    return q if isinstance(q, str) else json.dumps(q)
+
+
+def parse_stops(body: Json) -> List[str]:
+    """Remove the client's `stop` field from body and return it as a list (a single string becomes a 1-list)."""
+    stops = body.pop("stop", None) or []
+    return [stops] if isinstance(stops, str) else list(stops)
+
+
+def append_jsonl(path: str, record: Json) -> None:
+    """Append one finished record as a JSON line (the caller sets every field, timestamps included)."""
+    with open(path, "a") as f:
+        f.write(json.dumps(record) + "\n")
 
 
 # ---------- ladder ----------
-def level():
+def level() -> int:
+    """Current ladder level: forced by POST /gateway/level, else from the minutes since start (LADDER_AT)."""
     if state["level_forced"]:
         return state["level_forced"]
     mins = (time.time() - START) / 60
     return 1 + sum(mins >= t for t in LADDER_AT)
 
 
-def think_budget(lvl):
+def think_budget(lvl: int) -> int:
+    """Thinking tokens per request: full at level 1, halved above; with a suite set, also what the rest fits."""
     b = THINK_BUDGET if lvl == 1 else THINK_BUDGET // 2
     s = state["suite"]
     if s:  # fit the remaining questions into the remaining share of the session
@@ -83,7 +134,8 @@ def think_budget(lvl):
 
 
 # ---------- server process ----------
-def wait_health(timeout=600):
+def wait_health(timeout: float = 600) -> None:
+    """Poll llama-server's /health until it answers 200; raise RuntimeError if it exits or times out."""
     t0 = time.time()
     while time.time() - t0 < timeout:
         if proc and proc.poll() is not None:
@@ -99,7 +151,9 @@ def wait_health(timeout=600):
     raise RuntimeError("llama-server did not become healthy")
 
 
-def server_cmd(name, port=UP_PORT):
+def server_cmd(name: str, port: int = UP_PORT) -> List[str]:
+    """llama-server argv for a profile. The order is relied on: test_vram.sh, run_ablations.sh and run_e6.sh
+    overwrite argv[2] (model); start.sh consumes the argv as is."""
     p = CFG["profiles"][name]
     model = p["model"]
     if model == "models/main.gguf" and ENV("GW_MAIN"):  # start.sh picks the file that fits the free VRAM
@@ -110,7 +164,8 @@ def server_cmd(name, port=UP_PORT):
             *[os.path.join(HERE, a) if a.startswith("models/") else a for a in p["args"]], *extra]
 
 
-def ensure_profile(name):
+def ensure_profile(name: str) -> None:
+    """Make sure llama-server runs in profile `name`, restarting it in that profile if needed."""
     global proc
     if state["profile"] == name and proc and proc.poll() is None:
         return
@@ -125,13 +180,15 @@ def ensure_profile(name):
     wait_health()
 
 
-def has_image(msgs):
+def has_image(msgs: Sequence[Json]) -> bool:
+    """True if any message has a list content with an image part."""
     return any(isinstance(m.get("content"), list) and
                any(isinstance(p, dict) and p.get("type") in ("image_url", "image") for p in m["content"])
                for m in msgs)
 
 
-def pick_profile(body, vote):
+def pick_profile(body: Json, vote: bool) -> str:
+    """Server profile for a chat request (rule 6): vision > vote > deep (long prompts, if its weights exist) > fidelity."""
     if has_image(body.get("messages", [])):
         return "vision"
     if vote:
@@ -145,14 +202,17 @@ def pick_profile(body, vote):
     return "fidelity"
 
 
-def upstream(method, path, body=None, headers=None):
+def upstream(method: str, path: str, body: Optional[str | bytes] = None,
+             headers: Optional[Dict[str, str]] = None) -> http.client.HTTPResponse:
+    """Send one request to llama-server and return the (unread) response."""
     c = http.client.HTTPConnection("127.0.0.1", UP_PORT, timeout=None)
     c.request(method, path, body=body, headers=headers or {})
     return c.getresponse()
 
 
-def post_json(body):
-    r = upstream("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+def post_json(body: Json) -> Json:
+    """POST a chat completion upstream and return the parsed JSON; raise UpstreamError on a non-200 status."""
+    r = upstream("POST", "/v1/chat/completions", json.dumps(body), JSON_HEADERS)
     data = json.loads(r.read() or b"{}")
     if r.status != 200:
         raise UpstreamError(r.status, data)
@@ -160,13 +220,17 @@ def post_json(body):
 
 
 class UpstreamError(Exception):
-    def __init__(self, status, data):
+    """Non-200 answer from llama-server (or a request the gateway rejects); relayed to the client as is."""
+
+    def __init__(self, status: int, data: Json):
         super().__init__(status)
         self.status, self.data = status, data
 
 
 # ---------- request shaping (rules 1-3) ----------
-def shape(body):
+def shape(body: Json) -> int:
+    """Apply rules 1-3 (effort, thinking budget, answer budget) and the sampling/bias settings in place.
+    Returns the ladder level the request was shaped for."""
     lvl = level()
     msgs = body.get("messages", [])
     if "reasoning_effort" not in body:
@@ -195,13 +259,13 @@ def shape(body):
     return lvl
 
 
-def first_stop(text, stops):
+def first_stop(text: Optional[str], stops: Sequence[str]) -> int:
     """Position of the first client stop string in text, -1 if none."""
     hits = [i for i in ((text or "").find(x) for x in stops) if i >= 0]
     return min(hits) if hits else -1
 
 
-def apply_stops(choice, stops):
+def apply_stops(choice: Json, stops: Sequence[str]) -> int:
     """Client stop strings act on the answer only (see chat()). Cuts the content at the first one, as the server would,
     and returns where the first one sits in the reasoning (-1 if nowhere): without this rule the attempt would have
     ended there, inside the thinking block, so the no-fix outcome stays computable."""
@@ -212,7 +276,7 @@ def apply_stops(choice, stops):
     return first_stop(m.get("reasoning_content"), stops)
 
 
-def close_thinking(body, choice, mode):
+def close_thinking(body: Json, choice: Json, mode: str) -> bool:
     """Fix for attempts that end their turn inside the thinking block: the template opens <think> in the generation
     prompt, so such an attempt has reasoning but no answer text (E4d: 20 of 33 attempts of the unstopped votes).
     Close the block and let the model write the answer from its own reasoning, as s1 budget forcing does
@@ -225,20 +289,19 @@ def close_thinking(body, choice, mode):
     if choice.get("finish_reason") not in ("stop", "length") or (m.get("content") or "").strip() or m.get("tool_calls") \
             or not m.get("reasoning_content"):
         return False
-    q = next((x.get("content") for x in reversed(body.get("messages", [])) if x.get("role") == "user"), "")
-    rec = {"t": round(time.time()), "mode": mode, "question": q if isinstance(q, str) else json.dumps(q),
+    rec = {"t": round(time.time()), "mode": mode, "question": last_user_text(body.get("messages", [])),
            "reasoning_content": m["reasoning_content"]}
-    ct = {"Content-Type": "application/json"}
     try:
         sub = {k: body[k] for k in ("messages", "reasoning_effort", "tools", "chat_template_kwargs") if k in body}
-        prompt = json.loads(upstream("POST", "/apply-template", json.dumps(sub), ct).read())["prompt"]
+        prompt = json.loads(upstream("POST", "/apply-template", json.dumps(sub), JSON_HEADERS).read())["prompt"]
         if prompt.endswith("<think>\n"):  # Qwen3.8: the generation prompt opens <think> (as in E4d)
             prompt += m["reasoning_content"].rstrip() + "\n</think>\n\n"
         else:  # other formats (Inkling: separate thinking and text blocks): the server renders the continuation itself
             sub["messages"] = sub["messages"] + [{"role": "assistant", "reasoning_content": m["reasoning_content"], "content": ""}]
             prompt = json.loads(upstream("POST", "/apply-template", json.dumps(
-                dict(sub, continue_final_message="content", add_generation_prompt=False)), ct).read())["prompt"]
-        r = upstream("POST", "/completion", json.dumps({"prompt": prompt, "n_predict": ANSWER_CAP, "cache_prompt": True}), ct)
+                dict(sub, continue_final_message="content", add_generation_prompt=False)), JSON_HEADERS).read())["prompt"]
+        r = upstream("POST", "/completion",
+                     json.dumps({"prompt": prompt, "n_predict": ANSWER_CAP, "cache_prompt": True}), JSON_HEADERS)
         d = json.loads(r.read() or b"{}")
         if r.status == 200:
             m["content"] = (d.get("content") or "").strip()
@@ -247,13 +310,12 @@ def close_thinking(body, choice, mode):
             rec["fix_error"] = f"HTTP {r.status}: {d}"
     except (OSError, ValueError, KeyError) as e:  # the attempt stays empty, as without the fix
         rec["fix_error"] = repr(e)
-    with open(EMPTY_LOG, "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    append_jsonl(EMPTY_LOG, rec)
     return bool(m.get("content"))
 
 
 # ---------- vote (rule 4) ----------
-def extract(text):
+def extract(text: Optional[str]) -> Tuple[str, bool]:
     """(answer, explicit). explicit = taken from \\boxed{} or an 'Answer:' line; otherwise the last line is a weak guess."""
     text = (text or "").strip()
     boxed = re.findall(r"\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}", text)
@@ -268,11 +330,12 @@ def extract(text):
     return (str(int(a)) if a.isdigit() else a), explicit  # "070" == "70"
 
 
-def final_answer(text):
+def final_answer(text: Optional[str]) -> str:
+    """Normalised final answer of a response text (see extract())."""
     return extract(text)[0]
 
 
-def attempts(body, k=3):
+def attempts(body: Json, k: int = 3) -> Json:
     """k batched attempts (n_cmpl, one shared prefill). With ESC on they are streamed and the request is closed as soon
     as two finished attempts give the same explicit answer: with k=3 the majority is then fixed, so stopping changes no
     outcome, only time (ESC, Li et al. ICLR 2024; short-m@k, Hassid et al. 2025). Closing the connection makes
@@ -283,12 +346,14 @@ def attempts(body, k=3):
     try:
         c.request("POST", "/v1/chat/completions",
                   json.dumps(dict(body, n_cmpl=k, stream=True, stream_options={"include_usage": True})),
-                  {"Content-Type": "application/json"})
+                  JSON_HEADERS)
         r = c.getresponse()
         if r.status != 200:
             raise UpstreamError(r.status, json.loads(r.read() or b"{}"))
         msg = [{"role": "assistant", "content": "", "reasoning_content": ""} for _ in range(k)]
-        fin, usage, stopped, chunks = [None] * k, {}, False, 0
+        fin: List[Optional[str]] = [None] * k
+        usage: Json = {}
+        stopped, chunks = False, 0
         for line in r:
             if not line.startswith(b"data: ") or line.strip() == b"data: [DONE]":
                 continue
@@ -318,7 +383,28 @@ def attempts(body, k=3):
             "gateway_esc_stopped": stopped}
 
 
-def vote(body, stops=()):
+def _reconcile(body: Json, choices: List[Json], pool: List[int], data: Json) -> Optional[Json]:
+    """One reconciliation request over the tails of the attempts in `pool`. Adds its token usage to data["usage"].
+    Returns the reconciled choice, or None if the request fails or gives no explicit answer."""
+    # only the end of each attempt (result + justification): full texts after a capped think can exceed the
+    # per-slot context (seen in E4: 33,677 tokens -> HTTP 400, lm-eval retried the vote)
+    cands = "\n\n".join(f"Attempt {k+1}: ...{(choices[i]['message'].get('content') or '').strip()[-RECONCILE_TAIL:]}"
+                        for k, i in enumerate(pool))
+    rec = dict(body, n_cmpl=1, stream=False, messages=body["messages"] + [
+        {"role": "user", "content": RECONCILE_PROMPT.format(c=cands)}])
+    try:
+        rd = post_json(rec)
+        ra, rexp = extract(rd["choices"][0]["message"].get("content"))
+        for k in ("completion_tokens", "prompt_tokens"):
+            data["usage"][k] = data["usage"].get(k, 0) + rd.get("usage", {}).get(k, 0)
+        if ra and rexp:  # an empty or unmarked reconciliation must never overwrite a finished answer
+            return rd["choices"][0]
+    except UpstreamError:
+        pass
+    return None
+
+
+def vote(body: Json, stops: Sequence[str] = ()) -> Json:
     """Self-consistency over 3 batched attempts (Wang et al. 2023). Only explicit answers vote: unfinished attempts
     (thinking cap, context end) must not outvote a finished one. Fixes found in E4: 4/4 vote losses had the right
     answer in a finished attempt (EXPERIMENTS.md E4d)."""
@@ -341,68 +427,60 @@ def vote(body, stops=()):
     valid = [i for i, (a, e) in enumerate(ext) if a and e]
     think = [len(c["message"].get("reasoning_content") or "") for c in choices]
     best, n = Counter(answers[i] for i in valid).most_common(1)[0] if valid else ("", 0)
-    win, rule = None, None
+    win: Optional[Json] = None
+    rule: Optional[str] = None
     if n >= 2:
         win, rule = choices[next(i for i in valid if answers[i] == best)], "majority"
     elif len(valid) == 1:
         win, rule = choices[valid[0]], "single_valid"
     else:
-        # only the end of each attempt (result + justification): full texts after a capped think can exceed the
-        # per-slot context (seen in E4: 33,677 tokens -> HTTP 400, lm-eval retried the vote)
-        pool = valid or list(range(len(choices)))
-        cands = "\n\n".join(f"Attempt {k+1}: ...{(choices[i]['message'].get('content') or '').strip()[-RECONCILE_TAIL:]}"
-                             for k, i in enumerate(pool))
-        rec = dict(body, n_cmpl=1, stream=False, messages=body["messages"] + [
-            {"role": "user", "content": RECONCILE_PROMPT.format(c=cands)}])
-        try:
-            rd = post_json(rec)
-            ra, rexp = extract(rd["choices"][0]["message"].get("content"))
-            for k in ("completion_tokens", "prompt_tokens"):
-                data["usage"][k] = data["usage"].get(k, 0) + rd.get("usage", {}).get(k, 0)
-            if ra and rexp:  # an empty or unmarked reconciliation must never overwrite a finished answer
-                win, rule = rd["choices"][0], "reconciled"
-        except UpstreamError:
-            pass
-        if win is None:  # shortest finished chain (Hassid et al. 2025: shorter chains are more often right)
+        win = _reconcile(body, choices, valid or list(range(len(choices))), data)
+        if win is not None:
+            rule = "reconciled"
+        else:  # shortest finished chain (Hassid et al. 2025: shorter chains are more often right)
             i = min(valid, key=lambda j: think[j]) if valid else 0
             win, rule = choices[i], ("shortest_valid" if valid else "no_valid")
     win["index"] = 0
     data["choices"] = [win]
     data["gateway_vote"] = {"answers": answers, "agreed": n, "rule": rule}
-    q = next((m.get("content") for m in reversed(body["messages"]) if m.get("role") == "user"), "")
-    with open(VOTE_LOG, "a") as f:
-        f.write(json.dumps({"t": round(t0), "question": q if isinstance(q, str) else json.dumps(q), "answers": answers,
-                            "explicit": [e for _, e in ext], "answers_raw": [a for a, _ in raw],
-                            "explicit_raw": [e for _, e in raw], "fixed": fixed, "stop_in_reasoning": stop_in_reasoning, "think_chars": think, "agreed": n, "rule": rule,
-                            "reconciled": rule in ("reconciled", "shortest_valid", "no_valid") and len(valid) != 1,
-                            "final": final_answer(win["message"].get("content")),
-                            "completion_tokens": data.get("usage", {}).get("completion_tokens"),
-                            "esc_stopped": data.get("gateway_esc_stopped", False),
-                            "seconds": round(time.time() - t0, 1)}) + "\n")
+    append_jsonl(VOTE_LOG, {
+        "t": round(t0), "question": last_user_text(body["messages"]), "answers": answers,
+        "explicit": [e for _, e in ext], "answers_raw": [a for a, _ in raw],
+        "explicit_raw": [e for _, e in raw], "fixed": fixed, "stop_in_reasoning": stop_in_reasoning,
+        "think_chars": think, "agreed": n, "rule": rule,
+        "reconciled": rule in ("reconciled", "shortest_valid", "no_valid") and len(valid) != 1,
+        "final": final_answer(win["message"].get("content")),
+        "completion_tokens": data.get("usage", {}).get("completion_tokens"),
+        "esc_stopped": data.get("gateway_esc_stopped", False),
+        "seconds": round(time.time() - t0, 1)})
     return data
 
 
 # ---------- review (rule 5) ----------
-def review_key(msgs):
+def review_key(msgs: Sequence[Json]) -> str:
+    """Hash of the conversation up to the last user message: one review pass per user turn."""
     last_user = max((i for i, m in enumerate(msgs) if m.get("role") == "user"), default=-1)
     return hashlib.sha256(json.dumps(msgs[:last_user + 1], sort_keys=True).encode()).hexdigest()
 
 
-def wants_review(body, lvl):
+def wants_review(body: Json, lvl: int) -> Optional[str]:
+    """Review key if this agent request (tools, level < 3) has not been reviewed yet, else None."""
     if not (REVIEW and lvl < 3 and body.get("tools")):
         return None
     k = review_key(body["messages"])
     return None if k in state["reviewed"] else k
 
 
-def review_request(body, content, reasoning):
+def review_request(body: Json, content: Optional[str], reasoning: Optional[str]) -> Json:
+    """The follow-up request that asks the model to review its own finished turn."""
     msg = {"role": "assistant", "content": content}
     if reasoning:
         msg["reasoning_content"] = reasoning
     return dict(body, messages=body["messages"] + [msg, {"role": "user", "content": REVIEW_PROMPT}])
 
 
-def merge_review(first, second):
+def merge_review(first: Json, second: Json) -> Json:
+    """Prepend the first answer's content to the review answer (non-streamed)."""
     m1, m2 = first["choices"][0]["message"], second["choices"][0]["message"]
     m2["content"] = ((m1.get("content") or "") + "\n\n" + (m2.get("content") or "")).strip()
     return second
@@ -410,24 +488,33 @@ def merge_review(first, second):
 
 # ---------- HTTP ----------
 class H(BaseHTTPRequestHandler):
+    """HTTP front end: OpenAI-compatible chat endpoint, operator endpoints, everything else passed through."""
+
     protocol_version = "HTTP/1.1"
 
-    def log_message(self, fmt, *a):
+    def log_message(self, fmt: str, *a: Any) -> None:
+        """Request log to stderr with a [gateway] prefix."""
         sys.stderr.write("[gateway] " + (fmt % a) + "\n")
 
-    def send_json(self, obj, status=200):
-        b = json.dumps(obj).encode()
+    def _send(self, status: int, content_type: str, data: bytes) -> None:
+        """Send a complete response with a Content-Length."""
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(b)
+        self.wfile.write(data)
 
-    def body(self):
+    def send_json(self, obj: Any, status: int = 200) -> None:
+        """Send obj as a JSON response."""
+        self._send(status, "application/json", json.dumps(obj).encode())
+
+    def read_body(self) -> bytes:
+        """Raw request body (empty without Content-Length)."""
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
 
-    def do_GET(self):
+    def do_GET(self) -> None:
+        """Status and model list are answered here; every other GET goes to llama-server."""
         if self.path == "/gateway/status":
             return self.send_json({k: v for k, v in state.items() if k != "reviewed"} |
                                   {"level": level(), "think_budget": think_budget(level()),
@@ -438,8 +525,9 @@ class H(BaseHTTPRequestHandler):
                 {"id": "qwen38-vote", "object": "model", "owned_by": "local"}]})
         self.passthrough("GET", b"")
 
-    def do_POST(self):
-        raw = self.body()
+    def do_POST(self) -> None:
+        """Operator endpoints, the chat endpoint, and passthrough of every other POST."""
+        raw = self.read_body()
         if self.path == "/gateway/level":
             state["level_forced"] = json.loads(raw).get("level")
             return self.send_json({"level": level()})
@@ -455,7 +543,8 @@ class H(BaseHTTPRequestHandler):
             ensure_profile(state["profile"] or "fidelity")
             self.passthrough("POST", raw)
 
-    def passthrough(self, method, raw):
+    def passthrough(self, method: str, raw: bytes) -> None:
+        """Forward the request unchanged (selected headers only) and relay the answer."""
         if not state["profile"]:
             with lock:
                 ensure_profile("fidelity")
@@ -463,7 +552,9 @@ class H(BaseHTTPRequestHandler):
         r = upstream(method, self.path, raw or None, hdr)
         self.relay(r)
 
-    def relay(self, r, chunk_filter=None):
+    def relay(self, r: http.client.HTTPResponse,
+              chunk_filter: Optional[Callable[[bytes], bool]] = None) -> Optional[Json]:
+        """Relay an upstream response. SSE streams are pumped line by line (see pump()) and their info returned."""
         self.send_response(r.status)
         for k, v in r.getheaders():
             if k.lower() not in ("transfer-encoding", "content-length", "connection"):
@@ -480,7 +571,7 @@ class H(BaseHTTPRequestHandler):
         self.close_connection = True
         return self.pump(r, chunk_filter)
 
-    def pump(self, r, chunk_filter=None):
+    def pump(self, r: http.client.HTTPResponse, chunk_filter: Optional[Callable[[bytes], bool]] = None) -> Json:
         """Copy SSE lines; chunk_filter may swallow lines (returns False). Returns collected info."""
         info = {"content": "", "reasoning": "", "tool_calls": False, "usage": None, "finish": None}
         for line in r:
@@ -502,14 +593,14 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.flush()
         return info
 
-    def chat(self, body):
+    def chat(self, body: Json) -> None:
+        """POST /v1/chat/completions: shape the request, pick the profile, then vote, stream or answer once."""
         vote_req = body.get("model") == "qwen38-vote"
         t0 = time.time()
         # Client stop strings act on the answer only. llama-server matches them in the reasoning too, and lm-eval's AIME
         # task sends "Question:", which the model writes when it re-reads the prompt: E4d attempts ended there, inside
         # <think>, with no answer text (EXPERIMENTS.md E9). shortcut: streamed answers are not cut at a stop string.
-        stops = body.pop("stop", None) or []
-        stops = [stops] if isinstance(stops, str) else list(stops)
+        stops = parse_stops(body)
         with lock:
             lvl = shape(body)
             vote_on = vote_req and lvl == 1
@@ -523,38 +614,43 @@ class H(BaseHTTPRequestHandler):
                 if body.get("stream"):
                     self.chat_stream(body, rk, t0)
                 else:
-                    data = post_json(body)
-                    ch = data["choices"][0]
-                    # shortcut: streamed requests are not fixed; add it if a streaming client hits it
-                    fixed = CLOSE_THINKING and close_thinking(body, ch, "single")
-                    sr = apply_stops(ch, stops)
-                    msg = ch["message"]
-                    q = next((x.get("content") for x in reversed(body.get("messages", [])) if x.get("role") == "user"), "")
-                    with open(SINGLE_LOG, "a") as f:
-                        f.write(json.dumps({"t": round(t0), "question": q if isinstance(q, str) else json.dumps(q),
-                                            "finish_reason": ch.get("finish_reason"), "fixed": bool(fixed),
-                                            "stop_in_reasoning": sr, "think_chars": len(msg.get("reasoning_content") or ""),
-                                            "final": final_answer(msg.get("content")),
-                                            "completion_tokens": data.get("usage", {}).get("completion_tokens"),
-                                            "seconds": round(time.time() - t0, 1)}) + "\n")
-                    if rk and data["choices"][0].get("finish_reason") == "stop" and not msg.get("tool_calls"):
-                        state["reviewed"].add(rk)
-                        data = merge_review(data, post_json(review_request(
-                            body, msg.get("content"), msg.get("reasoning_content"))))
-                    self.reply(data, False, t0)
+                    self._chat_single(body, stops, rk, t0)
             except UpstreamError as e:
                 self.send_json(e.data, e.status)
             except RuntimeError as e:  # profile switch failed: answer cleanly instead of dropping the connection
                 self.send_json({"error": {"message": f"gateway: {e}", "type": "server_error"}}, 503)
 
-    def chat_stream(self, body, rk, t0):
+    def _chat_single(self, body: Json, stops: Sequence[str], rk: Optional[str], t0: float) -> None:
+        """One non-streamed attempt: close an unfinished thinking block, apply stops, log, review if due, reply."""
+        data = post_json(body)
+        ch = data["choices"][0]
+        # shortcut: streamed requests are not fixed; add it if a streaming client hits it
+        fixed = CLOSE_THINKING and close_thinking(body, ch, "single")
+        sr = apply_stops(ch, stops)
+        msg = ch["message"]
+        append_jsonl(SINGLE_LOG, {
+            "t": round(t0), "question": last_user_text(body.get("messages", [])),
+            "finish_reason": ch.get("finish_reason"), "fixed": bool(fixed),
+            "stop_in_reasoning": sr, "think_chars": len(msg.get("reasoning_content") or ""),
+            "final": final_answer(msg.get("content")),
+            "completion_tokens": data.get("usage", {}).get("completion_tokens"),
+            "seconds": round(time.time() - t0, 1)})
+        if rk and data["choices"][0].get("finish_reason") == "stop" and not msg.get("tool_calls"):
+            state["reviewed"].add(rk)
+            data = merge_review(data, post_json(review_request(
+                body, msg.get("content"), msg.get("reasoning_content"))))
+        self.reply(data, False, t0)
+
+    def chat_stream(self, body: Json, rk: Optional[str], t0: float) -> None:
+        """Streamed single attempt. With a review pending, the final chunk and [DONE] are held back until it is known
+        whether the review pass follows; its stream is then appended to the same response."""
         body.setdefault("stream_options", {"include_usage": True})
-        r = upstream("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+        r = upstream("POST", "/v1/chat/completions", json.dumps(body), JSON_HEADERS)
         if r.status != 200:
             raise UpstreamError(r.status, json.loads(r.read() or b"{}"))
-        held = []
+        held: List[bytes] = []
 
-        def hold_tail(line):  # with a review pending, keep finish/[DONE] back until we know
+        def hold_tail(line: bytes) -> bool:  # with a review pending, keep finish/[DONE] back until we know
             s = line.strip()
             if rk and (s == b"data: [DONE]" or b'"finish_reason":"stop"' in line.replace(b" ", b"")):
                 held.append(line)
@@ -566,8 +662,7 @@ class H(BaseHTTPRequestHandler):
             state["reviewed"].add(rk)
             self.wfile.write(b'data: {"choices":[{"index":0,"delta":{"content":"\\n\\n"}}]}\n\n')
             r2 = upstream("POST", "/v1/chat/completions",
-                          json.dumps(review_request(body, info["content"], info["reasoning"])),
-                          {"Content-Type": "application/json"})
+                          json.dumps(review_request(body, info["content"], info["reasoning"])), JSON_HEADERS)
             info = self.pump(r2)
         else:
             for line in held:
@@ -575,7 +670,8 @@ class H(BaseHTTPRequestHandler):
         self.wfile.flush()
         self.account(info.get("usage"), t0)
 
-    def reply(self, data, stream, t0):
+    def reply(self, data: Json, stream: Any, t0: float) -> None:
+        """Send a finished (non-streamed) result, as JSON or, for stream=true clients, as one SSE chunk + [DONE]."""
         self.account(data.get("usage") and data, t0)
         if not stream:
             return self.send_json(data)
@@ -584,14 +680,10 @@ class H(BaseHTTPRequestHandler):
                  "choices": [{"index": 0, "delta": {k: m[k] for k in ("role", "content", "reasoning_content", "tool_calls") if m.get(k)},
                               "finish_reason": data["choices"][0].get("finish_reason")}],
                  "usage": data.get("usage")}
-        b = f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n".encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Content-Length", str(len(b)))
-        self.end_headers()
-        self.wfile.write(b)
+        self._send(200, "text/event-stream", f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n".encode())
 
-    def account(self, ev, t0):
+    def account(self, ev: Optional[Json], t0: float) -> None:
+        """Update the session counters used by the ladder (questions done, seconds, decode speed, prompt size)."""
         state["done"] += 1
         state["secs"] += time.time() - t0
         if not ev:
@@ -602,7 +694,8 @@ class H(BaseHTTPRequestHandler):
             state["tok_s"] = 0.8 * state["tok_s"] + 0.2 * t["predicted_per_second"]
 
 
-def main():
+def main() -> None:
+    """Serve the gateway (GW_HOST:GW_PORT), or print a profile's llama-server argv with --server-cmd NAME PORT."""
     if sys.argv[1:2] == ["--server-cmd"]:  # used by start.sh --server-only
         print("\0".join(server_cmd(sys.argv[2], int(sys.argv[3]))), end="")
         return
