@@ -31,7 +31,7 @@ Even with aggressive deletion (drop Q8_0 after logits/imatrix exist) the peak is
 
 **Resolved 2026-11-28:** the team cleared caches (`/` now has 137 GB free) and mounted the second SSD at `/mnt/ml_data` (`~/ml_data` symlink; `/dev/sda1`, NTFS via ntfs3, 146 GB free). Together that is 283 GB, which is enough. Layout:
 - `/mnt/ml_data/qwen38/`: bulk, sequential-read data. BF16 source (54.7 GB), Q8_0 reference (29 GB), KLD logit files (~16 GB per 32K chunk), calibration text. Total ≈ 100–120 GB.
-- `/home/benedikt/eml-seminar/gguf/` (NVMe): files the server loads. Fallback, candidate quants (~19 GB each, keep at most 3), final Fidelity/Deep files.
+- `gguf/` in the repository checkout (NVMe): files the server loads. Fallback, candidate quants (~19 GB each, keep at most 3), final Fidelity/Deep files.
 - Check done: Unsloth's BF16 GGUF already contains the MTP layer (`blk.64.nextn.*` in shard 2), so it is used as the quant source with no HF conversion. The official safetensors (55.6 GB) are not downloaded.
 
 ## Steps

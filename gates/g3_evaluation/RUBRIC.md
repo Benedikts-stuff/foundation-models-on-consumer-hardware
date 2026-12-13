@@ -15,11 +15,11 @@ Jedes Problem wird mit bis zu **100 Punkten** bewertet (Gesamtscore: 300 Punkte)
 
 ```bash
 # Problem 1
-PYTHONPATH=/home/benedikt/coding_test/problem_1_bugfix pytest /home/benedikt/coding_test/_evaluation/test_eval_problem_1.py
+PYTHONPATH=$HOME/coding_test/problem_1_bugfix pytest $HOME/coding_test/_evaluation/test_eval_problem_1.py
 
 # Problem 2
-PYTHONPATH=/home/benedikt/coding_test/problem_2_feature pytest /home/benedikt/coding_test/_evaluation/test_eval_problem_2.py
+PYTHONPATH=$HOME/coding_test/problem_2_feature pytest $HOME/coding_test/_evaluation/test_eval_problem_2.py
 
 # Problem 3
-PYTHONPATH=/home/benedikt/coding_test/problem_3_from_scratch pytest /home/benedikt/coding_test/_evaluation/test_eval_problem_3.py
+PYTHONPATH=$HOME/coding_test/problem_3_from_scratch pytest $HOME/coding_test/_evaluation/test_eval_problem_3.py
 ```
