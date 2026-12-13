@@ -54,7 +54,8 @@ def make_handler(upstream: str, log: str) -> Type[BaseHTTPRequestHandler]:
 
     class Handler(BaseHTTPRequestHandler):
         def forward(self, method: str, body: Optional[bytes] = None) -> Response:
-            """Send the request upstream; returns (status, content type, body), HTTP errors included."""
+            """Send the request upstream; returns (status, content type, body). HTTP errors are relayed as they are;
+            an unreachable or failing connection becomes a 502 with a JSON error body."""
             req = urllib.request.Request(upstream + self.path, data=body, method=method,
                                          headers={"Content-Type": "application/json"})
             try:
@@ -62,6 +63,9 @@ def make_handler(upstream: str, log: str) -> Type[BaseHTTPRequestHandler]:
                     return r.status, r.headers.get("Content-Type", "application/json"), r.read()
             except urllib.error.HTTPError as e:
                 return e.code, e.headers.get("Content-Type", "application/json"), e.read()
+            except OSError as e:  # URLError (refused, DNS), timeouts, resets
+                reason = getattr(e, "reason", e)
+                return 502, "application/json", json.dumps({"error": f"stop_proxy: upstream request failed: {reason}"}).encode()
 
         def send(self, status: int, ctype: str, data: bytes) -> None:
             """Send a complete response."""
@@ -160,6 +164,14 @@ def self_test() -> None:
         assert json.loads(r.read())["data"][0]["id"] == "fake"
     px.shutdown()
     up.shutdown()
+    # upstream not reachable: the client gets a 502 with an error body, not a dropped connection
+    up.server_close()
+    dead = serve(up.server_address[1], 0, log)
+    threading.Thread(target=dead.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{dead.server_address[1]}"
+    st, d = post({"model": "m", "messages": msgs})
+    assert st == 502 and "upstream request failed" in d["error"], (st, d)
+    dead.shutdown()
     print("stop_proxy self-test passed")
 
 
