@@ -4,7 +4,13 @@ Input: sweep.tsv (measured KLD@32K and GiB saved with the family at q4_k, rest Q
 Greedy: start every family at q4_k, then repeatedly apply the one-step upgrade
 (q4_k -> q5_k -> q6_k -> q8_0) with the largest predicted KLD drop per GiB, while the file fits.
 Usage: python3 allocate.py BUDGET_GB [--args]   (prints the plan, or only llama-quantize args)"""
+from __future__ import annotations
+
 import sys
+from typing import Dict, List, Optional, Tuple
+
+Sweep = Dict[str, Tuple[float, float]]   # family -> (measured KLD@32K at q4_k, GiB saved at q4_k)
+Choice = Dict[str, str]                  # family -> quant type
 
 REF_BYTES = 29047085824                     # measured Q8_0 file
 BPW = {"q4_k": 4.5, "q5_k": 5.5, "q6_k": 6.5625, "q8_0": 8.5}
@@ -19,19 +25,30 @@ PATTERN = {"ffn_upgate": r"ffn_(up|gate)\.weight", "ffn_down": r"ffn_down\.weigh
 MTP_RULE = r"^blk\.64\.=q6_k"               # MTP head: draft acceptance sets speed; first match wins
 
 
-def load(path="sweep.tsv"):
-    rows = [l.rstrip("\n").split("\t") for l in open(path)][1:]
+def load(path: str = "sweep.tsv") -> Sweep:
+    """Read the sensitivity sweep (header line, then family, KLD, GiB saved, one more column)."""
+    with open(path) as f:
+        rows = [line.rstrip("\n").split("\t") for line in f][1:]
     return {f: (float(k), float(g)) for f, k, g, _ in rows}
 
 
-def saved(fam, t, m):  # GiB saved vs Q8_0, scaled from the measured q4_k saving by bits per weight
+def saved(fam: str, t: str, m: Sweep) -> float:
+    """GiB saved vs Q8_0 with family `fam` at type t, scaled from the measured q4_k saving by bits per weight."""
     return m[fam][1] * (BPW["q8_0"] - BPW[t]) / (BPW["q8_0"] - BPW["q4_k"])
 
 
-def allocate(m, budget_gb):
+def allocate(m: Sweep, budget_gb: float) -> Tuple[Choice, float, float]:
+    """Greedy allocation under budget_gb. Returns (type per family, predicted file GB, predicted KLD@32K)."""
     choice = {f: "q4_k" for f in m}
-    size = lambda c: REF_BYTES / 1e9 - sum(saved(f, t, m) for f, t in c.items()) * 2**30 / 1e9
-    kld = lambda c: sum(m[f][0] * REL[t] for f, t in c.items())   # [E] additive across families
+
+    def size(c: Choice) -> float:
+        """Predicted file size in GB."""
+        return REF_BYTES / 1e9 - sum(saved(f, t, m) for f, t in c.items()) * 2**30 / 1e9
+
+    def kld(c: Choice) -> float:
+        """Predicted KLD@32K. [E] additive across families."""
+        return sum(m[f][0] * REL[t] for f, t in c.items())
+
     assert size(choice) <= budget_gb, f"budget {budget_gb} GB below the all-q4_k size {size(choice):.2f} GB"
     while True:
         best = None
@@ -49,11 +66,13 @@ def allocate(m, budget_gb):
         choice[best[1]] = best[2]
 
 
-def quant_args(choice):
+def quant_args(choice: Choice) -> List[str]:
+    """llama-quantize --tensor-type arguments for an allocation (MTP rule first: first match wins)."""
     return ["--tensor-type", MTP_RULE] + [a for f, t in sorted(choice.items()) for a in ("--tensor-type", f"{PATTERN[f]}={t}")]
 
 
-def selfcheck():
+def selfcheck() -> None:
+    """Check the greedy rule on a synthetic three-family sweep."""
     m = {"a": (0.004, 5.0), "b": (0.002, 0.5), "c": (0.001, 1.0)}
     c, s, k = allocate(m, 99)
     assert all(t == "q8_0" for t in c.values()) and k == 0       # unlimited budget: all back to Q8_0
@@ -62,15 +81,21 @@ def selfcheck():
     assert c["b"] != "q4_k", "most sensitive per GiB must be upgraded first"
 
 
-if __name__ == "__main__":
+def main(argv: Optional[List[str]] = None) -> None:
+    """CLI: BUDGET_GB [--args]. Runs the self-check first, then allocates from sweep.tsv in the current directory."""
+    argv = sys.argv if argv is None else argv
     selfcheck()
     m = load()
     missing = set(PATTERN) - set(m)
     assert not missing, f"sweep incomplete: {missing}"
-    c, s, k = allocate(m, float(sys.argv[1]))
-    if "--args" in sys.argv:
+    c, s, k = allocate(m, float(argv[1]))
+    if "--args" in argv:
         print(" ".join(f"'{a}'" for a in quant_args(c)))
     else:
         for f in sorted(c, key=lambda f: -m[f][0] / m[f][1]):
             print(f"{f:11s} {c[f]:5s}  measured q4_k: KLD {m[f][0]:.5f}, {m[f][1]:.2f} GiB saved")
         print(f"predicted file {s:.2f} GB (+MTP head ~0.2 GB), predicted KLD@32K {k:.5f} [E]")
+
+
+if __name__ == "__main__":
+    main()
