@@ -11,7 +11,11 @@ Usage:
   lqer.py factors BASE.gguf CACHE_DIR      # per-tensor rank-64 factors (restart-safe, one .npz per tensor)
   lqer.py adapter BASE.gguf CACHE_DIR RANK OUT.gguf [f16|q8_0]
 """
-import os, re, sys, time
+import os
+import re
+import sys
+import time
+
 import numpy as np
 import torch
 
@@ -29,10 +33,12 @@ torch.set_num_threads(os.cpu_count() // 2)
 
 
 def bf16_to_f32(a):
+    """Reinterpret raw BF16 bits (uint16) as float32."""
     return (a.astype(np.uint32) << 16).view(np.float32)
 
 
 def as_f32(t):  # gguf tensor -> float32 (out, in)
+    """Dequantize a gguf tensor to a float32 (out, in) array."""
     if t.tensor_type == QT.BF16:  # gguf-py returns BF16 as raw bytes (uint8); reinterpret as uint16 first
         return bf16_to_f32(np.ascontiguousarray(t.data).view(np.uint16))
     if t.tensor_type in (QT.F32, QT.F16):
@@ -41,6 +47,8 @@ def as_f32(t):  # gguf tensor -> float32 (out, in)
 
 
 def factors(base_path, cache):
+    """Rank-RMAX factors of the activation-weighted quantization error of every target tensor, one .npz per tensor
+    in cache (restart-safe), plus the captured error energy per rank in cache/energy.tsv."""
     os.makedirs(cache, exist_ok=True)
     base = {t.name: t for t in GGUFReader(base_path).tensors}
     ref = {t.name: t for p in BF16 for t in GGUFReader(p).tensors}
@@ -64,7 +72,10 @@ def factors(base_path, cache):
             s = np.sqrt(imx[n + ".in_sum2"] / max(imx[n + ".counts"][0], 1.0)).astype(np.float32) + 1e-6
         else:  # no activation statistics: plain SVD (LQER without scaling)
             s = np.ones(W.shape[1], np.float32)
-        W -= Wq; del Wq; W *= s[None, :]          # in place: M = (W - Wq) diag(s), peak two full copies
+        # in place: M = (W - Wq) diag(s), peak two full copies
+        W -= Wq
+        del Wq
+        W *= s[None, :]
         M = torch.from_numpy(W)
         U, S, V = torch.svd_lowrank(M, q=RMAX + OVERSAMPLE, niter=4)
         U, S, V = U[:, :RMAX], S[:RMAX], V[:, :RMAX]
@@ -81,6 +92,7 @@ def factors(base_path, cache):
 
 
 def adapter(base_path, cache, rank, out_path, dtype="f16"):
+    """Write a llama.cpp LoRA adapter GGUF with the first `rank` components of the cached factors (f16 or q8_0)."""
     rank = int(rank)
     reader = GGUFReader(base_path)
     arch = bytes(reader.fields["general.architecture"].parts[-1]).decode()
@@ -107,7 +119,10 @@ def adapter(base_path, cache, rank, out_path, dtype="f16"):
             else:
                 w.add_tensor(name + suffix, x.astype(np.float16))
                 nbytes += x.size * 2
-    w.write_header_to_file(); w.write_kv_data_to_file(); w.write_tensors_to_file(); w.close()
+    w.write_header_to_file()
+    w.write_kv_data_to_file()
+    w.write_tensors_to_file()
+    w.close()
     os.replace(out_path + ".tmp", out_path)
     print(f"wrote {out_path}: rank {rank}, {nbytes/2**20:.0f} MiB of adapter tensors ({dtype})")
 

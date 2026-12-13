@@ -3,7 +3,9 @@
 Used for the knapsack test: UD-Q5_K_M with output.weight taken from our Q8_0 build (E0: the output head is the most
 sensitive tensor family per GiB). Metadata and every other tensor are copied byte for byte. Writes .tmp, then renames.
   splice_tensor.py BASE.gguf DONOR.gguf OUT.gguf name [name ...]"""
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "llama.cpp", "gguf-py"))
 import gguf
 
@@ -25,7 +27,9 @@ for f in base.fields.values():
     w.add_key_value(f.name, f.contents(), vt, sub_type=f.types[-1] if vt == gguf.GGUFValueType.ARRAY else None)
 for t in tensors:
     w.add_tensor_info(t.name, t.data.shape, t.data.dtype, t.data.nbytes, t.tensor_type)
-w.write_header_to_file(); w.write_kv_data_to_file(); w.write_ti_data_to_file()
+w.write_header_to_file()
+w.write_kv_data_to_file()
+w.write_ti_data_to_file()
 for t in tensors:
     w.write_tensor_data(t.data, tensor_endianess=base.endianess)
 w.close()

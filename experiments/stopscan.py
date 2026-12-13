@@ -5,21 +5,35 @@ Reads every task YAML of the installed lm-eval (resolving `include:`), takes gen
   special  chat/EOS markers like </s>, <|im_end|>, <|eot_id|> (a model does not write them as text)
   prose    anything else, e.g. "Question:", "Q:", "\n\n" (a model can write it inside its reasoning)
 Run: evalenv/bin/python experiments/stopscan.py  -> results/E13_stopscan.json"""
-import collections, glob, json, os, re, sys
+import collections
+import glob
+import json
+import os
+import re
+import sys
+
 import yaml
 
 L = os.path.join(sys.prefix, "lib/python3.12/site-packages/lm_eval/tasks")
 
 
-class Loader(yaml.SafeLoader): pass
+class Loader(yaml.SafeLoader):
+    """Safe YAML loader that ignores custom tags."""
+
+
 Loader.add_multi_constructor("!", lambda loader, suffix, node: None)  # !function etc.: irrelevant here
 
 
 def load(path, seen=()):
-    if path in seen: return {}
-    try: c = yaml.load(open(path), Loader=Loader) or {}
-    except Exception: return {}
-    if not isinstance(c, dict): return {}
+    """Task config with its `include:` files merged in (the including file wins); {} if unreadable."""
+    if path in seen:
+        return {}
+    try:
+        c = yaml.load(open(path), Loader=Loader) or {}
+    except Exception:
+        return {}
+    if not isinstance(c, dict):
+        return {}
     base = {}
     for inc in ([c["include"]] if isinstance(c.get("include"), str) else c.get("include") or []):
         base.update(load(os.path.join(os.path.dirname(path), inc), seen + (path,)))
@@ -30,14 +44,18 @@ SPECIAL = re.compile(r"^\s*(<[^<>]+>|<\|[^|]+\|>|\[/?[A-Z_]+\])\s*$")
 tasks, risky = {}, collections.Counter()
 for p in glob.glob(f"{L}/**/*.yaml", recursive=True):
     c = load(p)
-    if c.get("output_type") != "generate_until" or not c.get("task") or not isinstance(c["task"], str): continue
+    if c.get("output_type") != "generate_until" or not c.get("task") or not isinstance(c["task"], str):
+        continue
     until = (c.get("generation_kwargs") or {}).get("until")
-    if isinstance(until, str): until = [until]
-    if not until: continue
+    if isinstance(until, str):
+        until = [until]
+    if not until:
+        continue
     sent = [u for u in until if u][:4]
     prose = [u for u in sent if not SPECIAL.match(u)]
     tasks[c["task"]] = {"family": os.path.relpath(p, L).split(os.sep)[0], "sent": sent, "prose": prose}
-    for u in prose: risky[u] += 1
+    for u in prose:
+        risky[u] += 1
 
 # loud: occurs in almost any reasoning, so every attempt fails and the user notices; silent: label-like strings
 # ("Question:", "Q:", "Problem:") that hit only the attempts that quote the prompt, which lowers the score unnoticed
@@ -50,7 +68,8 @@ by_prefix = {p: {"tasks": len(ks), "silent": sum(k in silent for k in ks), "loud
              for ks in [sorted(k for k in tasks if k.startswith(p))]}
 fam = collections.defaultdict(lambda: [0, 0])
 for t in tasks.values():
-    fam[t["family"]][0] += 1; fam[t["family"]][1] += bool(t["prose"])
+    fam[t["family"]][0] += 1
+    fam[t["family"]][1] += bool(t["prose"])
 out = {
     "generate_until_tasks_with_stop": len(tasks),
     "tasks_with_prose_stop": sum(bool(t["prose"]) for t in tasks.values()),
