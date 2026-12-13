@@ -3,7 +3,9 @@
 # Case INT  = Ctrl+C in the terminal (SIGINT to the whole process group)
 # Case TERM = plain `kill` of start.sh
 cd "$(dirname "$0")"
-count() { ps -eo args | grep -cE '^/home/benedikt/eml-seminar/bundle/bin/llama-server|^python3 gateway.py'; }
+# gateway.py starts os.path.join(HERE, "bin/llama-server") with HERE from os.getcwd(), i.e. the physical path
+bin="$(pwd -P)/bin/llama-server"
+count() { ps -eo args | awk -v b="$bin" 'index($0, b) == 1 || index($0, "python3 gateway.py") == 1' | wc -l | tr -d ' '; }
 fail=0
 for sig in INT TERM; do
   rm -f logs/sigtest.log
