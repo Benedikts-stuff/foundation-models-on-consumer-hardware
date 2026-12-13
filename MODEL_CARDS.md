@@ -36,7 +36,7 @@ Rig: RTX 3090 24 GB (shared with the desktop, 0.4–2.4 GB taken), Ryzen 9 5950X
 | KV q8_0/q8_0 instead of the plan's q8_0/q4_0 | E3b, V | KLD = f16 (0.00206 vs 0.00209). 4-bit V costs +34 % KLD. 34 instead of 64 KiB/token |
 | MTP n-max 5 instead of the published 2 | E3a | 2.32× vs no MTP, +21 % over n-max 2 |
 | Upstream PR #31802 (fused quantized-KV dequant in FA) + #32626 | E7 | −374 MiB VRAM, +16 % decode at 59K depth, bit-identical greedy output |
-| CUDA graphs on (possible at 106K thanks to the saved VRAM) and probabilistic drafts | E7, E8 | Final decode 97.4 tok/s mean (95.6 at 59K depth), vs C0 community default 80.2 (+21 %) |
+| CUDA graphs on (possible at 106K thanks to the saved VRAM) and probabilistic drafts | E7, E8, E15 | Decode 97.4 tok/s mean with the v2 weights (95.6 at 59K depth), vs C0 community default 80.2 (+21 %). The shipped v3 weights (Q8_0 head) decode at 92.3 tok/s (+15 %, E15) |
 | Draft KV q8_0 (`-ctkd/-ctvd`) | E7 S0a | −192 MiB more (−566 MiB together with the PR) |
 | MTP kept for vision (the build plan assumed it was incompatible) | V9, V9b | 1.6–3.0× decode with an image loaded, peak 23,391 MiB |
 | Thinking budget 16,384 → 30,720 + answer cap 8,192 (38,912 total, the Qwen3 card's maximum for competition tasks) | E9 | Bounds the worst case. About half of the 20 hardest AIME problems still reach the cap, most of them answered correctly (E12) |
@@ -71,7 +71,7 @@ Rig: RTX 3090 24 GB (shared with the desktop, 0.4–2.4 GB taken), Ryzen 9 5950X
 | AIME 2024+2025 (60), single | 56/60, 191 s and 15.7K tokens per problem, 82.2 tok/s effective (E4d_fix) |
 | AIME vote ×3 | 59/60, 483 s per problem |
 | Off-format answers | 0 of 120 |
-| Decode | 97.4 tok/s mean short prompts, 95.6 at 59K (E8) |
+| Decode | 92.3 tok/s mean short prompts, shipped v3 weights (E15); v2 weights: 97.4, 95.6 at 59K (E8) |
 | VRAM | fidelity real-load peak 23,412 MiB (20K + 80K prompts) |
 | Not measured | coding at scale (optional run, `MATRIX_PROTOCOL.md` §0), BF16 task baseline (does not fit) |
 
