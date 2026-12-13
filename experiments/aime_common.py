@@ -18,9 +18,9 @@ AIME_TASKS = ("aime25", "aime24")
 
 def norm(a: Any) -> str:
     """Normalise an answer for comparison: drop whitespace, markup and dots, lower-case, and strip leading zeros of
-    integers (AIME answers are integers 0..999; "070" == "70")."""
+    integers (AIME answers are integers 0..999; "070" == "70"). Non-decimal digits such as "²" stay text."""
     a = re.sub(r"[\s*`$.]+", "", str(a)).lower()
-    return str(int(a)) if a.isdigit() else a
+    return str(int(a)) if a.isdecimal() else a
 
 
 def key(q: str) -> str:

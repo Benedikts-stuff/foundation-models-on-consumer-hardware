@@ -133,6 +133,9 @@ def check_final_answer_extraction() -> None:
     assert gw.final_answer("blah\n**Final Answer:** 42.") == "42"
     assert gw.final_answer("so \\boxed{\\frac{1}{2}}") == "\\frac{1}{2}"
     assert gw.final_answer("x\n[[1, 2], [3, 4]]") == "[[1,2],[3,4]]"
+    # digits that are not decimal (superscripts, circled numbers) must not crash the integer normalisation
+    assert gw.extract("Answer: 2²") == ("2²", True) and gw.final_answer("\\boxed{10³}") == "10³"
+    assert gw.final_answer("Answer: ٠٧٠") == "70"  # decimal digits of any script still compare as integers
 
 
 def check_request_shaping(port: int) -> None:

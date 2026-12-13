@@ -18,6 +18,7 @@ def test_norm() -> None:
     assert ac.norm(" $**42**$. ") == "42"
     assert ac.norm("\\frac{1}{2}") == "\\frac{1}{2}"
     assert ac.norm("ABC") == "abc"
+    assert ac.norm("2²") == "2²" and ac.norm("①") == "①"  # not decimal: kept as text instead of crashing int()
 
 
 def test_key_and_problem_text() -> None:

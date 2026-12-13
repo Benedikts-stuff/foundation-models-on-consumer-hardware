@@ -327,7 +327,8 @@ def extract(text: Optional[str]) -> Tuple[str, bool]:
     else:
         a, explicit = (text.splitlines() or [""])[-1], False
     a = re.sub(r"[\s*`$.]+", "", a).lower()
-    return (str(int(a)) if a.isdigit() else a), explicit  # "070" == "70"
+    # "070" == "70". isdecimal, not isdigit: int() rejects digits such as "²" that isdigit() accepts
+    return (str(int(a)) if a.isdecimal() else a), explicit
 
 
 def final_answer(text: Optional[str]) -> str:
