@@ -970,7 +970,7 @@ Prefill: llama.cpp 1,792–1,859 tok/s, Maya 2,276–2,454 tok/s. Maya's peak VR
 **Setup** (`experiments/run_e15_v3_speed.sh`, `results/E15.tsv`, logs `experiments/logs/{A,B}{1,2}_*.log`)
 - Protocol of `run_s1.sh` case Q2: shipped binary `build-v3`, CUDA graphs on, KV q8/q8, 106K, MTP n-max 5, probabilistic drafts, draft KV q8_0; 4 short prompts with 1,500 tokens each, plus decode at 59K depth.
 - A/B/A/B: v2 weights (UD-Q5_K_M) and v3 weights (UD-Q5_K_M + Q8_0 head), one after the other in one session.
-- VRAM taken by others 663–712 MiB (Claude desktop and compositor only; the gate was relaxed to 800 MiB, `MAXD=800`). No OOM.
+- VRAM taken by others 663–712 MiB (a desktop app and the compositor only; the gate was relaxed to 800 MiB, `MAXD=800`). No OOM.
 
 | Case | Short mean tok/s (code / prose / proof / refactor) | 59K depth | Peak card VRAM |
 |---|---|---|---|

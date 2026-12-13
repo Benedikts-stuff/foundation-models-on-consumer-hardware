@@ -3,7 +3,7 @@
 # Same protocol as run_s1.sh case Q2 (4 short prompts, max 1,500 tokens, + decode at ~59K depth), shipped binary
 # build-v3, CUDA graphs on. A/B/A/B: v2 weights (no Q8_0 head) vs v3 weights, so drift between runs shows up.
 # Restart-safe: one line per case in results/E15.tsv. Waits until others hold <=700 MiB (start.sh's main-profile limit).
-# MAXD=800 relaxes that gate (E15 ran so: Claude desktop and the compositor alone hold ~720 MiB). An OOM is logged, not hidden.
+# MAXD=800 relaxes that gate (E15 ran so: a desktop app and the compositor alone hold ~720 MiB). An OOM is logged, not hidden.
 set -uo pipefail
 cd "$(dirname "$0")"
 ROOT=$(cd .. && pwd); BIN=$ROOT/llama.cpp-branch/build-v3/bin; HELD=$ROOT/quant/heldout.txt
