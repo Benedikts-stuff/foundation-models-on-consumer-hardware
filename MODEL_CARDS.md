@@ -72,7 +72,7 @@ Rig: RTX 3090 24 GB (shared with the desktop, 0.4–2.4 GB taken), Ryzen 9 5950X
 | AIME vote ×3 | 59/60, 483 s per problem |
 | Off-format answers | 0 of 120 |
 | Decode | 92.3 tok/s mean short prompts, shipped v3 weights (E15); v2 weights: 97.4, 95.6 at 59K (E8) |
-| VRAM | fidelity real-load peak 23,412 MiB (20K + 80K prompts) |
+| VRAM | real-load peaks of the shipped v3 weights: fidelity 23,907 MiB (80K prompt), vote 3 × 40K 23,869 MiB (E9); 23,926–23,993 MiB in E15. v2 weights: 23,412 MiB (E8) |
 | Not measured | coding at scale (optional run, `MATRIX_PROTOCOL.md` §0), BF16 task baseline (does not fit) |
 
 ---
