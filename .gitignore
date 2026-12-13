@@ -26,6 +26,8 @@
 /gates/g3_grades.backup.tsv
 __pycache__/
 *.pyc
+.pytest_cache/
+/.venv/
 
 # Plot environment for the paper figures (paper/writing/acm/figures/README.md)
 /paper/.venv/
