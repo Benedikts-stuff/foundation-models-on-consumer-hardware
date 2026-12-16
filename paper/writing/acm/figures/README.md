@@ -19,7 +19,7 @@ Regenerate all figures with `paper/.venv/bin/python paper/writing/acm/figures/ma
 | `fig_configs` | §4.6 (next to Tab. 2) | C0 → final: decode tok/s vs KLD; the shipped point is the diamond | E6, E9, E15 |
 | `fig_speculation` | §3.3 (MTP) / §4.3 | Speed-up from drafting: Qwen MTP vs Inkling DSpark (llama.cpp, Maya) | E3a, E10 I1, E14 |
 | `fig_inkling_engines` | §4.3 / §5 | Inkling decode tok/s: llama.cpp vs Maya vs Maya + DSpark | E14 |
-| `fig_stop_strings` | §4.5 | AIME 32 (computed) vs 56 of 60; stop strings while thinking: 24 vs 3 of 60 | E4d, E13 |
+| `fig_stop_strings` | §4.5 | AIME 32 (computed) vs 56 of 60; stop strings while reasoning: 24 vs 3 of 60 | E4d, E13 |
 | `fig_lmeval_stopscan` | §4.5 or App. | 3,858 lm-eval tasks: silent / loud / no plain-text stop string | E13 |
 | `fig_nowait` | §4.4 or App. C | Tokens per hard problem, shipped vs NoWait | E12; per-problem data from `E12_summary.json` |
 | `fig_expert_topk` | §3.3 (Top-P) / §4.3 | Static top-k: measured speed-up vs a bandwidth-bound prediction | E11 |

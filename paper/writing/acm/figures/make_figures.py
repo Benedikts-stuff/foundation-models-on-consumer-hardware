@@ -495,7 +495,7 @@ def fig_stop_strings():
             (a, [("stop strings sent to the server", 32, GRAY, " 32, computed"), ("stop strings on the answer only", 56, QWEN, " 56")],
              "Qwen3.8-27B, AIME single attempt, correct of 60"),
             (b, [("Qwen3.8-27B", 24, QWEN, " 24"), ("Inkling-2-Mini", 3, INKLING, " 3")],
-             "Attempts writing a stop string while thinking, of 60")):
+             "Attempts writing a stop string while reasoning, of 60")):
         ax.grid(axis="x")
         for i, (s_, v, c, t) in enumerate(rows):
             computed = "computed" in t

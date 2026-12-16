@@ -40,8 +40,12 @@
 %% "shipped configuration" (figures: final) = UD-Q5_K_M + Q8_0 head, five drafted tokens, 106K;
 %% "drafted tokens" (llama.cpp: n-max); "sampled drafts" (llama.cpp: probabilistic); "decode
 %% throughput", "time per task", "task score", "fidelity"/KLD, "context capacity", "weight size" as
-%% defined in §2; "limited by" for what sets the speed of the decode step; "budget" for the limit
-%% on thinking tokens. The two models are named in the abstract and in §1 (first mention with
+%% defined in §2; "limited by" for what sets the speed of the decode step, said as an activity
+%% ("reading these bytes is what limits the decode step"), because "limited by its bytes" reads
+%% as room on the card (team, 2026-12-15); "budget" for the limit
+%% on reasoning tokens; "reasoning" for the phase, its tokens, its budget and its text, never
+%% "thinking" (team, 2026-12-15; the label inside fig_stop_strings follows since the same day).
+%% The two models are named in the abstract and in §1 (first mention with
 %% citation) and are called by their names after that. "The dense model" and "the
 %% mixture-of-experts model" stay only where the kind explains the result: speculative decoding
 %% (abstract, §1), the byte model and the drafter (§4.3), the conclusion (§5), one caption.
@@ -53,6 +57,27 @@
 %% clause (keep it after a negated clause or a parenthetical); "versus" between two numbers,
 %% "against" for a reference or the axis of a plot; ", so" for a result and "so that" for a
 %% purpose; "trade-off"; "pass through" layers; no clause with a dropped verb behind a bare comma.
+%% Sentences (team, 2026-12-13): short, round sentences. No insertion between commas inside a
+%% clause: subject, verb and object stay together. An apposition, relative clause or adverbial
+%% that would sit between them gets its own sentence or moves to the end. One introductory
+%% phrase at most. A comparison goes into the clause ("15 % faster than the community default").
+%% First reading (team, 2026-12-13): give the context before and after ("106K instead of 131K
+%% tokens"), not only the difference; "tok/s" from the first number on, stated with the decode
+%% throughput in Section 2;
+%% the harness has a name (lm-eval) from Section 1 on; AIME has a source (MAA), cited at its first
+%% mention and in Appendix A; "inference settings" at the first use and in the definition of a
+%% configuration, plain "settings" after that. A number from a paper says what it measures
+%% ("scores 42.3 % versus 41.6 %, averaged over five benchmarks"), never a bare "0.7 % higher".
+%% Survey and practice (team, 2026-12-15): Section 3 says why a core technique works, with the
+%% details that carry the idea (TurboQuant: rotation, Beta distribution, independent coordinates,
+%% factor 2.7, sign sketch; speculative decoding: the rejection rule). Section 4 does not repeat
+%% numbers that Table 1 or the appendix already hold.
+%% Section 2 and the survey (team, 2026-12-16): Section 2 defines only what later sections use,
+%% and the room goes to the survey. Every core block states the mathematical core of its
+%% technique in words or in one formula, without a notation section, and what follows from it:
+%% the weighted error behind the importance matrix (3.2), the subset search and why it does not
+%% scale (3.3), the median rule of expert skipping (3.5), the overlap and the expected tokens per
+%% pass (3.6), the bound of the optimal eviction order (3.7), the sizes behind Fiddler (3.8).
 %% Status 2026-12-13: complete first draft of every section and of the appendix, plus two review
 %% passes (logic, thread, Knuth rules, length: DRAFT1_REPORT.md §9; plain words: §10) and one
 %% sentence each in §3.2 and Appendix B on reflection words and loops (literature check: §11).
@@ -108,13 +133,14 @@ among usable configurations in task score, time per task and context capacity. W
 the techniques that a user can apply to an existing checkpoint, sorted by the object they act
 on: the parameters, the inference state, the computation per step, the decoding process and the
 system. Finally, we measure them on one RTX~3090 with the dense model Qwen3.8-27B and the
-mixture-of-experts model Inkling-2-Mini, which both fit on the card. Compared with the community default, settings taken from the
-surveyed work make Qwen3.8-27B decode 15\,\% faster and halve its KL divergence to the 8-bit
-reference, for 2.5\,GB more weights. The two models tie on the AIME mathematics competition, and
-Inkling-2-Mini answers in 0.72 times the time because it thinks less. The same
+mixture-of-experts model Inkling-2-Mini, which both fit on the card. Settings taken from the
+surveyed work make Qwen3.8-27B decode 15\,\% faster than the community default and halve its
+KL divergence to the 8-bit reference, for 2.5\,GB more weights. The two models tie on the AIME mathematics competition, and
+Inkling-2-Mini answers in 0.72 times the time because its reasoning is shorter. The same
 technique can act in opposite ways: speculative decoding doubles the decode throughput of the
-dense model and halves that of the other. One default of the evaluation harness, stop strings
-matched inside the reasoning, would have ended 24 of 60 attempts of Qwen3.8-27B without an answer.
+dense model and halves that of the other. The evaluation harness lm-eval sends stop strings by default,
+and the server matches them inside the reasoning. This would have ended 24 of 60 attempts of
+Qwen3.8-27B without an answer.
 \end{abstract}
 
 \keywords{LLM inference, consumer GPUs, quantization, GGUF, llama.cpp,
@@ -134,11 +160,11 @@ matched inside the reasoning, would have ended 24 of 60 attempts of Qwen3.8-27B 
 %% about coding, or "dominates" (the shipped file is larger and holds less context).
 
 A graphics card with 24\,GB of memory runs language models with tens of billions of parameters,
-and whoever owns one has to decide which model to run and with which settings. On our RTX~3090,
-the dense model Qwen3.8-27B~\cite{qwen2026qwen38} decodes 82 tokens per second on competition
+and whoever owns one has to decide which model to run and with which inference settings. On our RTX~3090,
+the dense model Qwen3.8-27B~\cite{qwen2026qwen38} decodes at 82\,tok/s on competition
 math problems, and the mixture-of-experts model
-Inkling-2-Mini~\cite{thinkingmachines2026inkling2mini} decodes only 68. Yet Inkling-2-Mini answers a
-problem in 138 instead of 191\,s because it spends fewer tokens on thinking.
+Inkling-2-Mini~\cite{thinkingmachines2026inkling2mini} decodes at only 68. Yet Inkling-2-Mini answers a
+problem in 138 instead of 191\,s because it spends fewer tokens on reasoning.
 
 The techniques that shape such numbers are well studied. Formats such as GGUF store
 each weight with a few bits~\cite{ggml2026llamacpp}, speculative decoding verifies several tokens
@@ -156,12 +182,13 @@ Section~\ref{sec:survey} sorts the techniques by the object they act on and expl
 a user can apply to an existing checkpoint with at most a small calibration set. Section~\ref{sec:practice} measures
 them on one RTX~3090 with the two models, which both fit on the card.
 
-Three results stand out. First, compared with the community default, the public 4-bit file with
-its published settings, choices taken from the surveyed work make Qwen3.8-27B decode 15\,\% faster and halve its KL divergence to the 8-bit
-reference, for 2.5\,GB more weights and 25K tokens less context. Second, the two models tie on the 60 problems of the AIME mathematics
-competition, with 56 and 57 solved, but the same technique can act on them in opposite ways:
+Three results stand out. First, choices from the surveyed work make Qwen3.8-27B decode
+15\,\% faster than the community default, the public 4-bit file with its published settings.
+They also halve its KL divergence to the 8-bit reference. The price is 2.5\,GB more weights and
+a context of 106K instead of 131K tokens. Second, the two models tie on the AIME mathematics competition~\cite{maa2025aime} with 56
+and 57 of 60 problems solved. Yet the same technique can act on them in opposite ways:
 speculative decoding doubles the decode throughput of the dense model and halves that of the
-other. Third, a default of the evaluation harness would have ended 24 of 60 attempts of
+other. Third, a default of the evaluation harness lm-eval~\cite{eleutherai2026lmeval} would have ended 24 of 60 attempts of
 Qwen3.8-27B without an answer, which moves the score more than any technique here.
 
 %% ===================================================================================
@@ -170,74 +197,68 @@ Qwen3.8-27B without an answer, which moves the score more than any technique her
 %% Dropped from the team's earlier draft: TTFT/prefill, TPOT, N_total/N_act, S_buf as a symbol,
 %% tool-calling scores, the degradation bound τ_D, "best = max Q", "setup and stability".
 %% Open decisions are marked [DECIDE] at the end of this section.
+%% 2026-12-16 (team: the section defined at length what the paper then hardly uses; the room
+%% goes to the survey). Kept, because other sections rely on it: the six quantities with their
+%% symbols (Appendix A), the minimum of 20 tok/s (end of Section 3), the rule (Section 4.4), the
+%% axes (Sections 4 and 4.6), Pareto optimality in one sentence (abstract, Section 1), the two
+%% tags (Table 1). The axes are prose now and one definition is left. Cut: the example with the
+%% two models, the footnote on the 0.0009, the symbols in the Pareto sentence, the sentence
+%% "Decode throughput remains the measure for techniques that change only the decode step",
+%% the middle levels of the tags (fine-tuning, fork; both still appear in the tables).
 
-We fix a hardware target $H$, here an RTX~3090 with 24\,GB of VRAM in a host with 32\,GB of RAM,
-and a single user. A \emph{configuration}~$c$ is a model file together with its runtime and
-settings. We describe every configuration along three axes, admit only usable ones, and finally
+We fix a single user and a hardware target $H$, here an RTX~3090 with 24\,GB of VRAM in a host
+with 32\,GB of RAM. A \emph{configuration}~$c$ is a model file together with its runtime and
+inference settings. We describe every configuration along three axes, consider only usable ones, and finally
 compare what is left.
 
-\begin{definition}[Size]
-The \emph{weight size} $S_w(c)$ is the size of the weight files in GB. On a fixed $H$, saved bytes
-only matter through what they free: the \emph{context capacity} $L_{\max}(c)$ is the longest context
-for which the weights, the KV cache or recurrent state, and every runtime allocation fit on $H$
-under real load.
-\end{definition}
+The first axis is size. The \emph{weight size} $S_w(c)$ is the size of the model file on disk in
+GB. On a fixed $H$, saved bytes only matter through what they free: the \emph{context capacity}
+$L_{\max}(c)$ is the longest context for which the weights, the KV cache or recurrent state, and
+every runtime allocation fit on $H$ under real load.
 
-\begin{definition}[Speed]
-The \emph{decode throughput} $T_{\mathrm{dec}}(c)$ is the number of tokens generated per second. The
-\emph{time per task} $T_{\mathrm{task}}(c)$ is the wall-clock time from request to final answer,
-averaged over the tasks of a benchmark.
-\end{definition}
+The second axis is speed. The \emph{decode throughput} $T_{\mathrm{dec}}(c)$ is the number of
+tokens generated per second. The \emph{time per task} $T_{\mathrm{task}}(c)$ is the wall-clock
+time from request to final answer, averaged over the tasks of a benchmark. We compare
+configurations by time per task because the wait for an answer depends on how many tokens a model
+spends on reasoning and how fast it decodes them.
+%% 2026-12-16: the example with the two models left this place. Section 1 opens with the same
+%% contrast and its numbers (82 versus 68 tok/s, 138 instead of 191 s), and Section 4.4 measures it.
 
-We compare configurations by time per task because the wait for a reasoning model depends on how
-many tokens it spends on thinking and how fast it decodes them. Inkling-2-Mini decodes more
-slowly than Qwen3.8-27B, yet it answers sooner because it thinks 40\,\% fewer tokens (see
-Section~\ref{sec:quality}). Decode
-throughput remains the measure for techniques that change only the decode step.
-%% 2026-12-13: both models are now named in the abstract and in Section 1, so this example uses
-%% their names again. The numbers stay in Section 1 and Section 4.4, and "with its MTP drafter"
-%% is left out because the drafter is explained only in Section 3.6. Wording until 2026-12-12:
-%% "With llama.cpp, Inkling-2-Mini decodes more slowly than Qwen3.8-27B with its MTP drafter, yet
-%% it answers an AIME problem in 138 instead of 191 s, because it thinks 40 % fewer tokens (see
-%% Section 4.4)." 
-
-\begin{definition}[Quality]
-The \emph{fidelity} $D(c)$ is the mean KL divergence, KLD for short, between the next-token
-distributions of a reference and of~$c$, measured 16K--32K tokens deep into long documents; a lower value means that
-$c$ behaves more like the reference. The \emph{task score} $Q(c)$ is the share of benchmark problems
-solved.
-\end{definition}
-
-For Qwen3.8-27B the reference is its 8-bit file, named Q8\_0: the 55.6\,GB of original
-16-bit weights do not fit on~$H$,
-and Q8\_0 differs from them by a KLD of about 0.0009.\footnote{Mean KLD of Q8\_0 against the 16-bit weights on
-wiki.test.raw, as published by \citet{bartowski2026qwen38gguf} alongside the quantized files; a
-different text and depth than ours, so an order of magnitude, not a measurement of our setup.}
-Inkling-2-Mini, whose experts are released at 4 bits, is its own reference. We measure at depth
-because long sessions run there. Fidelity detects changes that a score of 60
-problems cannot resolve: accuracy can stay the same while individual answers flip between correct
-and wrong~\cite{dutta2024accuracy}. The task score is what a user sees, so fidelity stands in for it
-only where a configuration has no task score.
+The third axis is quality. The \emph{task score} $Q(c)$ is the share of benchmark problems
+solved. The \emph{fidelity} $D(c)$ is the mean KL divergence between the next-token distributions
+of a reference and of~$c$, measured 16K--32K tokens deep into long documents because long sessions
+run there. We abbreviate KL divergence as KLD. A lower value means that $c$ behaves more like the
+reference. For Qwen3.8-27B the reference is its 8-bit file, named Q8\_0, because the 55.6\,GB of
+original 16-bit weights do not fit on~$H$. Q8\_0 itself differs from them by a KLD of about 0.0009 on a
+different text~\cite{bartowski2026qwen38gguf}. Inkling-2-Mini is its own reference because its
+experts are released at 4 bits. Fidelity detects changes that a score of 60 problems cannot
+resolve: accuracy can stay the same while individual answers flip between correct and wrong as
+the KLD grows~\cite{dutta2024accuracy}. The task score is what a user sees, so fidelity stands in
+for it only where a configuration has none.
+%% 2026-12-16: the former footnote on the 0.0009 is now the sentence above (mean KLD of Q8_0
+%% against the 16-bit weights on wiki.test.raw, as published by bartowski with the files).
 
 \begin{definition}[Usability and ``best'']
 A configuration is \emph{usable} if it fits on $H$ at the context length of the task and decodes at
-least 20\,tok/s, the lowest speed that we found practical for personal use. A
-usable configuration $c$ is \emph{Pareto-optimal} if no usable configuration $c'$ is at least as
-good in task score $Q$, time per task $T_{\mathrm{task}}$ and context capacity $L_{\max}$, and
-strictly better in one of them.
+least 20\,tok/s, the lowest speed that we found practical for personal use. A usable
+configuration is \emph{Pareto-optimal} if no other usable configuration is at least as good in
+task score, time per task and context capacity, and strictly better in one of them.
 \end{definition}
 
-The Pareto front usually holds several configurations, and we decide between two of them with a
-fixed rule. Both must fit the context of the task, so the rule weighs only time per task against
-task score. Because 60 problems leave substantial uncertainty in every score, we compare scores on
-the same problems with an exact McNemar test and Newcombe's interval for the difference of paired
-proportions. A configuration with at least 10\,\% lower time per task wins if the interval rules
-out that its score is more than 5 percentage points lower. A slower configuration wins only if the
-test shows its score to be higher. Otherwise we call the comparison undecided.
+Scores on 60 problems are too uncertain to be compared by their point values, so we decide
+between two configurations that fit the context of the task with our own rule. We compare scores on the same problems with an exact
+McNemar test and Newcombe's interval for the difference of paired proportions. A configuration
+with at least 10\,\% lower time per task wins if the interval rules out that its score is more
+than 5 percentage points lower. A slower configuration wins only if the test shows its score to
+be higher. Otherwise we call the comparison undecided.
+%% 2026-12-16: the rule no longer picks among the points of a Pareto front. Read from the point
+%% values, Inkling-2-Mini (57/60, 138 s, 262K) would dominate the single attempt of Qwen3.8-27B
+%% (56/60, 191 s, 106K), which one problem of 60 cannot support. The rule is how two
+%% configurations are compared, and Section 4.4 applies it in this way.
 
-Besides the three axes, each technique carries two tags that we do not optimize: its
-\emph{intervention cost}, which ranges from training-free through calibration and fine-tuning to
-pretraining, and its \emph{availability} in a mainline runtime, a fork or only as research code.
+Each technique also carries two tags that we do not optimize. Its
+\emph{intervention cost} ranges from training-free through calibration to pretraining. Its
+\emph{availability} ranges from a mainline runtime to research code.
 Appendix~\ref{app:criteria} lists how each axis is measured.
 
 %% [DECIDE] 1. τ_D dropped: fidelity is reported, not thresholded (Inkling top-k 4 has KLD 0.097,
@@ -258,9 +279,9 @@ On a single consumer GPU, generating one token at a time is limited by memory tr
 by arithmetic. Every generated token reads the active weights and the KV cache once, so the decode
 throughput is roughly the memory bandwidth divided by the bytes read per
 token~\cite{yuan2024llminferenceunveiled}. With 936\,GB/s of bandwidth and 24\,GB of memory on the
-RTX~3090, bytes become the common currency of every technique in this section. A technique reads
-fewer bytes per token, which raises the decode throughput, stores fewer bytes per token of context,
-which raises the context capacity, or generates fewer tokens per task, which lowers the time per
+RTX~3090, bytes become the common currency of every technique in this section. Reading
+fewer bytes per token raises the decode throughput. Storing fewer bytes per token of context
+raises the context capacity. Generating fewer tokens per task lowers the time per
 task. Offloading takes a fourth route and moves bytes to host memory behind a PCIe link of about
 32\,GB/s, which makes a model usable that would not fit otherwise but slows every byte it moves.
 Most techniques pay for their gain with fidelity.
@@ -286,8 +307,8 @@ Most techniques pay for their gain with fidelity.
 Figure~\ref{fig:taxonomy} sorts the techniques by what they act on. The first level names the
 object that a technique changes: the parameters, the inference state, the computation per step, the
 decoding process, or the system around the model. The second level names the mechanism, such as
-quantization or pruning for the parameters. Each technique appears once, under the object it changes
-first, even when it touches a second one. RetroInfer~\cite{chen2025retroinfer}, for example, selects
+quantization or pruning. Each technique appears under the object it changes primarily. 
+For example, RetroInfer~\cite{chen2025retroinfer} selects
 which parts of the KV cache to read and also keeps them in host memory, yet it sits under the
 inference state. A filled marker means that we exercise the technique on our RTX~3090, either in isolation or as part of a model we evaluate.
 
@@ -295,11 +316,11 @@ Two choices shape the tree. We leave out distillation and input-side methods suc
 compression because they produce a different model or a different task rather than a cheaper way to
 run the same one. Most entries in the computation and system branches address mixture-of-experts
 models, whose many experts make routing and expert placement the main levers once the weights exceed
-the memory of the card.
+the GPU memory.
 
 We explain a technique in depth only if a user can apply it to an existing checkpoint, either
 without training or with a small calibration set. Sections~\ref{sec:gguf} to~\ref{sec:sched} follow
-the tree from the parameters to the system and explain these core techniques. Techniques that require
+the tree from the parameters to the system branch and explain our core techniques. Techniques that require
 fine-tuning or pretraining appear as motivation or contrast, and the remaining
 techniques are summarized in Appendix~\ref{app:tldr}.
 
@@ -330,6 +351,10 @@ techniques are summarized in Appendix~\ref{app:tldr}.
 %% quantized model samples disproportionately. Lian et al. (EMNLP 2026, Table 2): CoT token
 %% inflation of Qwen3-30B-A3B-Thinking, macro-average over six reasoning benchmarks: INT4 GPTQ
 %% +3.7, HQQ +3.9, AWQ +14.4, RTN +43.0 %; INT3 GPTQ +19.0, AWQ +32.8, HQQ +60.1 %.
+%% Importance matrix, checked 2026-12-16 against the description of PR #4861: the error is taken
+%% on the dot product of one row, F = [sum_j (q_j - w_j) a_j]^2; averaged over the data, the
+%% off-diagonal terms <a_i a_j> are dropped and the diagonal <a_i^2> remains as the weight of a
+%% weighted squared error (GPTQ keeps the full matrix). About 50k tokens of text are typical.
 %% Read but not cited: Liu et al. 2025 (arXiv 2504.04823: lengths at W4 and KV4 match BF16, longer
 %% at W3 and W4A4KV4). With this sentence the block has about 400 words.
 
@@ -341,8 +366,8 @@ approximated by
   w \approx d \cdot q + m, \label{eq:uniform}
 \end{equation}
 where the integer $q$ is stored per weight and the scale $d$ and the offset $m$ once per block.
-GGUF, the file format of llama.cpp~\cite{ggml2026llamacpp}, refines this scheme in two families,
-K-quants and I-quants.
+GGUF is the file format of llama.cpp~\cite{ggml2026llamacpp}. It refines this scheme in two
+families, K-quants and I-quants.
 
 \begin{figure}[t]
   \centering
@@ -359,31 +384,33 @@ K-quants and I-quants.
   \label{fig:q3k}
 \end{figure}
 
-A legacy format such as our reference Q8\_0 spends one 16-bit scale on every 32 weights, half a
+A legacy format such as our reference Q8\_0 spends one 16-bit scale on every 32 weights. This is half a
 bit per weight, so K-quants quantize the scales as well~\cite{kawrakow2023kquants}. A super-block
-of 256 weights consists of sub-blocks of 16 or 32 weights, each with a scale $s_j$ of 4 to 8 bits,
-and all sub-blocks share one 16-bit scale $d$. In the 3-bit format Q3\_K, which stores both
-integers without sign, Equation~\eqref{eq:uniform} becomes
+of 256 weights consists of sub-blocks of 16 or 32 weights. Each sub-block has a scale $s_j$ of 4 to 8 bits,
+and all sub-blocks share one 16-bit scale $d$. The 3-bit format Q3\_K stores both
+integers without sign, so Equation~\eqref{eq:uniform} becomes
 \begin{equation}
   w \approx d \cdot (s_j - 32) \cdot (q - 4). \label{eq:q3k}
 \end{equation}
 
-Such formulas leave out how a 3-bit integer, which fills neither a byte nor half of one, is stored
-and multiplied, a step that is rarely explained. As Figure~\ref{fig:q3k} shows, Q3\_K splits every
+Such formulas leave out how a 3-bit integer is stored and multiplied, a step that is rarely
+explained. Three bits fill neither a byte nor half of one. As Figure~\ref{fig:q3k} shows, Q3\_K therefore splits every
 integer into $q = 4h + l$: the two low bits~$l$ are packed four weights to a byte into the array
 \texttt{qs}, and the high bit~$h$ eight weights to a byte into the bit mask \texttt{hmask}. The
 weights stay packed in memory, and the multiplication kernel isolates four integers with shifts and
-masks to multiply them with four activations, rounded to 8 bits, in one integer dot product.
+masks to multiply them in one integer dot product with four 8-bit activations.
 
 I-quants switch to codebook quantization only below 4 bits per weight, where they are much better
 than K-quants~\cite{kawrakow2024iqk}. The 2-bit format IQ2\_XXS stores eight weights as one 8-bit
 index into 256 fixed patterns plus 7 sign bits~\cite{kawrakow2024iq2xxs}. Such coarse
-formats depend on an \emph{importance matrix}, the mean squared activation of every input dimension
-of a tensor on a calibration text, which weights the rounding error~\cite{kawrakow2024imatrix}.
-Computing it takes only forward passes, and K-quants benefit from it as well.
-Fewer bits can also cost tokens: aggressively quantized reasoning models write more words
-of reflection such as ``wait''~\cite{lotfi2026quantized}, and a 30B model reasons 4 to
-43\,\% longer at 4 bits, depending on the method, and 19 to 60\,\% at
+formats depend on an \emph{importance matrix}~\cite{kawrakow2024imatrix}. A rounding error
+enters the output multiplied by the activation of its input dimension. The matrix therefore
+holds the mean squared activation of every input dimension on a calibration text, and the
+quantizer minimizes the squared rounding errors weighted by it.
+Computing it takes only forward passes, and K-quants benefit from it too.
+Fewer bits can also cost tokens. Aggressively quantized reasoning models write more words
+of reflection such as ``wait''~\cite{lotfi2026quantized}. Depending on the method, a 30B model
+reasons 4 to 43\,\% longer at 4 bits and 19 to 60\,\% at
 3 bits~\cite{lian2026quantization}.
 
 \subsection{Expert Pruning}\label{sec:pruning}
@@ -391,17 +418,26 @@ of reflection such as ``wait''~\cite{lotfi2026quantized}, and a 30B model reason
 %% Checked 2026-12-12 against arXiv 2402.14800 (search over expert subsets, Frobenius norm of the
 %% layer-output difference on C4 calibration data; 2 of 8 experts per layer: the text says a
 %% 2.9-point drop, its table gives 3.4) and the DiEP abstract (92 %, half of the experts).
+%% Checked 2026-12-16 in the full text of arXiv 2402.14800v2: the kept subset is found by
+%% enumerating the combinations of each layer and taking the lowest reconstruction loss (Frobenius
+%% norm of the difference of the layer outputs), on 128 sequences of 2,048 tokens. The counts are
+%% our arithmetic: C(8,6) = 28, C(128,64) = 2.4e37. DiEP abstract: non-uniform combinations grow
+%% exponentially, so the discrete search space is made continuous and pruned by gradients.
+%% Left out for length: task-specific calibration (GSM8K with 6 of 8 experts: 51.3 with MATH text
+%% versus 41.0 with C4, original 58.6; not double-checked).
 %% Cut for length: DiEP's +7.1 % on MMLU over other pruning methods; Lu et al.'s 1.20x speed-up;
 %% DiEP's split into intra-layer and inter-layer scores that are optimized alternately.
 
 Quantization keeps every weight and stores it with fewer bits. Pruning removes weights
 altogether, and in a mixture-of-experts model it removes whole experts.
-On a small calibration set, \citet{lu2024expertsequalefficientexpert} search for the experts
-whose removal changes the output of their layer least. Removing two of the eight experts in every
-layer of Mixtral~8$\times$7B costs about three points of average task score.
-DiEP~\cite{bai2025diepadaptivemixtureofexpertscompression} instead uses such a set to learn an
-importance score for every expert and every layer and removes the least important experts across
-the whole model. With half of its experts, Mixtral~8$\times$7B keeps about 92\,\% of its
+On a small calibration set, \citet{lu2024expertsequalefficientexpert} try every subset of the
+experts of a layer and keep the one whose output stays closest to that of the full layer.
+Mixtral~8$\times$7B has eight experts per layer, so there are 28 ways to remove two. Removing
+them in every layer costs about three points of average task score. This search does not scale:
+a layer with 128 experts has more than $10^{37}$ ways to keep half.
+DiEP~\cite{bai2025diepadaptivemixtureofexpertscompression} therefore learns a continuous
+importance score for every expert and every layer and removes the least important experts
+across the whole model. With half of its experts, Mixtral~8$\times$7B keeps about 92\,\% of its
 performance. Pruning lowers the weight size, which lets a slightly oversized model fit on the
 card. It does not lower the bytes read per token, because every token still visits the same
 number of experts.
@@ -417,91 +453,134 @@ number of experts.
 %% Layout 48 + 16: HF model card. The recurrent-state caveat is from our gate G1 (checkpoints).
 
 The second object is the inference state. Every attention layer stores a key and a value vector
-for each token of the context, and at long contexts this KV cache competes with the weights for
-the memory of the card. Because the vectors are produced while the model runs, a quantizer has to
+for each token, and at long contexts this KV cache competes with the weights for
+memory. Because the vectors are produced during inference, a quantizer has to
 handle each one as it arrives, without calibration data.
-TurboQuant~\cite{zandieh2025turboquant} first rotates every vector randomly. The coordinates then
-follow a known distribution, and the best scalar quantizer for it can be fixed in advance. Such a
-quantizer minimizes the squared error but biases the inner products that attention computes,
-which TurboQuant corrects by spending one bit per coordinate on a sketch of the remaining error.
+TurboQuant~\cite{zandieh2025turboquant} first rotates every vector randomly. A rotation keeps
+lengths and inner products but spreads the energy of any vector evenly: every coordinate then
+follows the same known Beta distribution, which is close to a Gaussian in high-dimensional space. Coordinates
+are also nearly independent, so each can be quantized on its own. The best scalar
+quantizer for this distribution is computed once, without data, and its error stays within a
+factor of about 2.7 of the lowest that any quantizer can reach. Such a quantizer minimizes the
+squared error but shrinks every vector, which biases the inner products of attention. TurboQuant therefore spends
+one of its bits per coordinate on signs of random projections of the remaining error, which
+removes the bias.
 The authors report no loss of quality at 3.5 bits per coordinate. Mainline llama.cpp applies the
-first step and stores the rotated keys and values in its ordinary block formats.
+rotation and stores keys and values in its ordinary block formats.
 
-A model can also avoid most of the cache by design. Qwen3.8-27B places three
-Gated DeltaNet layers~\cite{yang2025gateddeltanet} before each attention
-layer~\cite{qwen2026qwen38}. A DeltaNet layer keeps a state whose size does not grow with the
-context, so only 16 of the 64 layers store keys and values. This design requires pretraining.
+A model can also avoid most of the cache by design. In Qwen3.8-27B~\cite{qwen2026qwen38}, only
+16 of the 64 layers are attention layers. The other 48 are Gated DeltaNet
+layers~\cite{yang2025gateddeltanet}, a form of linear attention with a state of fixed size. They
+store no keys and values. This design requires pretraining.
 
 \subsection{Expert Budgets per Token}\label{sec:budgets}
 %% Taxonomy 3.1. Draft 1 (2026-12-12). Top-P needs training (motivation only); skipping is
 %% calibration-only; MAPLE is training-free.
-%% Checked 2026-12-12 against the abstracts: Top-P +0.7 % on average vs top-2 with < 90 % of the
-%% parameters active; MAPLE at 75 % of the routed-expert budget beats the 100 % uniform baseline
-%% of DeepSeek-MoE-16B on ARC-E, ARC-C and BoolQ, latency -32.2 %, throughput +47.4 % (SGLang);
+%% Checked 2026-12-15 against the paper of Huang et al. (ACL 2024): Table 1 averages the scores on
+%% PIQA, HellaSwag, ARC-e, CommonsenseQA and BBH: 42.3 with Top-P vs 41.6 with top-2.
+%% The "0.7 %" of the abstract is this difference in points, so we give both values. Table 3:
+%% 1.76 activated experts on average at evaluation (abstract: < 90 % of the parameters active).
+%% Checked 2026-12-12 against the abstract: MAPLE at 75 % of the routed-expert budget beats the
+%% 100 % uniform baseline of DeepSeek-MoE-16B on ARC-E, ARC-C and BoolQ, latency -32.2 %,
+%% throughput +47.4 % (SGLang);
 %% closed-form allocation from layer sensitivities, refined by a genetic search.
 %% Skipping rule of Lu et al.: skip e1 if w1 < beta * w0, beta = per-layer median of w1/w0.
-%% The last sentence sets up §4.3 (E11) without giving its result.
+%% Checked 2026-12-16 in the full text: with the median, skipping happens with "around 50 %
+%% possibility", hence "about half of the second experts".
+%% The last sentence sets up §4.3 (E11) without giving its result. It speaks of reading the
+%% bytes, so that the limit is read as time and not as room on the card.
 
 The third object is the computation of a single step. A mixture-of-experts layer sends every
-token to a fixed number of experts and reads their weights, whether the token is easy or hard.
+token to a fixed number of experts and reads their weights, regardless of its complexity.
 \citet{huang2024hardertasks} train a router that adds experts only until the sum of their routing
-probabilities reaches a threshold. Their model scores 0.7\,\% higher on average than with fixed
-top-2 routing, with fewer than 90\,\% of the parameters active. Two methods bring a similar saving to an
+probabilities reaches a threshold. Averaged over five benchmarks, their model scores 42.3\,\% versus
+41.6\,\% with fixed top-2 routing. It activates 1.76 instead of 2 experts per token. Two methods bring a similar saving to an
 existing checkpoint. \citet{lu2024expertsequalefficientexpert} skip the second expert of a token
-when its routing weight falls below a calibrated fraction of the first.
+when its routing weight falls below a fraction of the first. They calibrate it as the median
+ratio of the two weights, so about half of the second experts are skipped.
 MAPLE~\cite{li2026maple} instead varies the number of experts across layers, guided by the
 measured sensitivity of each layer. With 75\,\% of the
 expert budget, DeepSeek-MoE-16B scores higher than with the full uniform budget, and its serving
 latency drops by 32\,\%. Fewer active experts mean fewer bytes per token, which raises the decode
-throughput only if the decode step is limited by these bytes.
+throughput only if reading these bytes is what limits the decode step.
 
 \subsection{Speculative Decoding}\label{sec:specdec}
 %% Taxonomy 4.1. Draft 1 (2026-12-12). Training-free once a drafter or an MTP head exists.
-%% Checked 2026-12-12 against the SpecExec abstract: up to 20 tokens per target iteration; 50B+
-%% models with RAM offloading at 4-6 tok/s (4 bit) or 2-3 tok/s (16 bit).
-%% [CHECK] Our notes also say "10.6x on an RTX 3090" and "tree of 256-2048 tokens"; both are not
-%% in the abstract, so they are left out until checked in the paper body.
+%% Checked 2026-12-16 against the body of SpecExec (arXiv 2406.02532v3), Table 3: Llama 2 70B (4-bit
+%% GPTQ), offloaded to RAM, draft tree of 256 tokens, t = 0.6, OpenAssistant: RTX 3090 3.68 tok/s,
+%% 10.6x, 14.3 tokens accepted per pass; RTX 4090 5.66 tok/s, 8.3x. The "4-6 tok/s for 50B+ models"
+%% of the abstract does not hold for the 3090, so the text gives the 3090 row. Whether a part of the
+%% weights stays on the consumer cards is not stated (none did on the A100), so we name no share.
+%% The speed without speculation is not printed; 3.68 / 10.6 = 0.35 tok/s is our arithmetic. The
+%% paper names both PCIe 4 and PCIe 3 for its 3090, so the factor belongs to their machine.
 %% DSpark and DFlash (Inkling's drafter) are explained in §4.3, where they are measured.
+%% Checked 2026-12-16 in Leviathan et al. (arXiv 2211.17192): Theorem 3.5, acceptance
+%% probability beta = sum_x min(p(x), q(x)) = 1 - D_LK(p, q); Equation 1, expected tokens per run
+%% of the model = (1 - alpha^(gamma+1)) / (1 - alpha) under the assumption that every position is
+%% accepted independently with the same alpha. Their gamma is our k. alpha = 0.8 is an example
+%% (their Table 3 has about 0.5 to 0.9); 2.44, 3.69 and the limit 1/(1 - alpha) = 5 are our
+%% arithmetic. The drafter reads bytes too, so "lowers the bytes read per token" names no factor.
+%% Wording: "drafter" and not "draft model" (one word for one thing), and the model scores.
 
 The fourth object is the decoding process. A decode step reads all active weights to produce a
 single token, while most arithmetic units of the GPU stay idle. Speculative decoding puts them
 to use~\cite{leviathan2023fastinferencetransformersspeculative,chen2023speculativesampling}. A
-cheap drafter proposes the next few tokens, the model scores them in one pass, and a rejection
-step keeps a prefix of them such that the output follows exactly the distribution of the model
-alone. One read of the weights then yields several tokens, which lowers the bytes read per token.
+cheap drafter proposes the next $k$ tokens, which the model scores in one pass. A rejection
+step then keeps a token with probability $\min(1, p/\hat{p})$, where $p$ and $\hat{p}$
+are the probabilities that the model and the drafter give it. At the first rejection it redraws
+the token from the distribution proportional to $\max(0, p - \hat{p})$ and drops the rest of the
+draft. Both cases together return every token with probability~$p$, so the output follows exactly
+the distribution of the model alone. Averaged over the drafter's proposals, a token is kept with
+probability $\sum \min(p, \hat{p})$, the overlap of the two distributions. If it is
+$\alpha$ at every position, one read of the weights yields
+$(1 - \alpha^{k+1})/(1 - \alpha)$ tokens on
+average~\cite{leviathan2023fastinferencetransformersspeculative}, which lowers the bytes read
+per token. At $\alpha = 0.8$, two drafted tokens yield 2.4 tokens per pass and five yield 3.7.
+No draft yields more than 5.
 
-The drafter does not have to be a second model. Multi-token prediction, MTP for short, trains extra
-output heads together with the model to predict tokens further
-ahead~\cite{gloeckle2024betterfasterlarge}, and at inference these heads can serve as the
-drafter~\cite{deepseek2024v3}.
+The drafter does not have to be a second model. Multi-token prediction (MTP) equips the model with 
+extra output heads trained jointly to predict tokens further ahead~\cite{gloeckle2024betterfasterlarge}, and 
+at inference these heads can serve as the drafter~\cite{deepseek2024v3}. We call them MTP heads.
 
-The idea also extends to models that do not fit on the card. Moving weights from host memory makes every
-pass expensive, which is why SpecExec~\cite{NEURIPS2024_1d91d568} verifies a whole tree of likely
-continuations in one pass. It runs models above 50B parameters at 4 to 6\,tok/s on a consumer
-GPU with 4-bit weights.
+The idea also extends to models that do not fully fit on the card. Moving weights from host memory dominates
+the time of a pass, so checking hundreds of tokens costs about as much as checking one.
+SpecExec~\cite{NEURIPS2024_1d91d568} therefore verifies a whole tree of likely continuation paths in one
+pass. It decodes a 4-bit Llama~2 70B at 3.68\,tok/s on an RTX 3090, $10.6\times$ as fast as without
+speculation.
 
 \subsection{Expert Offloading and Caching}\label{sec:offload}
 %% Taxonomy 5.1 + 3.2. Draft 1 (2026-12-12). Training-free. Not measured (§4.1).
-%% Checked 2026-12-12: Suram abstract (reuse 2.0x chance on Qwen3-30B; LRU with 13.4 % of the
-%% experts serves 66 %; locality loss: up to -60 % misses, every configuration fails the
-%% pre-registered <= 1 % perplexity gate). Issue #29949: 7900 XTX 24 GB, UD-IQ3_XXS, no pool
+%% Checked 2026-12-16 against the full text of Suram (arXiv 2608.18261v2). Table 3, Qwen3-30B: reuse
+%% 2.0x chance; LRU with 13.4 % of the experts serves 65.9 %. Training runs on a model of its own
+%% with 137M parameters and 16 experts (§7, Table 5). The locality loss compares the routing of
+%% neighboring tokens (Eq. 1) and knows nothing of the cache, so do not write "prefer cached
+%% experts". Weight 0.05: misses -59 to -60 %, perplexity +2.1 to +3.1 %. Weight 0.02: misses only
+%% -15 %, perplexity +0.3 %, so "every configuration rises by more than 1 %" is wrong, although the
+%% abstract reads that way: no weight meets both criteria (at least 30 % fewer misses, at most +1 %).
+%% Reason, §8: little spare capacity, reuse "removes representational freedom"; App. A supports it
+%% (prose +3.0 %, code +0.0 %). It is not tested in isolation, and with 340M parameters the cost did
+%% not shrink (+2.5 % vs +2.0 %, Table 6), hence "argues" and no claim about large models.
+%% Checked 2026-12-12: Issue #29949: 7900 XTX 24 GB, UD-IQ3_XXS, no pool
 %% 9.7 tok/s, 160 slots 37.2 tok/s (89.4 % hit rate), with an MTP drafter 44.8; open, unmerged.
 %% Skliar et al. abstract: training-free, 2x on mobile devices.
-%% [CHECK] From our notes, not in the abstracts: static pinning 59.2 % and Belady's oracle 79.1 %
-%% at the 13.4 % budget (left out); "> 50 % fewer misses, < 0.1 % accuracy loss" for Skliar et
-%% al. (left out); MoE-APEX 1.34-9.75x (kept, from the notes on the ASPLOS paper).
+%% Static pinning 59.2 % and Belady's oracle 79.1 % at the 13.4 % budget are in Suram's Table 3.
+%% The oracle is in the text since 2026-12-16 as the bound of any eviction order; static pinning
+%% is left out for length.
+%% [CHECK] From our notes, not in the abstracts: "> 50 % fewer misses, < 0.1 % accuracy loss" for
+%% Skliar et al. (left out); MoE-APEX 1.34-9.75x (kept, from the notes on the ASPLOS paper).
 %% Earlier notes said "+10 % with MTP" for the issue: that was tensor split vs layer split.
 
 The last object is the system around the model. A mixture-of-experts model that does not fit on the card
-can keep its experts in host memory and copy the ones a token needs to the GPU, and then the PCIe
-link sets the pace. \citet{suram2026cacheable} measures how well a cache on the GPU can avoid
+can keep its experts in host memory and copy the ones a token needs to the GPU. As with SpecExec, the weight transfer
+dominates the time per pass. \citet{suram2026cacheable} measures how well a cache on the GPU can avoid
 these copies: neighboring tokens reuse experts twice as often as chance, and an LRU cache with
-room for 13.4\,\% of the experts serves 66\,\% of the requests. Training the router to prefer cached experts fails in the same study: the misses fall
-by up to 60\,\%, but in every configuration the perplexity rises by more than the 1\,\% limit set
-in advance.
+room for 13.4\,\% of the experts serves 66\,\% of the requests. Even an eviction order that
+knows the future would serve only 79\,\%. In the same study, training the
+router for reuse cuts the misses by 60\,\% but raises the perplexity by 2.1 to 3.1\,\%. Suram argues that
+forced reuse limits what a small model can represent.
 
 The following techniques therefore leave the weights untouched. A proposal for llama.cpp keeps the
-LRU cache and its bookkeeping on the GPU, inside the compute graph, which raises the decode throughput of an
+LRU cache and its bookkeeping on the GPU inside the compute graph, which raises the decode throughput of an
 offloaded model on a 24\,GB card from 9.7 to 37\,tok/s~\cite{ggml2026issue29949}.
 \citet{skliar2024cacheconditional} add a bonus to the router scores of experts that are already
 cached and report a twofold speed-up on mobile devices.
@@ -515,19 +594,24 @@ three needs training or is part of mainline llama.cpp.
 %% search; numbers are in Tab. tldr-full). MoE-Balance facts are from our notes on the DAC paper
 %% (1.6x throughput, -37.5 % latency vs hybrid baselines on Mixtral 8x7B; > 5 tok/s on an
 %% RTX 3090; > 8.5 tok/s for DeepSeek-V2-Lite; cross-layer prefetching, cut for length).
+%% Checked 2026-12-16 in the full text of Fiddler (arXiv 2402.07033v3, Section 3.1): activations
+%% are batch size x 4096, an expert has 3 matrices of 4096 x 14336 and more than 300 MB at 16 bits,
+%% copying one expert to the GPU takes around 50 ms on a Quadro RTX 6000 or an L4. Left out for
+%% length: CPU time grows linearly with the tokens of a pass while GPU time stays constant.
 %% The last paragraph closes §3 and hands over to §4.
 
 An expert that is missing on the GPU does not have to be copied.
-Fiddler~\cite{kamahori2024fiddler} computes it on the CPU, next to its weights, because the
-activations of a token are far smaller than the weights of an expert.
+Fiddler~\cite{kamahori2024fiddler} computes it on the CPU next to its weights. In
+Mixtral~8$\times$7B, a token carries 4,096 activations, while an expert holds more than
+300\,MB at 16 bits and takes about 50\,ms to copy.
 MoE-Balance~\cite{10.1145/3770743.3803978} turns this choice into a scheduling problem: it
 profiles every expert on both devices and moves experts whenever the time spent on the two
 devices drifts apart. The authors report
 1.6 times the throughput of earlier hybrid systems for Mixtral~8$\times$7B, which amounts to more
 than 5\,tok/s on an RTX~3090.
 
-Of the speeds reported above for models that do not fit on the card, only the proposal for
-llama.cpp, at 37\,tok/s, lies above the minimum of 20\,tok/s from Section~\ref{sec:best}.
+Of the speeds reported above for models that do not fit on the card, only the 37\,tok/s of the
+proposal for llama.cpp lies above the minimum of 20\,tok/s from Section~\ref{sec:best}.
 Section~\ref{sec:practice} therefore turns to models that fit on the card.
 
 %% ===================================================================================
@@ -537,8 +621,8 @@ Section~\ref{sec:practice} therefore turns to models that fit on the card.
 %% sliding window, NVFP4, DSpark, voting, budget forcing, NoWait) are explained where they are
 %% measured.
 
-Table~\ref{tab:tldr} lists the effect of each technique on our machine, measured in isolation,
-and the subsections follow the axes of Section~\ref{sec:best}.
+Table~\ref{tab:tldr} lists the effect of each technique on our machine, measured in isolation.
+The subsections follow the axes of Section~\ref{sec:best}.
 
 \subsection{Setup and Model Choice}\label{sec:setup}
 %% Sources: hardware note, E1, E5, E9 (P6: Flash-Next sizes), E10 (Inkling read from the GGUF),
@@ -547,28 +631,26 @@ and the subsections follow the axes of Section~\ref{sec:best}.
 %% the top of this file); no bib entry yet.
 
 All measurements run on an RTX~3090 with 24\,GB in a host with a Ryzen~9 5950X and 32\,GB of DDR4
-memory. The graphical desktop runs on the same card and holds 0.4 to 2.4\,GB of its memory. The runtime is llama.cpp~\cite{ggml2026llamacpp} behind our gateway, a proxy that
-enforces a thinking budget and the stop handling of Section~\ref{sec:pitfall}.
+memory. The runtime is llama.cpp~\cite{ggml2026llamacpp} behind our gateway, a proxy that
+enforces a reasoning budget and the stop handling of Section~\ref{sec:pitfall}.
 
 The choice of models is a question of memory. The most capable mixture-of-experts models need
-offloading, and the 125B sibling of Qwen3.8-27B would not even load: its smallest quantized
+offloading, and the 125B sibling of Qwen3.8-27B does not fit even then: its smallest quantized
 file that we found takes 66\,GB, more than card and host hold combined.
 Qwen3.8-27B~\cite{qwen2026qwen38} is dense, with the hybrid layout of
 Section~\ref{sec:kv} and an MTP head. Inkling-2-Mini~\cite{thinkingmachines2026inkling2mini} is a
 mixture-of-experts model with 128 experts per layer, of which a token uses 8. It runs 12 of its
-24 layers three times, and a token thus passes through 48 layers and reads 3.4B distinct weights, or 5.4B
-counting the repeated ones. Its experts are released in NVFP4, a 4-bit format for which the
-RTX~3090 has no hardware support, so the format saves only memory on our card.
+24 layers three times, and a token thus passes through 48 layers. Its experts are released in NVFP4, a 4-bit format. The
+RTX~3090 has no hardware support for it, so the format saves only memory on our card.
 
 %% Protocol: "Measurement protocol", E1 (short-prompt test missed the CUDA-graph allocation),
 %% E3a (speed prompts), E9 (budget 30,720 + 8,192).
 Context capacity comes from a fit test with prompts of 20K and 80K tokens because a short-prompt
 test had passed a configuration that crashed at its first large request. The task
 score counts the solved problems among the 60 of AIME 2024 and 2025,
-with at most 30,720 thinking tokens per attempt
-(see Appendix~\ref{app:criteria}). The baseline for Qwen3.8-27B is the community default:
-UD-Q4\_K\_XL~\cite{unsloth2026qwen38gguf}, a public 4-bit mix of K-quants, with two drafted
-tokens.
+with at most 30,720 reasoning tokens per attempt
+(see Appendix~\ref{app:criteria}). The baseline for Qwen3.8-27B is the community default: two drafted tokens and
+UD-Q4\_K\_XL~\cite{unsloth2026qwen38gguf}, a public 4-bit mix of K-quants.
 
 % Tab. 1: measured effect of each technique (first referenced in the §4 opener). One row per
 % filled marker of Fig. 1 that is a technique; "MTP with vision" is no taxonomy leaf and moved to
@@ -596,7 +678,7 @@ tokens.
     Static expert top-$k$ 8\,$\rightarrow$\,6 / 4 (Inkling) & Fewer experts per token, fixed for all tokens & = & +5\,\% / +10\,\% & KLD 0.023 / 0.097 & training-free & mainline & \ref{sec:speed} \\ \addlinespace
     Self-consistency vote (3 attempts) & Majority vote over sampled answers & = & 2.5$\times$ time per task (Inkling 2$\times$) & AIME 56\,$\rightarrow$\,59/60 (n.s.); Inkling 57\,$\rightarrow$\,56 & training-free & any server & \ref{sec:quality} \\ \addlinespace
     NoWait (logit ban on 129 tokens) & Ban ``Wait''-like tokens via logit bias & = & $-$11\,\% time per task & 18 vs 17 of 20 (n.s.) & training-free & any server & \ref{sec:quality} \\ \addlinespace
-    Budget forcing (30,720 tokens) & Limit thinking tokens, then force the answer & = & limits the worst case & about half of the 20 hardest problems reach the budget; most still correct & training-free & gateway & \ref{sec:quality} \\
+    Budget forcing (30,720 tokens) & Limit reasoning tokens, then force the answer & = & limits the worst case & about half of the 20 hardest problems reach the budget; most still correct & training-free & gateway & \ref{sec:quality} \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -612,12 +694,11 @@ UD-Q4\_K\_XL and its 5-bit sibling UD-Q5\_K\_M shrink Qwen3.8-27B from 55.6\,GB 
 19.9\,GB, on average 5.1 and 5.7 bits per weight. The larger file has a KLD of
 0.0021. We measured the sensitivity of every tensor family and allocated bits accordingly, yet at
 the same size our file has a 34\,\% higher KLD than the public one, whose recipe chooses the
-format for each tensor of each layer. The measurement still paid off: the output head is the most
-sensitive tensor per GiB saved, 4.6 times as sensitive as the large feed-forward projections, and
-the public file stores it in Q6\_K. Raising this one tensor to Q8\_0 lowers the KLD by 8.6\,\%
-for 0.3\,GB. A low-rank correction of the rounding
-error~\cite{zhang2024lqer,zhang2025qera} did not help: an adapter of 830\,MiB changes the KLD by
-at most 1.4\,\%, within the noise, because the error of K-quants is close to full rank.
+format for each tensor of each layer. The measurement still paid off. The output head is the most
+sensitive tensor per GiB saved. The
+public file stores it in Q6\_K, and raising this one tensor to Q8\_0 lowers the KLD by 8.6\,\%
+for 0.3\,GB. The error of K-quants is close to full rank, so a low-rank correction of the rounding
+error~\cite{zhang2024lqer,zhang2025qera} did not help.
 
 For the KV cache of Qwen3.8-27B, 8 bits are enough and 4 bits are not. With the rotation of
 Section~\ref{sec:kv}, keys and values at 8 bits give the same KLD as at 16 bits and need 34
@@ -639,30 +720,30 @@ every six layers; the longest prompt we tested had 155K tokens.
 
 The byte model of Section~\ref{sec:survey} describes the dense model well. Without a drafter,
 Qwen3.8-27B decodes at 36.3\,tok/s, about three quarters of the 47\,tok/s that 936\,GB/s allow
-for 19.9\,GB per token. Drafting is the largest lever: with the MTP head, the model decodes at
-69.5\,tok/s with two drafted tokens, as in the community default, and at 84.2\,tok/s with five,
+for 19.9\,GB per token. Drafting is the largest lever. With the MTP head and the two drafted tokens of the community
+default, the model decodes at 69.5\,tok/s. With five it decodes at 84.2\,tok/s,
 2.32 times the speed without a drafter.
 
 Two further changes cost no fidelity. A pull request for llama.cpp dequantizes the KV cache
-inside the attention kernel instead of keeping a 16-bit copy. This change speeds up decoding at a
-context of 59K tokens by 16\,\% and frees 374\,MiB, enough to switch on CUDA graphs, which
-launch the GPU kernels of a decode step with a single call. Sampled
-drafts, accepted by the rejection step of Section~\ref{sec:specdec}, are kept more often than
-greedy ones, and together these changes bring the model to 97.0\,tok/s. The Q8\_0 head takes
-4.8\,\% of this, more than its 1.5\,\% share of the file suggests, probably because the drafter
-reads the head again for every drafted token. The final configuration, which we ship in our
-repository, thus decodes at 92.3\,tok/s.
+inside the attention kernel instead of keeping a 16-bit copy. This change speeds up decoding at long
+context and frees enough memory to switch on CUDA graphs, which
+launch the GPU kernels of a decode step with a single call. The rejection
+step of Section~\ref{sec:specdec} keeps sampled drafts more often than
+greedy ones. Together these changes bring the model to 97.0\,tok/s. The Q8\_0 head takes
+4.8\,\% of this, more than its 1.5\,\% share of the file suggests. The likely reason is that the drafter
+reads the head again for every drafted token. The configuration that we ship in our
+repository thus decodes at 92.3\,tok/s.
 
 The mixture-of-experts model behaves differently. Without a drafter, Inkling-2-Mini decodes at
-66.8\,tok/s after a prompt of 20K tokens, and its own drafter makes it slower. This drafter, DSpark, is a small model that proposes a block of
-tokens at once~\cite{cheng2026dspark,chen2026dflash}; it has 61\,\% of its tokens accepted and
+66.8\,tok/s after a prompt of 20K tokens, and its own drafter makes it slower. This drafter is DSpark, a small model that proposes a block of
+tokens at once~\cite{cheng2026dspark,chen2026dflash}. It has 61\,\% of its tokens accepted and
 still halves the decode throughput. \citet{saxena2025utility} describe the cause: the drafted
 tokens of one pass go to different experts, and verifying them reads more expert weights than a
-decode step does. Fewer experts help little: going from 8 to 4 per token gains 10\,\%, where the
-byte model predicts 35\,\%, and costs a KLD of 0.097. Inkling-2-Mini is not limited by its bytes on our
+decode step does. Fewer experts help little: going from 8 to 4 per token gains 10\,\% where the
+byte model predicts 35\,\%. Reading bytes is not what limits Inkling-2-Mini on our
 card. Each of the 48 layers that a token passes through launches many small GPU kernels, and this
 overhead appears to set the pace. The dedicated engine Maya~\cite{maya2026} replays the launches
-of a token as one CUDA graph. On the same file and card, with short prompts, we measured 125 to
+of a token as one CUDA graph. With short prompts on the same file and card, we measured 125 to
 129\,tok/s with it versus 73 to 76 with llama.cpp, and 218\,tok/s with DSpark on code.
 
 \subsection{Quality and Time per Task}\label{sec:quality}
@@ -673,14 +754,14 @@ of a token as one CUDA graph. On the same file and card, with short prompts, we 
 %% Cut for length: the vote details (shared prompt, early stop, reconciliation; App. B), the
 %% per-problem error analysis, I2 (second Inkling run: 59, strict 56, with drafter, 219 s).
 
-Three techniques spend or save thinking tokens. Self-consistency returns the
+Three techniques spend or save reasoning tokens. Self-consistency returns the
 majority answer of several attempts, here three in one batch~\cite{wang2023selfconsistency}.
-Budget forcing limits the thinking to a budget and then asks for the final answer~\cite{muennighoff2025s1}. NoWait bans words of reflection
+Budget forcing limits the reasoning to a budget and then asks for the final answer~\cite{muennighoff2025s1}. NoWait bans words of reflection
 such as ``wait'' through a logit bias~\cite{wang2025nowait}.
 
 On single attempts the two models tie in task score and differ in time, as
 Figure~\ref{fig:aime-time} shows. Qwen3.8-27B solves 56 of 60 problems in 191\,s per problem,
-and Inkling-2-Mini solves 57 in 138\,s. Inkling-2-Mini decodes more slowly, at 68 versus 82\,tok/s, but
+and Inkling-2-Mini solves 57 in 138\,s. Inkling-2-Mini decodes at 68 instead of 82\,tok/s but
 spends 9.4K instead of 15.7K tokens on a problem. Its lead of one problem is far less than 60
 problems can resolve. The rule of Section~\ref{sec:best} therefore leaves the comparison
 undecided: Inkling-2-Mini needs 0.72 times the time per task, but the interval for the difference
@@ -725,12 +806,11 @@ Table~\ref{tab:tradeoff} lists the trade-offs instead of naming a winner.
 \end{table}
 
 Voting does not pay off under this rule. Three attempts raise Qwen3.8-27B from 56 to 59 at 2.5 times
-the time, a gain that 60 problems do not resolve, and they lower Inkling-2-Mini from 57 to 56 at
-twice the time. Shorter thinking buys time more reliably. On the 20 hardest problems, NoWait
+the time, a gain that 60 problems do not resolve. They lower Inkling-2-Mini from 57 to 56 at
+twice the time. Shorter reasoning buys time more reliably. On the 20 hardest problems, NoWait
 shortens the output of Qwen3.8-27B by 14.8\,\% and its time by 11.4\,\%, with 18 instead of 17
 correct answers. The model then writes ``hold on'' where it wrote ``wait'' before, so the ban
-removes the words but not the habit. Budget forcing limits the worst case: about half of these
-20 problems reach the budget, and most of them are still answered correctly.
+removes the words but not the habit. Budget forcing only limits the worst case.
 
 \subsection{An Evaluation Pitfall: Stop Strings inside the Reasoning}\label{sec:pitfall}
 %% Sources: E9 ("Root cause found"), E4d (24 of 60, median 67 %, 32/60 counterfactual,
@@ -750,17 +830,16 @@ the answer only. In the run with this fix, 24 of the 60 single attempts of Qwen3
 stop string in their reasoning, and all 24 go on to a correct answer. Had each of them ended at
 its first stop string, the score would be 32 instead of 56. We compute this number from the
 logged positions and did not run it. A minimal reproduction on the plain server confirms the
-mechanism in three of three requests, but one earlier run of ours without the fix lost fewer
-answers than the computation predicts, which we cannot explain
+mechanism in three of three requests, but one earlier run without the fix lost fewer
+answers than computed, which we cannot explain
 (see Appendix~\ref{app:results}).
 
 The effect depends on the model, since Inkling-2-Mini writes the string in only 2 to 3 of 60
-attempts. It can also reach beyond AIME: of the 3,858 generation tasks of the harness that send
-stop strings, 1,482 use labels of this kind, among them GSM8K, MATH and MMLU-Pro. A second
-default hurts Inkling-2-Mini: exact-match scoring rejects an answer such as
-\texttt{\textbackslash boxed\{m+n=371\}}, which costs it 2 to 3 of 60 problems per run
-and Qwen3.8-27B none. Since this loss exceeds the gap between the two models, we count an answer
-as correct if its number is right, and Table~\ref{tab:tradeoff} adds the strict scores.
+attempts. It can also reach beyond AIME: 1,482 of the 3,858 generation tasks of the harness that send
+stop strings use labels of this kind. A second
+default hurts Inkling-2-Mini: exact-match scoring rejects right numbers in another format,
+which costs it 2 to 3 of 60 problems per run. Since this loss exceeds the gap between the two
+models, we count an answer as correct if its number is right.
 
 \subsection{The Shipped Configuration}\label{sec:headline}
 %% Sources: E6 (rows 1-3, one session), E15 (rows 4-5, A/B in one session), E9 (KLD 0.001882).
@@ -768,9 +847,9 @@ as correct if its number is right, and Table~\ref{tab:tradeoff} adds the strict 
 %% fig_configs (Appendix C) shows these four configurations plus the community default with
 %% 4-bit values in the KV cache (85.2 tok/s, KLD 0.00452; E6), which left this table for length.
 
-Table~\ref{tab:ladder} combines the choices for Qwen3.8-27B: compared with the community
-default, the shipped configuration decodes 15\,\% faster and has 51\,\% less KLD, for 2.5\,GB
-more weights and 25K tokens less context. Neither configuration is better on every axis of
+Table~\ref{tab:ladder} combines the choices for Qwen3.8-27B. The shipped configuration decodes
+15\,\% faster than the community default and has 51\,\% less KLD, for 2.5\,GB
+more weights and a context of 106K instead of 131K tokens. Neither is better on every axis of
 Section~\ref{sec:best}, so the choice between them is a trade-off. Since the community default has
 no task scores, the gain is shown in fidelity and speed only.
 
@@ -816,10 +895,11 @@ machine until it is measured on one's own.
 The study has clear limits: it covers one machine and two models. The task score rests on 60
 problems of which both models solve almost all, so differences below about 7 points remain unresolved,
 and coding is not measured. We chose the scoring rule and the interval method after seeing the
-data and therefore read the comparison conservatively. The next steps are a host with more
-memory for offloaded models, expert skipping for each token, and a benchmark run with a
-dedicated engine. Qwen4-35B-A3B~\cite{qwen2026qwen4}, released on 4~December 2026 after our
-measurements had ended, is the next model to put through this protocol.
+data and therefore read the comparison conservatively. For larger models, the limit was the
+32\,GB of host memory rather than the card: with 64\,GB, the 125B model and the 16-bit weights of
+Qwen3.8-27B would both fit. The next steps are therefore such a host, expert skipping for each token, and a benchmark run with a
+dedicated engine. Qwen4-35B-A3B~\cite{qwen2026qwen4} was released on 4~December 2026, after our
+measurements had ended. It is the next model to put through this protocol.
 
 Four habits carry over to other machines and models: measure fidelity at the context depth at
 which the model is used, test the fit under real load, compare by time per task, and check how
@@ -860,7 +940,7 @@ appendix adds the details that a repetition needs.
     \toprule
     Quantity & Reported as & Protocol \\
     \midrule
-    $S_w$ & weight files (GB) & file size on disk \\ \addlinespace
+    $S_w$ & model file (GB) & file size on disk \\ \addlinespace
     $L_{\max}$ & tokens & fit test under real load with prompts of 20K and 80K tokens, desktop on the card \\ \addlinespace
     $T_{\mathrm{dec}}$ & tok/s & Qwen3.8-27B: 4 prompts (code, prose, proof, refactoring), 1,500 tokens each; also after a 59K prompt; Inkling-2-Mini: after prompts of 20K and 92K tokens \\ \addlinespace
     $T_{\mathrm{task}}$ & s per task & AIME 2024 and 2025, end to end through the gateway; paired bootstrap \\ \addlinespace
@@ -872,19 +952,19 @@ appendix adds the details that a repetition needs.
 \end{table}
 
 \paragraph{Fidelity.} For Qwen3.8-27B the reference is its Q8\_0 file, run with a 16-bit KV
-cache. The text consists of two chunks of 32,768 tokens, the test split of wikitext-2 and source
-code in C++ and Python, and shares nothing with the calibration text. We score the
+cache. The text consists of two chunks of 32,768 tokens: the test split of wikitext-2 and source
+code in C++ and Python. It shares nothing with the calibration text. We score the
 second half of each chunk with \texttt{llama-perplexity}, which yields the KLD at a depth
 of 16K to 32K tokens. We report its mean, its 99th percentile and the share of positions at which
 the top token is the same. In its original form the tool collects all logits of a chunk first,
 which takes more than 30\,GB of host memory for the 248,320 tokens of this vocabulary. Our patch
 scores every batch of 2,048 tokens as soon as it is computed, needs about 3\,GB and produces identical output.
-For Inkling-2-Mini the reference is the file that we run, with all eight experts, and the texts
+For Inkling-2-Mini the reference is the file that we run with all eight experts. Its texts
 are shorter: two chunks of 8K tokens for the number of experts, and positions 2,048 to 4,094 of
 one chunk for the comparison of the engines.
 
 \paragraph{Fit.} The fit test sends a prompt of 20K and one of 80K tokens, decodes after each,
-and samples the memory of the whole card every 0.5\,s. It runs with the desktop on the card. The
+and samples the memory of the whole card every 0.5\,s. It runs with the graphical desktop on the card, which holds 0.4 to 2.4\,GB of its memory. The
 launcher in our repository measures the memory in use at start. With up to 700\,MiB taken by
 other programs, it loads the shipped weights with a context of 106K tokens, and otherwise the
 weights of the community default with 131K. Extrapolating from these runs to an empty card was wrong by more than
@@ -897,24 +977,24 @@ and 92K tokens, and with short prompts in the comparison of the engines. Most sp
 single runs. Repeated runs agree
 within 0.5\,tok/s on the short prompts and vary by up to 10\,\% at 59K.
 
-\paragraph{Task score and time.} The 60 problems of AIME 2024 and 2025 have integer answers. They
-run through lm-eval and our gateway with a thinking budget of 30,720 tokens and 8,192 tokens for
+\paragraph{Task score and time.} The 60 problems of AIME 2024 and 2025 have integer answers~\cite{maa2025aime}. They
+run as the tasks \texttt{aime24} and \texttt{aime25} of lm-eval through our gateway with a reasoning budget of 30,720 tokens and 8,192 tokens for
 the answer, together the output length that the Qwen3 model card recommends for competition
 problems. The gateway replaces the sampling parameters of the client by those of the model card
-because the harness sends a temperature of zero, which makes the thinking greedy and the three
+because the harness sends a temperature of zero, which makes the reasoning greedy and the three
 attempts of a vote identical. Time per task is the wall-clock time of a request, averaged over
 all 60 problems.
 
 \paragraph{Statistics.} Scores of two systems are compared on the same problems, with an exact
 McNemar test and Newcombe's score interval for the difference of paired proportions. Time ratios
 carry a paired bootstrap interval. In the rule of Section~\ref{sec:best}, a lead in time counts
-if the whole 95\,\% interval of the time ratio lies below 0.9, a score is not more than 5 points
-lower if the lower end of the interval for the difference lies above $-5$, and a score is higher
+if the whole 95\,\% interval of the time ratio lies below 0.9. A score is not more than 5 points
+lower if the lower end of the interval for the difference lies above $-5$. A score is higher
 if this interval excludes zero. With 60 problems such a comparison resolves about 7 points. Two
 choices were made after the first results and are therefore disclosed. The first is the scoring
-by the number alone, which Section~\ref{sec:pitfall} motivates. The second is Newcombe's interval:
-a percentile bootstrap gives $-3.3$ to $+8.3$ points for the single attempts of the two models
-and would let Inkling-2-Mini win, but only three problems differ between the models, and with so
+by the number alone, which Section~\ref{sec:pitfall} motivates. The second is Newcombe's interval.
+A percentile bootstrap gives $-3.3$ to $+8.3$ points for the single attempts of the two models
+and would let Inkling-2-Mini win. Yet only three problems differ between the models, and with so
 few differing problems the bootstrap is too narrow.
 
 \section{Engineering Changes and Bug Fixes}\label{app:engineering}
@@ -924,10 +1004,10 @@ few differing problems the bootstrap is too narrow.
 Most of the working time went into the serving path and not into the model. Table~\ref{tab:fixes}
 lists what we found along the way and what each fix changed. Three findings deserve mention. First,
 the missing answers in early runs of Qwen3.8-27B had three overlapping causes: the stop strings of
-Section~\ref{sec:pitfall}, a hard end of thinking, and a vote that counted empty answers. A loop
-of self-verification, which reasoning models fall into with greedy
-decoding~\cite{pipis2026wait} and under 2-bit quantization~\cite{alimaskina2026extreme}, was our
-first suspicion and not among them: the two attempts that we then logged in full repeat no line in
+Section~\ref{sec:pitfall}, a hard end of reasoning, and a vote that counted empty answers. Our first
+suspicion was a loop of self-verification. Reasoning models fall into such loops with greedy
+decoding~\cite{pipis2026wait} and under 2-bit quantization~\cite{alimaskina2026extreme}. Such a
+loop was not among the causes: the two attempts that we then logged in full repeat no line in
 their last 6,000 characters, and both had already reached the answer. Only logging every attempt
 in full separated the three causes. Second, more context did not reduce the
 attempts without an answer: with 40K instead of 32K tokens per attempt, their share rose from
@@ -947,13 +1027,13 @@ processes only about 70 new tokens per turn after the first.
     \midrule
     \multicolumn{3}{@{}l}{\textit{Evaluation harness}} \\
     Stop strings of the harness are matched inside the reasoning & Gateway applies client stop strings to the answer only and logs their first position in the reasoning & 24 of 60 attempts of Qwen3.8-27B and 2 to 3 of 60 of Inkling-2-Mini keep their answer \\ \addlinespace
-    Harness sends a temperature of zero & Gateway enforces the sampling of the model card & Thinking is no longer greedy; the attempts of a vote differ \\ \addlinespace
+    Harness sends a temperature of zero & Gateway enforces the sampling of the model card & Reasoning is no longer greedy; the attempts of a vote differ \\ \addlinespace
     Harness requests 32,768 answer tokens & Answer limited to 8,192 tokens for requests without tools & Attempts fit their share of the context \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{Thinking budget}} \\
-    A hard end of thinking cuts mid-thought, and the model keeps deriving in its answer & Budget forcing: a message before the end of thinking asks for the final answer & No cut in the middle of a thought; attempts at the budget still answer \\ \addlinespace
-    An attempt ends inside the thinking block and returns no answer & Gateway closes the thinking block and lets the model answer & Safety net: never needed for Qwen3.8-27B once the stop strings were fixed, once in 60 attempts for Inkling-2-Mini \\ \addlinespace
-    Inkling-2-Mini ends thinking and messages with the same token, so a forced end of thinking can end the turn or reopen the thinking & The server renders the continuation of the message instead of appending a closing tag & The safety net above works for both models \\
+    \multicolumn{3}{@{}l}{\textit{Reasoning budget}} \\
+    A hard end of reasoning cuts mid-thought, and the model keeps deriving in its answer & Budget forcing: a message before the end of reasoning asks for the final answer & No cut in the middle of a thought; attempts at the budget still answer \\ \addlinespace
+    An attempt ends inside the reasoning block and returns no answer & Gateway closes the reasoning block and lets the model answer & Safety net: never needed for Qwen3.8-27B once the stop strings were fixed, once in 60 attempts for Inkling-2-Mini \\ \addlinespace
+    Inkling-2-Mini ends reasoning and messages with the same token, so a forced end of reasoning can end the turn or reopen the reasoning & The server renders the continuation of the message instead of appending a closing tag & The safety net above works for both models \\
     \midrule
     \multicolumn{3}{@{}l}{\textit{Vote}} \\
     Two empty attempts formed a majority and discarded a finished answer & Only explicit answers vote; a single finished attempt wins; integers are normalized & Rescoring the first run: 57 instead of 53 of 60 \\ \addlinespace
@@ -983,9 +1063,9 @@ Table~\ref{tab:files} compares the weight files of Qwen3.8-27B. For the sensitiv
 Figure~\ref{fig:sensitivity}, one tensor family at a time is stored at 4 bits while all others
 stay at 8 bits. The up and gate projections of the feed-forward layers are the least sensitive
 and the largest family, so lowering them saves the most bytes for the least error. Our mix~B follows this ranking with one format for
-each family and loses to the public file of the same size. Mix~A, with all up and gate
-projections at 4 bits, is even worse than UD-Q4\_K\_XL, the smaller file of the community
-default, as Figure~\ref{fig:size-fidelity} shows. The automatic allocation of llama.cpp matches
+each family and loses to the public file of the same size. Mix~A stores all up and gate
+projections at 4 bits. As Figure~\ref{fig:size-fidelity} shows, it is even worse than the smaller
+public file UD-Q4\_K\_XL. The automatic allocation of llama.cpp matches
 that file only with 8\,\% more size.
 
 \begin{table}[H]
@@ -1042,8 +1122,8 @@ that file only with 8\,\% more size.
 Table~\ref{tab:kv} and Figure~\ref{fig:kv-cache} give the KV cache in all measured combinations.
 The error follows the format of the values: every combination with 4-bit values lies above every
 combination without them, whatever the keys use. In the community default, 4-bit values raise
-the decode throughput from 80.2 to 85.2\,tok/s and the KLD from 0.00387 to 0.00452. The low-rank
-adapters, finally, take 208, 415 and 830\,MiB at rank 16, 32 and 64 and change the KLD of
+the decode throughput from 80.2 to 85.2\,tok/s and the KLD from 0.00387 to 0.00452. Finally, the low-rank
+adapters take 208, 415 and 830\,MiB at rank 16, 32 and 64 and change the KLD of
 UD-Q4\_K\_XL from 0.00383 to 0.00382, 0.00377 and 0.00378, with a standard error of 0.0001. In most tensors the 64 strongest
 directions hold only 5 to 20\,\% of the weighted error.
 
@@ -1153,12 +1233,13 @@ drafter comes close to decoding without it in llama.cpp, as Figure~\ref{fig:spec
 summarizes for both models. The 8-bit KV cache saves 1.5\,GB and costs speed only at long
 context, 29.5 versus 32.6\,tok/s after 92K tokens. With six instead of three parallel attempts
 the total throughput rises from 110 to 137\,tok/s, but each attempt slows from 36.7 to
-22.8\,tok/s, so six attempts take about 1.6 times as long as three, as
-Figure~\ref{fig:vote-scaling} shows. Figure~\ref{fig:expert-topk} compares the gain from fewer
+22.8\,tok/s. As Figure~\ref{fig:vote-scaling} shows, six attempts therefore take about 1.6 times
+as long as three. Figure~\ref{fig:expert-topk} compares the gain from fewer
 experts with the prediction of the byte model, for which we estimate 3.7\,GB of weights read per
-token, 1.9\,GB of them experts. Figure~\ref{fig:inkling-engines} shows the comparison with the
-Maya engine. By its own account, Maya issues 757 kernel launches per token and replays them as
-one CUDA graph, where llama.cpp issues about 7,350, and it groups the expert reads of a draft
+token, 1.9\,GB of them experts. A token reads 3.4B distinct weights, or 5.4B counting the
+repeated layers. Figure~\ref{fig:inkling-engines} shows the comparison with the
+Maya engine. By its own account, Maya issues 757 kernel launches per token where llama.cpp issues about
+7,350, and it replays them as one CUDA graph. It also groups the expert reads of a draft
 window so that each expert is read once. Against llama.cpp with a 16-bit cache, Maya differs by
 a KLD of 0.0017 with a 16-bit and 0.0027 with an 8-bit cache, while llama.cpp with its own 8-bit
 cache differs by 0.0022. The engines therefore agree to within the precision of the cache.
@@ -1222,8 +1303,8 @@ cache differs by 0.0022. The engines therefore agree to within the precision of 
   \centering
   \includegraphics{figures/fig_expert_topk}
   \caption{\textbf{Fewer experts gain a third of what the byte model predicts.} Decode speed-up of
-  Inkling-2-Mini with 6 and 4 instead of 8 active experts, as predicted if the decode step were
-  limited by expert bytes (gray) and as measured (orange). The KLD is measured against 8 experts.}
+  Inkling-2-Mini with 6 and 4 instead of 8 active experts, as predicted if reading expert
+  bytes limited the decode step (gray) and as measured (orange). The KLD is measured against 8 experts.}
   \Description{Grouped bar chart of the decode speed-up in percent. From 8 to 6 experts, with a
   KLD of 0.023: predicted 15 percent, measured 5 percent. From 8 to 4 experts, with a KLD of
   0.097: predicted 35 percent, measured 10 percent.}
@@ -1249,7 +1330,7 @@ Table~\ref{tab:aime} gives the AIME runs under both scoring rules and Table~\ref
 paired comparisons behind Section~\ref{sec:quality}. Only one comparison is resolved: under
 strict scoring, the vote of Qwen3.8-27B solves six problems that the vote of Inkling-2-Mini does
 not, and none the other way. In three of these six, Inkling-2-Mini gives the right number in a format
-that strict scoring rejects, and in the other three its answer is wrong. A second run of its single attempts, with the drafter, scored 59 by number and
+that strict scoring rejects, such as \texttt{\textbackslash boxed\{m+n=371\}}. In the other three its answer is wrong. A second run of its single attempts with the drafter scored 59 by number and
 56 strictly in 219\,s per problem, so the single-attempt scores of this model vary by about two
 problems between runs.
 
@@ -1328,17 +1409,18 @@ models remains.
 %% Sources: E4d, E13 (scan, reproduction, upstream status, E4b mismatch).
 
 Figure~\ref{fig:stop-strings} shows the effect of Section~\ref{sec:pitfall}. Qwen3.8-27B writes the
-stop string late, at a median of 67\,\% of its reasoning, typically while it checks the format
+stop string late, at a median of 67\,\% of its reasoning. It typically does so while it checks the format
 of the answer. Figure~\ref{fig:lmeval-stopscan} shows how many tasks of the harness can be
 affected. We sorted the stop
-strings of all task files with a fixed list: strings that occur in almost any text, such as a
-line break, make every attempt fail and are noticed, whereas labels such as ``Question:'' only
-hit the attempts that quote the prompt and lower the score without a visible failure. HumanEval
+strings of all task files with a fixed list. Strings such as a line break occur in almost any
+text, so they make every attempt fail and are noticed. Labels such as ``Question:'' only
+hit the attempts that quote the prompt and lower the score without a visible failure. GSM8K,
+MATH and MMLU-Pro are among the tasks that send them. HumanEval
 is a third kind, since its stop strings also occur in code that a model writes while it
 reasons. Table~\ref{tab:upstream} lists what the projects know. Engine developers know the mechanism,
 but we found no measurement of its effect on a benchmark score.
 
-The one observation that does not fit is an early run of ours with a thinking budget of 16,384
+The one observation that does not fit is an early run of ours with a reasoning budget of 16,384
 tokens, which also passed the stop strings to the server. From the stop positions of the later
 run we would expect about seven empty answers on AIME 2024 and about eight on AIME 2025. It had
 five and
@@ -1355,7 +1437,7 @@ Table~\ref{tab:fixes}, and we have no explanation.
   contains a stop string, for both models.}
   \Description{Two horizontal bar charts. Top: with stop strings sent to the server 32 of 60
   correct, computed and drawn hatched; with stop strings applied to the answer only 56 of 60
-  correct. Bottom: attempts that write a stop string while thinking, 24 of 60 for Qwen3.8-27B
+  correct. Bottom: attempts that write a stop string while reasoning, 24 of 60 for Qwen3.8-27B
   and 3 of 60 for Inkling-2-Mini.}
   \label{fig:stop-strings}
 \end{figure}
@@ -1385,7 +1467,7 @@ Table~\ref{tab:fixes}, and we have no explanation.
     \midrule
     vLLM & issue 38499; fixes in pull requests 38533, 52486, 62095, 64088 & open \\
     SGLang & fixes in pull requests 33152, 47863, 54022 & open \\
-    lm-eval & pull request 4473: no stop strings when a thinking end token is set; issue 3583: empty AIME answers with a thinking model, without a diagnosis & open \\
+    lm-eval & pull request 4473: no stop strings when an end-of-reasoning token is set; issue 3583: empty AIME answers with a reasoning model, without a diagnosis & open \\
     llama.cpp & none found & -- \\
     \bottomrule
   \end{tabular}
@@ -1421,9 +1503,9 @@ it, every leaf of the taxonomy has one place in the paper.
     DeepSeek-V2 MLA \cite{deepseek2024v2} & Cache one low-rank latent per token instead of keys and values & KV $-$93.3\,\% (vs DeepSeek 67B) & 5.76$\times$ max.\ generation throughput & better than GQA/MQA in the authors' ablation & pretraining & mainline \\
     \midrule
     \multicolumn{7}{@{}l}{\textit{Computation per step}} \\
-    Harder Tasks Need More Experts (Top-P) \cite{huang2024hardertasks} & Add experts until their router probability sums to $p$ & = & $<$\,90\,\% of parameters active & +0.7\,\% average vs top-2 & training & research code \\ \addlinespace
+    Harder Tasks Need More Experts (Top-P) \cite{huang2024hardertasks} & Add experts until their router probability sums to $p$ & = & 1.76 instead of 2 experts per token & 42.3\,\% vs 41.6\,\% with top-2, average of five benchmarks & training & research code \\ \addlinespace
     Cache-Aware Joint Router Adaptation \cite{wu2026cacheaware} & Auxiliary routers decide which experts stay cached; backbone adapted jointly & = & expert traffic $-$4.6 to $-$53.3\,\%; hit rate +1.2 to +18.0\,pp & unchanged if only the added routers are trained & fine-tuning & research code \\ \addlinespace
-    Cacheable by Design? \cite{suram2026cacheable} & Locality loss trains the router to reuse cached experts & = & cache misses $-$60\,\% & perplexity +$>$\,1\,\%: negative result & training & research code \\
+    Cacheable by Design? \cite{suram2026cacheable} & Locality loss trains the router to reuse the experts of the previous token & = & cache misses $-$60\,\% & perplexity +2.1 to +3.1\,\%: negative result & training & research code \\
     \midrule
     \multicolumn{7}{@{}l}{\textit{System}} \\
     Fiddler \cite{kamahori2024fiddler} & Compute missed experts on the CPU instead of copying their weights to the GPU & experts in RAM & 1.26$\times$ single batch; 11.57$\times$ beam search & exact & training-free & research code \\
@@ -1439,12 +1521,12 @@ All scripts, logs and result files are in the repository of this
 paper.\footnote{\url{https://github.com/Benedikts-stuff/foundation-models-on-consumer-hardware}}
 The server is llama.cpp at build b12819 with the five patches of Table~\ref{tab:patches}, built
 for CUDA with flash attention and with the KV format pairs of Table~\ref{tab:kv} enabled. The
-shipped weights are the public file UD-Q5\_K\_M with its output head replaced by our Q8\_0 tensor,
-20,178,795,424 bytes, and all other tensors are identical to the public file. The repository
+shipped weights are the public file UD-Q5\_K\_M with its output head replaced by our Q8\_0 tensor.
+The file has 20,178,795,424 bytes, and all other tensors are identical to the public file. The repository
 lists the checksums of all weight files and of the server binary.
 
 The gateway is a single Python file without dependencies. It holds the profiles for single
-attempts, votes and image input, the thinking budget with budget forcing, the stop rule of
+attempts, votes and image input, the reasoning budget with budget forcing, the stop rule of
 Section~\ref{sec:pitfall}, the vote, and the optional logit bias of NoWait. A second, smaller
 proxy applies only the stop rule, so that a plain server can be evaluated under the same
 conditions. One script regenerates all figures from the result files.
