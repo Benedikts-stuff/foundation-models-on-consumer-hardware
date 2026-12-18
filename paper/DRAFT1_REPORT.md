@@ -15,13 +15,13 @@ Companion to `paper.tex`. It records what the first full draft claims, where eac
 
 | Part | Words | Note |
 |---|---|---|
-| §1 Introduction | 396 | contributions in prose, one sentence per section |
-| §2 What "Best" Means | 564 | slimmed on 2026-12-16 to what later sections use (see §26): the axes are prose, one definition is left |
-| §3 intro, 3.1, 3.2 | 805 | as agreed, except the shorter caption of Fig. 1, one clause in §3.1 and the last sentence of §3.2 (see §11) |
-| §3.3 to §3.8 | 1,322 | new, 150 to 300 words per block; with the mathematical core of each technique since 2026-12-16 (§26) |
-| §4 | 1,517 | new |
-| §5 | 301 | new |
-| Main text | 4,907 | 5.99 pages in the test build, measured from the Introduction heading to the References heading |
+| §1 Introduction | 448 | contributions in prose, one sentence per section |
+| former §2 What "Best" Means | 0 | dissolved on 2026-12-17 (§28); its parts stand where they are used |
+| Survey intro, Taxonomy, GGUF | 819 | as agreed, except the shorter caption of Fig. 1, one clause in §3.1 and the last sentence of §3.2 (see §11) |
+| Survey, the six other blocks | 1,548 | new, 150 to 300 words per block; with the mathematical core of each technique since 2026-12-16 (§26) |
+| Practice | 1,691 | new; since 2026-12-16 with the fidelity reference in §4.2 and the test and interval in §4.4 |
+| Discussion and Conclusion | 327 | new; opens with the answer to the title question since 2026-12-16 |
+| Main text | 4,835 | 5.93 pages in the test build, measured from the Introduction heading to the References heading |
 
 Floats in the main text: Fig. 1 (taxonomy), Fig. 2 (Q3_K), Tab. 1 (measured effects), Fig. 3 (AIME score against time), Tab. 2 (trade-offs), Tab. 3 (configurations). The margin to 6 pages is about one line since 2026-12-16 (see §24). If the text grows, the first candidates to move are the third paragraph of §3.6 (SpecExec) and the Maya sentences of §4.3.
 
@@ -574,4 +574,103 @@ The example in §3.6 uses two and five drafted tokens because these are the two 
 **Layout.** Main text 5.99 pages as before, 15 pages in total. The room is used up: one more line gives 6.00 pages.
 
 **Checks:** build from scratch, 15 pages, no overfull box, no undefined reference or citation; 4,907 words and 5.99 pages of main text; text changes only in §2 and in §3.2, 3.3, 3.5, 3.6, 3.7 and 3.8; no parenthesis and no dash in the new text; 52 cited keys, none missing.
+
+## 27 Second step: Section 2 introduces only what the main text uses (2026-12-16)
+
+**Rule of the team.** A thing is introduced where it is used. §2 introduces nothing that the main text does not need, and what only the appendix needs is introduced in the appendix.
+
+**What moved.**
+
+| Content | Before | Now | Why there |
+|---|---|---|---|
+| Reference Q8_0, its reason, the 0.0009 | §2 | §4.2 | fidelity is first measured there |
+| Names of the test and of the interval | §2 | §4.4 | they are applied there; Appendix A has the exact criteria |
+| Reference of Inkling-2-Mini with its reason | §2 | Appendix A, Fidelity | its KLD appears in the main text only in Table 1 and is measured against its own eight experts |
+| Symbols of the six quantities | §2 | gone; the table of Appendix A names the quantities in words | the main text never used them |
+| The two tags | §2 | gone; the columns "Intervention" and "Availability" of Table 1 name them | the entries explain themselves |
+| Pareto optimality | §2, abstract, §1 | gone | never applied |
+| Hardware symbol H | §2 | "the machine" | used in §2 only |
+
+**"Best" now.** Definition 2.1: a configuration is usable if it fits at the context length of the task and decodes at least 20 tok/s. One usable configuration beats another if its time per task is at least 10 % lower and a confidence interval rules out that its task score is more than 5 points lower; a slower one beats a faster one only if the interval shows its score to be higher. A usable configuration is best if none beats it. This is the former rule, turned into the definition. §4.4 applies it by name ("neither model beats the other"), and §5 opens with the answer to the title question: both models are best, with opposite profiles. Appendix A says what "undecided" means in its table.
+
+**Sentences changed outside §2 and §3.**
+- Abstract: "We call a usable configuration best if no other one beats it in time per task and task score."
+- §1: "Section 2 calls a usable configuration best if no other one beats it in time per task and task score."
+- §3.2: "A legacy format such as the 8-bit Q8_0" (was "our reference Q8_0", which is now introduced later).
+- §4.2: "The fidelity reference is the 8-bit file Q8_0 because the original 16-bit weights do not fit on our machine. Q8_0 differs from them by a KLD of about 0.0009 on a different text. Against it, the larger file has a KLD of 0.0021."
+- §4.4: "We therefore compare the scores on the same problems with an exact McNemar test and Newcombe's interval for the difference of paired proportions. By the definition of Section 2, neither model beats the other: …"
+- §4.4, for the layout: "Voting does not pay off." (was "… under this rule.") and "where it wrote 'wait'" (was "… before"). These two cuts let the heading of §5 stand at the foot of page 6.
+- §5, first sentence: "The question of which model is best on our card has no single answer: by the definition of Section 2, both models are best, with opposite profiles."
+- Appendix A: names instead of symbols in the table; "Inkling-2-Mini is its own reference because its experts are released at 4 bits: we compare against the file that we run with all eight experts."; "In the definition of Section 2"; "If neither system beats the other, we call the comparison undecided."
+
+**What the survey gained in this step** (§3 from 2,127 to 2,247 words; 1,984 before both steps).
+
+| Block | New in the text | Source |
+|---|---|---|
+| 3.3 | Pruning depends on the calibration text: with math problems instead of general text, the pruned model scores 51 % instead of 41 % on GSM8K, against 59 % unpruned | Lu et al., Table 3 (51.25, 41.02, 58.61; six of eight experts), read twice |
+| 3.4 | At 3.5 bits the same memory holds 4.6 times as many tokens as at 16 bits; block formats "such as Q8_0" | our arithmetic, 16 / 3.5; the KV types of our own runs |
+| 3.5 | The layer adds the expert outputs weighted by the routing weights, so an expert with a small weight contributes little | the standard layer; it is the reason for skipping (3.5) and for low-precision copies (3.7) |
+| 3.6 | SpecExec accepts about 14 of the 256 tokens of its tree per pass | SpecExec, Table 3, RTX 3090 row (14.3) |
+| 3.7 | A fifth of the requests costs a copy under any policy | 100 − 79.1 %, Suram's Table 3 |
+| 3.7 | The router computes the routing weight before any expert runs | architecture |
+| 3.8 | CPU time grows with the tokens in a pass and GPU time does not, so the faster device depends on the load | Fiddler, Section 3.2 and Appendix B |
+
+**Layout.** Main text 5.97 pages, 15 pages in total, no overfull box. Three places held wasted lines because a heading or a last line could not stand alone at a column foot; three of the new sentences fill such lines at no cost. A page break is also forbidden after a line that ends in a hyphen: the first wording of the new sentence in §5 broke "Inkling-" at the end of its second line and pushed the heading of §5 to the next page.
+
+**Comparison with the state of §26.** §2 has 389 instead of 564 words and every term in it is used later. The survey has 120 more words of mechanism and consequence. The title question gets its answer in §4.4 and §5 in the words of §2. The price: §4.2 and §4.4 are three lines longer each.
+
+**The reference before §4.2.** The abstract and §1 said "the 8-bit reference" before §4.2 explains it, which the team did not want. Both now say "an 8-bit reference". The indefinite article introduces the reference at this place, where "the" presupposed that the reader knows it; §2 defines fidelity against "a reference", and §4.2 names the file and the reason. "The reference" without "8-bit" was considered and not taken: it has the same definite article and tells the reader of the abstract less.
+
+**Open, for the team.** The parentheses in "Multi-token prediction (MTP)" in §3.6. Whether "Decode throughput remains the measure for techniques that change only the decode step" should return.
+
+**Checks:** build from scratch, 15 pages, no overfull box, no undefined reference or citation; 4,936 words and 5.97 pages of main text; no parenthesis and no dash in the new text; 52 cited keys, none missing; no reference without a label; no "Pareto", no symbol of §2 and no "rule of Section 2" left in the text.
+
+**Delivery.** The computer was not reachable when this step was finished on 2026-12-16, so the files were handed over first. On 2026-12-17 the repository still held the state of §26 unchanged, and `paper.tex` and this report were written to it after the team confirmed.
+
+## 28 The definitions section is dissolved (2026-12-17)
+
+**Why.** The team asked why §2 introduces terms at all that the main text hardly needs. A count of the uses from the survey to the conclusion: decode throughput 3, time per task 4, context capacity 3, task score 5, weight size 2, usable 1, beats 1, fidelity 8, KLD 14. Most of these terms explain themselves, and the few facts that a reader cannot guess fit where they are used. A section of its own for them was half a page that the survey can use better.
+
+**A misreading on the way.** The team's question "where is T_dec and so on used?" was first answered for the symbols only, and a "yes, and why …" was read as the approval to write version 21 to the repository. The question meant the terms themselves. Version 21 was the base of this step, so nothing was lost.
+
+**Where each part went.**
+
+| Part of the former §2 | Now |
+|---|---|
+| Configuration; usable with the minimum of 20 tok/s; best | §1, three sentences before the outline of the paper |
+| When one configuration beats another (10 %, 5 points, interval) | "Quality and Time per Task", where it is applied to the two models |
+| Fidelity as mean KLD against a reference, measured deep in long documents; why it is needed next to a score of 60 problems (Dutta et al.) | "Size and Fidelity", where it is first measured |
+| Time per task | one sentence in "Setup and Model Choice" |
+| Weight size, context capacity, decode throughput, task score | used without a definition; Appendix A says how each is measured |
+| "KLD" before the text introduces it | the caption of Table 1 explains it with its other abbreviations |
+
+The paper has four sections now: Introduction, Survey, Practice, Discussion and Conclusion. All cross-references are generated, so their numbers follow. The notes in `paper.tex` that were written before this step still say §3, §4 and §5 for Survey, Practice and Conclusion; a note at the place of the former §2 says so.
+
+**Sentences that changed because they pointed to §2.** End of the survey: "… lies above the 20 tok/s that we require of a usable configuration." Opener of Practice: "Section 3.6 then combines them." instead of "The subsections follow the axes of Section 2." Shipped configuration: "Neither is better in every respect". Conclusion: "… has no single answer: neither model beats the other, so both are best, with opposite profiles." Appendix A: "how each quantity is measured", "Every quantity has a fixed protocol", "In the comparison of Section 3.4".
+
+**What the freed room is used for** (the survey grows from 2,247 to 2,367 words).
+
+| Block | New in the text | Source |
+|---|---|---|
+| GGUF | Because a decode step reads every weight, fewer bits also raise the decode throughput | the frame of the survey, said once for quantization |
+| Expert pruning | What a mixture-of-experts layer is: several feed-forward blocks called experts, and a router that sends every token to a few of them | introduced at its first use |
+| KV cache | How a Gated DeltaNet layer updates its state: a gate erases memory quickly, a delta rule overwrites the value stored under one key | abstract of Yang et al.; the equation itself was not re-read |
+| Speculative decoding | A draft costs time: if drafting one token takes the fraction c of a pass, the speed-up is the yield divided by 1 + kc, so a longer draft pays off only with a cheap drafter | Leviathan et al., Theorem 3.8 |
+| CPU–GPU scheduling | A token passes 32 layers with two experts each, so copying every expert would take about 3 s per token | our arithmetic from Fiddler (32 layers, 50 ms per copy) and top-2 routing (Lu et al.) |
+
+**Layout.** Main text 5.93 pages, 15 pages in total, no overfull box. About five lines are free up to 5.97 pages. Three and a half more lines stand empty at the foot of the left column of page 6, in front of the heading of the evaluation pitfall; text added to "Quality and Time per Task" fills them at no cost.
+
+**Checks:** build from scratch, 15 pages, no overfull box, no undefined reference or citation; 4,833 words and 5.93 pages of main text; no parenthesis and no dash in the new text; 52 cited keys, none missing; no reference to the former §2 left.
+
+## 29 The criterion stands at the start of Practice (2026-12-17)
+
+**Why.** After §28 the rule for "beats" stood in "Quality and Time per Task", directly behind the numbers that it judges, which can read as a criterion chosen to fit the result. Putting its thresholds into §1 was considered and rejected by the team: a criterion that the next two sections never use is forgotten by the time it is applied. It belongs where Practice begins, before any result.
+
+**What moved.** "Setup and Model Choice" now ends its paragraph on the measured quantities with the criterion: "Sixty problems cannot resolve a lead of one or two problems. We therefore compare the scores of two configurations on the same problems with Newcombe's interval for the difference of paired proportions. One configuration beats another if its time per task is at least 10 % lower and the interval rules out that its task score is more than 5 percentage points lower. A slower one beats a faster one only if the interval shows its task score to be higher." "Quality and Time per Task" only applies it: "By the criterion of Section 3.1, neither model beats the other: …". The sentence "Its lead of one problem is far less than 60 problems can resolve" left that place because the setup now says it. §1 and Appendix A point to Section 3.1.
+
+**The McNemar test** is no longer named in the main text. The criterion uses the interval only; the test appears in the tables of the appendix, and Appendix A introduces it.
+
+**Where the criterion is used:** in "Quality and Time per Task" for the two models and for voting, and in the first sentence of the Conclusion. Appendix A holds the exact conditions and Appendix C the table of all paired comparisons.
+
+**Checks:** build from scratch, 15 pages, no overfull box, no undefined reference; 4,835 words and 5.93 pages of main text, unchanged in length.
 

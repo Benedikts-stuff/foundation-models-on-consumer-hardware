@@ -323,7 +323,7 @@ def fig_aime_time():
                                                          lw=0.8, shrinkA=3.5, shrinkB=3.5, alpha=0.9))
         for (x, k), mode in zip(pts, ("single", "vote")):
             ax.plot(x, k, "o", color=c, ms=5.5, zorder=3, **DOT)
-        ax.plot([], [], "o", color=c, label={"Qwen": "Qwen3.8-27B (dense)", "Inkling": "Inkling-2-Mini (MoE)"}[model])
+        ax.plot([], [], "o", color=c, label={"Qwen": "Qwen3.8-27B", "Inkling": "Inkling-2-Mini"}[model])
     lab = {"Qwen single": ("single, 56", (-6, -11)), "Qwen vote": ("vote ×3, 59", (-6, 5)),
            "Inkling single": ("single, 57", (-7, 4)), "Inkling vote": ("vote ×3, 56", (6, -11))}
     for name, (s, off) in lab.items():
@@ -359,7 +359,7 @@ def fig_size_fidelity():
     fig, ax = plt.subplots(figsize=(COL, 2.2))
     ax.grid(axis="y")
     ud = [(17.66, 3.83, "UD-Q4_K_XL"), (19.87, 2.09, "UD-Q5_K_M")]
-    ours = [(19.04, 5.54, "A"), (19.96, 2.80, "B"), (20.18, 1.915, "UD-Q5_K_M + Q8_0 head, final")]
+    ours = [(19.04, 5.54, "A"), (19.96, 2.80, "B"), (20.18, 1.915, "UD-Q5_K_M + Q8_0 head, shipped")]
     auto = [(19.04, 3.82, "auto")]
     lq = [(17.66, 3.83), (17.66 + 0.218, 3.819), (17.66 + 0.435, 3.774), (17.66 + 0.870, 3.780)]
     ax.plot([17.66, 19.87, 20.18], [3.83, 2.09, 1.915], color=AXIS, lw=0.8, zorder=1)  # measured Pareto front
@@ -369,7 +369,7 @@ def fig_size_fidelity():
         ax.plot([p[0] for p in pts], [p[1] for p in pts], "o", color=c, ms=5, zorder=3, label=lab, **DOT)
     ax.plot(20.18, 1.915, "D", color=ORANGE, ms=5.2, zorder=4, **DOT)  # diamond = shipped weights (E9, v3)
     off = {"UD-Q4_K_XL": ((3, -11), "left"), "UD-Q5_K_M": ((-6, 1), "right"), "A": ((6, -2), "left"),
-           "B": ((6, -2), "left"), "UD-Q5_K_M + Q8_0 head, final": ((5, -10), "right"), "auto": ((6, -2), "left")}
+           "B": ((6, -2), "left"), "UD-Q5_K_M + Q8_0 head, shipped": ((5, -10), "right"), "auto": ((6, -2), "left")}
     for x, y, s in ud + ours + auto:
         o, ha = off[s]; ax.annotate(s, (x, y), xytext=o, textcoords="offset points", fontsize=6.5, color=INK2, ha=ha)
     label(ax, 18.53, 3.78, "rank 64", xytext=(0, 5), textcoords="offset points", ha="center", fontsize=6.2)
@@ -393,7 +393,7 @@ def fig_kv_cache():
         final = (k, v) == ("q8", "q8")  # shipped setting
         ax.plot(kib(k, v), y, "D" if final else "o", color=c, ms=5.2 if final else 5, zorder=3, **DOT)  # diamond = shipped
         right = (k, v) in {("q8", "q8"), ("q8", "q5"), ("q8", "q4")}
-        ax.annotate(f"{k}/{v}" + (", final" if final else ""), (kib(k, v), y), xytext=(5 if right else -5, 0),
+        ax.annotate(f"{k}/{v}" + (", shipped" if final else ""), (kib(k, v), y), xytext=(5 if right else -5, 0),
                     textcoords="offset points", fontsize=6.5, color=INK if final else INK2, va="center",
                     ha="left" if right else "right")
     ax.plot([], [], "o", color=BLUE, label="V at 5 bit or more"); ax.plot([], [], "o", color=ORANGE, label="V at 4 bit")
@@ -409,6 +409,7 @@ def fig_mtp_sweep():
     mean = [36.3, 56.0, 69.5, 75.6, 80.4, 84.2, 86.2]
     prose = [36.3, 53.7, 64.2, 61.7, 65.7, 65.4, 62.0]
     acc = [85, 77, 66, 59, 55, 50]
+    acc_prose = [76, 67, 47, 43, 37, 32]  # accepted / draft_n of the prose prompt, E3a_mtp_*.json
     fig, (a, b) = plt.subplots(1, 2, figsize=(COL, 1.7), gridspec_kw=dict(width_ratios=[1.35, 1]))
     for ax in (a, b):
         ax.grid(axis="y"); ax.set_xticks(n, ["off", 1, 2, 3, 4, 5, 6]); ax.set_xlabel("Draft tokens (n-max)")
@@ -419,7 +420,8 @@ def fig_mtp_sweep():
         a.axvline(x, color=GRID, lw=0.8, zorder=0)
         label(a, x, 31, s, ha="center", fontsize=6.2, color=MUTED)
     a.set_ylim(28, 92); a.set_ylabel("Decode tok/s")
-    b.plot(n[1:], acc, "-o", color=BLUE, ms=3.5, **DOT); b.set_ylim(40, 90); b.set_ylabel("Draft tokens accepted (%)")
+    b.plot(n[1:], acc, "-o", color=BLUE, ms=3.5, **DOT); b.plot(n[1:], acc_prose, "-o", color=ORANGE, ms=3.5, **DOT)
+    b.set_ylim(25, 95); b.set_ylabel("Draft tokens accepted (%)")
     b.set_xticks(n[1:], n[1:]); b.set_xlim(0.6, 6.4)
     save(fig, "fig_mtp_sweep")
 
@@ -428,21 +430,21 @@ def fig_configs():
     """EXPERIMENTS E6 (C0, PLAN, FINAL v1), E15 (v2 weights + kernel PR + graphs, and the shipped v3 with Q8_0 head,
     measured A/B in one session) and E9 (v3 KLD); same 4 prompts, KLD@32K, KV q8/q8 for the Q5 points.
     Labels avoid "build plan"/"pinned": readers do not know those documents (team, 2026-12-03)."""
-    pts = [("C0: community default", 80.2, 3.87, GRAY, (6, 3), "left"),
-           ("C0 + 4-bit V cache", 85.2, 4.52, GRAY, (6, -2), "left"),
+    pts = [("community default", 80.2, 3.87, GRAY, (6, 3), "left"),
+           ("+ 4-bit values in the KV cache", 85.2, 4.52, GRAY, (6, -2), "left"),
            ("Q5 weights, MTP 5,\nstock llama.cpp", 89.2, 2.06, GRAY, (-6, 0), "right"),
            ("+ fused KV kernel,\nCUDA graphs", 97.0, 2.06, GRAY, (0, 6), "center"),
-           ("final: + Q8_0 head", 92.3, 1.88, BLUE, (0, -11), "center")]
+           ("shipped: + Q8_0 head", 92.3, 1.88, BLUE, (0, -11), "center")]
     fig, ax = plt.subplots(figsize=(COL, 1.95))
     ax.grid(axis="y")
     ax.annotate("", (92.3, 1.88), (80.2, 3.87), arrowprops=dict(arrowstyle="-|>,head_width=0.18,head_length=0.35",
                                                                  color=BLUE, lw=0.8, shrinkA=4, shrinkB=4, alpha=0.6))
     for s, x, y, c, off, ha in pts:
-        final = s.startswith("final")
+        final = s.startswith("shipped")
         ax.plot(x, y, "D" if final else "o", color=c, ms=5.5, zorder=3, **DOT)  # diamond = shipped
         ax.annotate(s, (x, y), xytext=off, textcoords="offset points", fontsize=6.6, color=INK if final else INK2,
                     ha=ha, va="bottom" if off[1] > 0 else "center" if off[1] == 0 else "baseline")
-    label(ax, 99.6, 3.55, "C0 → final:\n+15 % decode, −51 % KLD", ha="right", color=INK, fontsize=6.8)
+    label(ax, 99.6, 3.55, "default → shipped:\n+15 % decode, −51 % KLD", ha="right", color=INK, fontsize=6.8)
     ax.set_xlim(76, 100); ax.set_ylim(1.4, 5.0)
     ax.set_xlabel("Decode tok/s (mean of 4 prompts)"); ax.set_ylabel("Mean KLD (×10$^{-3}$)")
     save(fig, "fig_configs")

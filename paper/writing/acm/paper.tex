@@ -134,7 +134,8 @@
 Which language model is best on a single consumer GPU, and which published inference techniques
 get it there? Surveys of efficient inference rarely say what one user gains on one card, and the
 settings that circulate in the community are seldom measured. We call a usable
-configuration best if no other one beats it in time per task and task score. We then survey
+configuration best if no other one beats it in time per task and task score, and we put quality
+before speed. We then survey
 the techniques that a user can apply to an existing checkpoint, sorted by the object they act
 on: the parameters, the inference state, the computation per step, the decoding process and the
 system. Finally, we measure them on one RTX~3090 with the dense model Qwen3.8-27B and the
@@ -142,8 +143,8 @@ mixture-of-experts model Inkling-2-Mini, which both fit on the card when quantiz
 surveyed techniques make Qwen3.8-27B decode 15\,\% faster than the community default and halve its
 KL divergence to an 8-bit reference, for 2.5\,GB more weights. The two models tie on the AIME mathematics competition, and
 Inkling-2-Mini answers in 0.72 times the time because its reasoning is shorter. The same
-technique can act in opposite ways: speculative decoding doubles the decode throughput of the
-dense model and halves that of the other. The evaluation harness lm-eval sends stop strings by default,
+technique can act in opposite ways: speculative decoding doubles the decode throughput of
+Qwen3.8-27B and halves that of Inkling-2-Mini. The evaluation harness lm-eval sends stop strings by default,
 and the server matches them inside the reasoning. This would have ended 24 of 60 attempts of
 Qwen3.8-27B without an answer.
 \end{abstract}
@@ -184,7 +185,7 @@ This paper asks which published techniques move a configuration toward the best 
 consumer GPU, and what best should mean. A configuration is a model file together with its
 runtime and inference settings. We call it usable if it fits on the card at the context length
 of the task and decodes at least 20\,tok/s, the lowest speed that we found practical for
-personal use. A usable configuration is best if no other one beats it in time per task and task
+personal use. Above this floor we put quality before speed. A usable configuration is best if no other one beats it in time per task and task
 score.
 Section~\ref{sec:survey} sorts the techniques by the object they act on and explains those that
 a user can apply to an existing checkpoint with at most a small calibration set. Section~\ref{sec:practice} measures
@@ -426,8 +427,8 @@ squared error but shrinks every vector, which biases the inner products of atten
 one of its bits per coordinate on signs of random projections of the remaining error, which
 removes the bias.
 The authors report no loss of quality at 3.5 bits per coordinate, where the same memory holds
-4.6 times as many tokens as at 16 bits. Mainline llama.cpp applies the
-rotation and stores keys and values in its ordinary block formats such as Q8\_0.
+4.6 times as many tokens as at 16 bits. Mainline llama.cpp applies the Hadamard
+rotation~\cite{ggml2026pr21038} and stores keys and values in its ordinary block formats such as Q8\_0.
 
 A model can also avoid most of the cache by design. In Qwen3.8-27B~\cite{qwen2026qwen38}, only
 16 of the 64 layers are attention layers. The other 48 are Gated DeltaNet
@@ -621,9 +622,9 @@ offloading, and the 125B sibling of Qwen3.8-27B does not fit even then: its smal
 file that we found takes 66\,GB, more than card and host hold combined.
 We therefore choose two models that fit on the card when quantized.
 Qwen3.8-27B~\cite{qwen2026qwen38} is dense, with the hybrid layout of
-Section~\ref{sec:kv} and an MTP head. Inkling-2-Mini~\cite{thinkingmachines2026inkling2mini} is a
-mixture-of-experts model with 128 experts per layer, of which a token uses 8. It runs 12 of its
-24 layers three times, and a token thus passes through 48 layers. Its experts are released in NVFP4, a 4-bit format. The
+Section~\ref{sec:kv} and an MTP head. Inkling-2-Mini~\cite{thinkingmachines2026inkling2mini} is a looped transformer
+mixture-of-experts model with 128 experts per layer, of which a token uses 8. It loops through 12 of its
+24 layers three times. A token thus passes through 48 layers. Its experts are released in NVFP4, a 4-bit format. The
 RTX~3090 has no hardware support for it, so the format saves only memory on our card.
 
 %% Protocol: "Measurement protocol", E1 (short-prompt test missed the CUDA-graph allocation),
@@ -679,28 +680,28 @@ UD-Q4\_K\_XL~\cite{unsloth2026qwen38gguf}, a public 4-bit mix of K-quants.
 %% 3-task blind coding test (G3), the 99th-percentile KLD.
 
 UD-Q4\_K\_XL and its 5-bit sibling UD-Q5\_K\_M shrink Qwen3.8-27B from 55.6\,GB to 17.7 and
-19.9\,GB, on average 5.1 and 5.7 bits per weight because block scales and sensitive tensors take extra bits. We measure fidelity as the mean KL divergence between the next-token distributions of a
+19.9\,GB, on average 5.1 and 5.7 bits per weight because block scales and sensitive tensors take extra bits. We measure fidelity as the mean KL divergence (KLD) between the next-token distributions of a
 reference and of a configuration, 16K--32K tokens deep into long documents because long
-sessions run there. We abbreviate KL divergence as KLD. Fidelity detects changes that a score of 60
+sessions run there. Fidelity detects changes that a score of 60
 problems cannot resolve: accuracy can stay the same while individual answers flip between
-correct and wrong as the KLD grows~\cite{dutta2024accuracy}. The reference is the 8-bit file
-Q8\_0 because the original 16-bit weights do not fit on our machine. Q8\_0 differs from
-them by a KLD of about 0.0009 on a different text~\cite{bartowski2026qwen38gguf}.
+correct and wrong as the KLD grows~\cite{dutta2024accuracy}. The reference is the 8-bit file Q8\_0, 
+which runs with a part of its weights in host memory. The original 16-bit weights do not fit even then. Q8\_0 differs from
+them by a KLD of about 0.0009 on a different text~\cite{bartowski2026qwen38gguf}. 
 
-Against this reference, the larger file has a KLD of 0.0021. We measured the sensitivity of every tensor family and allocated bits accordingly, yet at
+Against this reference, UD-Q5\_K\_M has a KLD of 0.0021. We measured the sensitivity of every tensor family and allocated bits accordingly, yet at
 the same size our file has a 34\,\% higher KLD than the public one, whose recipe chooses the
 format for each tensor of each layer. The measurement still paid off. The output head is the most
-sensitive tensor per GiB saved. The
+sensitive tensor per GiB saved (see Figure~\ref{fig:sensitivity}). The
 public file stores it in Q6\_K, and raising this one tensor to Q8\_0 lowers the KLD by 8.6\,\%
 for 0.3\,GB. The error of K-quants is close to full rank, so a low-rank correction of the rounding
 error~\cite{zhang2024lqer,zhang2025qera} did not help.
 
-For the KV cache of Qwen3.8-27B, 8 bits are enough and 4 bits are not. With the rotation of
-Section~\ref{sec:kv}, keys and values at 8 bits give the same KLD as at 16 bits and need 34
+For the KV cache of Qwen3.8-27B, 8 bits are enough and 4 bits are not. With the Hadamard rotation of llama.cpp~\cite{ggml2026pr21038}, 
+keys and values at 8 bits give the same KLD as at 16 bits and need 34
 instead of 64\,KiB per token. Values at 4 bits save another 0.8\,GiB at full context and raise
 the KLD by 34\,\%.
 
-The saved bytes buy context: Qwen3.8-27B holds 106K tokens on top of its 20.2\,GB of weights.
+The saved bytes buy context: Qwen3.8-27B holds 106K tokens on top of its 20.2\,GB of weights, where a 16-bit cache of the same size would hold about 56K.
 Inkling-2-Mini holds 262K because it limits attention to a window of 1,024 tokens in five of
 every six layers; the longest prompt we tested had 155K tokens.
 
@@ -713,7 +714,7 @@ every six layers; the longest prompt we tested had 155K tokens.
 %% (757 vs 7,350 per token, its own account; App. C.2), the 59K depth numbers
 %% (62 -> 81-96 tok/s, App. C), top-k 6, the 6-attempt vote (App. C), Strata SQ-20.
 
-The byte model of Section~\ref{sec:survey} describes the dense model well. With the UD-Q5\_K\_M weights and no drafter,
+The byte model of Section~\ref{sec:survey} describes Qwen3.8-27B well. With the UD-Q5\_K\_M weights and no drafter,
 Qwen3.8-27B decodes at 36.3\,tok/s, about three quarters of the 47\,tok/s that 936\,GB/s allow
 for 19.9\,GB per token. Drafting is the largest lever. With the MTP head and two drafted tokens, the number of the community
 default, it decodes at 69.5\,tok/s. With five it decodes at 84.2\,tok/s,
@@ -729,10 +730,10 @@ greedy ones. Together these changes bring the model to 97.0\,tok/s. The Q8\_0 he
 reads the head again for every drafted token. The configuration that we ship in our
 repository thus decodes at 92.3\,tok/s.
 
-The mixture-of-experts model behaves differently. Without a drafter, Inkling-2-Mini decodes at
+Inkling-2-Mini behaves differently. Without a drafter, it decodes at
 66.8\,tok/s after a prompt of 20K tokens, and its own drafter makes it slower. This drafter is DSpark, a small model that proposes a block of
 tokens at once~\cite{cheng2026dspark,chen2026dflash}. It has 61\,\% of its tokens accepted and
-still halves the decode throughput. \citet{saxena2025utility} describe the cause: the drafted
+still halves the decode throughput. \citet{saxena2025utility} name one cause: the drafted
 tokens of one pass go to different experts, and verifying them reads more expert weights than a
 decode step does. Fewer experts help little: going from 8 to 4 per token gains 10\,\% where the
 byte model predicts 35\,\%. Reading bytes is not what limits Inkling-2-Mini on our
@@ -802,7 +803,7 @@ Table~\ref{tab:tradeoff} lists the trade-offs instead of naming a winner.
 Voting does not pay off. Three attempts raise Qwen3.8-27B from 56 to 59 at 2.5 times
 the time, a gain that 60 problems do not resolve. They lower Inkling-2-Mini from 57 to 56 at
 twice the time. Shorter reasoning buys time more reliably. On the 20 hardest problems, NoWait
-shortens the output of Qwen3.8-27B by 14.8\,\% and its time by 11.4\,\%, with 18 instead of 17
+shortens the output of Qwen3.8-27B by 11.3\,\% and its time by 11.4\,\%, with 18 instead of 17
 correct answers. The model then writes ``hold on'' where it wrote ``wait'', so the ban
 removes the words but not the habit. Budget forcing only limits the worst case.
 
@@ -841,10 +842,12 @@ models, we count an answer as correct if its number is right.
 %% fig_configs (Appendix C) shows these four configurations plus the community default with
 %% 4-bit values in the KV cache (85.2 tok/s, KLD 0.00452; E6), which left this table for length.
 
-Table~\ref{tab:ladder} combines the choices for Qwen3.8-27B. The shipped configuration decodes
+We ship Qwen3.8-27B for users who put the score first: its vote solves 59 of 60 problems,
+and it always keeps the answer format. Inkling-2-Mini suits users who prefer faster answers
+or longer context.
+In Table~\ref{tab:ladder}, the shipped configuration decodes
 15\,\% faster than the community default and has 51\,\% less KLD, for 2.5\,GB
-more weights and a context of 106K instead of 131K tokens. Neither is better in every
-respect. Since the community default has
+more weights and a context of 106K instead of 131K tokens. Since the community default has
 no task scores, the gain is shown in fidelity and speed.
 
 \begin{table}[t]
@@ -880,8 +883,8 @@ no task scores, the gain is shown in fidelity and speed.
 
 The question of which model is best on our card has no single answer: neither model
 beats the other, so both are best, with opposite profiles.
-Bytes per token are a good guide for the dense model and a poor one for the looped
-mixture-of-experts model, whose decode step appears to be limited by kernel launches. The engine
+Bytes per token are a good guide for Qwen3.8-27B and a poor one for
+Inkling-2-Mini, whose decode step appears to be limited by kernel launches. The engine
 then matters as much as the model: at the 129\,tok/s of Maya, Inkling-2-Mini would need roughly
 75\,s for an AIME problem instead of 138\,s, an estimate from its 9.4K tokens per problem and not
 a measured run. Several levers that look promising on paper did not pay off on our card: our own
@@ -1042,7 +1045,7 @@ processes only about 70 new tokens per turn after the first.
     \midrule
     \multicolumn{3}{@{}l}{\textit{Memory and tools}} \\
     A fit test with short prompts misses an allocation at the first large request & Fit test with prompts of 20K and 80K tokens & Finds the failure that had crashed a live session \\ \addlinespace
-    The KLD tool needs more than 30\,GB of host memory at 32K tokens & Patch that scores each batch as it is computed & 3\,GB, identical output \\ \addlinespace
+    The KLD tool llama-perplexity needs more than 30\,GB of host memory at 32K tokens & Patch that scores each batch as it is computed & 3\,GB, identical output \\ \addlinespace
     The 4-bit KV quantizer takes its scale from the largest value without a search & Scale search with 41 candidates and a least-squares fit & No measurable change: KLD 0.00279 versus 0.00275 \\
     \bottomrule
   \end{tabular}
@@ -1051,8 +1054,7 @@ processes only about 70 new tokens per turn after the first.
 \section{Full Results}\label{app:results}
 %% Order as in Section 4: size and fidelity, speed, task score, stop strings.
 
-The results follow the order of Section~\ref{sec:practice}. Inside the figures, the shipped
-configuration is labelled ``final'' and the community default ``C0''.
+The results follow the order of Section~\ref{sec:practice}.
 
 \subsection{Size and Fidelity}
 %% Sources: E0 (files, sensitivity), E9 (head), E3b and E7 S0c (KV), E2 (low rank).
@@ -1138,8 +1140,8 @@ directions hold only 5 to 20\,\% of the weighted error.
     \midrule
     f16 / f16 & 64 & 0.00209 & 0.0220 & 98.26 \\
     q8\_0 / q8\_0, shipped & 34 & 0.00206 & 0.0213 & 98.33 \\
-    q8\_0 / q5\_0 & 28 & 0.00225 & -- & -- \\
-    q5\_0 / q5\_0 & 22 & 0.00258 & -- & -- \\
+    q8\_0 / q5\_0 & 28 & 0.00225 & 0.0224 & 98.20 \\
+    q5\_0 / q5\_0 & 22 & 0.00258 & 0.0260 & 98.09 \\
     q8\_0 / q4\_0 & 26 & 0.00275 & 0.0284 & 98.04 \\
     q5\_0 / q4\_0 & 20 & 0.00301 & 0.0303 & 97.91 \\
     q4\_0 / q4\_0 & 18 & 0.00390 & 0.0387 & 97.78 \\
@@ -1178,20 +1180,23 @@ costs 710\,MiB.
   \centering
   \includegraphics{figures/fig_mtp_sweep}
   \caption{\textbf{Five drafted tokens are the best setting, and prose stops gaining at two.} Left:
-  decode throughput of Qwen3.8-27B against the number of drafted tokens, as the mean of four
-  prompts (blue) and for the prose prompt (orange). Right: share of accepted draft tokens.}
+  decode throughput of Qwen3.8-27B against the number of drafted tokens, as the mean of the four
+  prompts (blue) and for the prose prompt alone, one of the four (orange). Right: share of accepted
+  draft tokens, in the same colors.}
   \Description{Two line plots over the number of drafted tokens from 0 to 6. Left: mean decode
   speed rises from 36.3 tok/s without drafting to 69.5 at two tokens, 84.2 at five and 86.2 at
   six; the prose prompt reaches 64.2 at two tokens and stays between 62 and 66 afterwards. Right:
-  acceptance falls from 85 percent at one token to 77 at two, 55 at five and 50 at six.}
+  mean acceptance falls from 85 percent at one token to 77 at two, 55 at five and 50 at six; on the
+  prose prompt it falls from 76 percent at one token to 67 at two, 47 at three and 32 at six.}
   \label{fig:mtp-sweep}
 \end{figure}
 
 \begin{table}[H]
   \caption{\textbf{The fused KV kernel pays off at long context, and sampled drafts pay off on prose.} Decode
   throughput of Qwen3.8-27B in tok/s with five drafted tokens. ``Short'' is the mean of the four
-  prompts, and ``59K'' is the decode after a prompt of 59K tokens. The lower block is a second session
-  with two runs for each row.}
+  prompts, and ``59K'' is the decode after a prompt of 59K tokens. The rows of the upper block are single runs, so differences
+  of a few tok/s between them are not resolved. The lower block is a second session, and each
+  cell gives both of its two runs.}
   \label{tab:decode}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -1204,7 +1209,7 @@ costs 710\,MiB.
     Fused kernel, sampled drafts & 92.8 & 69.2 & 96.4 & 23,384 \\
     \quad + CUDA graphs & 97.4 & 72.7 & 95.6 & 23,412 \\
     \midrule
-    Fused kernel, sampled drafts, CUDA graphs & 96.7, 97.2 & 71.9, 72.7 & 88.1, 81.1 & 23,730 \\
+    Fused kernel, sampled drafts, CUDA graphs & 96.7, 97.2 & 71.9, 72.7 & 88.1, 81.1 & 23,730 \\ \addlinespace
     \quad + Q8\_0 head, shipped & 92.3, 92.2 & 71.1, 70.8 & 94.4, 81.9 & 23,993 \\
     \bottomrule
   \end{tabular}
@@ -1386,7 +1391,8 @@ to 24,724 tokens and the time from 346 to 307\,s per problem, while the decode t
 finished within the budget get 23\,\% shorter and stay correct. The ten that reached the budget
 get 5\,\% shorter, and only three of them now finish before it. NoWait would have to save about
 25\,\% to bring Qwen3.8-27B to the time per task of Inkling-2-Mini, so the gap between the two
-models remains.
+models remains. We do not ship NoWait by default: the ban also removes everyday words such as
+``but'' and ``now'' from every answer, and 20 problems cannot rule out a loss in score.
 
 \begin{figure}[H]
   \centering
